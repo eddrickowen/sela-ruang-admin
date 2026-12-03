@@ -1,0 +1,142 @@
+function readThreadPosition(view=$('.thread-scroll')) {
+  if(!view)return null;
+  const bottom=view.scrollHeight-view.clientHeight-view.scrollTop;
+  return bottom>40?view.scrollTop:null;
+}
+function keepThreadPosition() {
+  const view=$('.thread-scroll');
+  if(view&&view.clientHeight>0)desk.scroll.set(view.dataset.cid,readThreadPosition(view));
+}
+function restoreThreadPosition(position,view=$('.thread-scroll')) {
+  if(!view)return;
+  view.scrollTop=position===null?view.scrollHeight:position;
+  syncLatestButton(view);
+}
+function syncLatestButton(view=$('.thread-scroll')) {
+  const button=$('.latest-message');
+  if(button)button.hidden=readThreadPosition(view)===null;
+}
+function scrollChat(smooth=false) {
+  const view=$('.thread-scroll');
+  if(!view)return;
+  if(smooth&&view.scrollTo&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+    view.scrollTo({top:view.scrollHeight,behavior:'smooth'});
+    return;
+  }
+  restoreThreadPosition(null,view);
+}
+
+function autosizeComposer(input=$('#composer')) {
+  if(!input||!('scrollHeight' in input))return;
+  const position=readThreadPosition();
+  input.style.height='0px';
+  input.style.height=Math.min(124,Math.max(37,input.scrollHeight))+'px';
+  restoreThreadPosition(position);
+}
+
+function syncReply(c) {
+  const view=$('.thread-scroll');
+  const slot=$('.reply-slot');
+  if(!slot||slot.dataset.chat!==c.id)return;
+  const position=readThreadPosition(view);
+  const html=replyStrip(c);
+  slot.innerHTML=html;
+  slot.classList.toggle('has-reply',Boolean(html));
+  restoreThreadPosition(position,view);
+}
+
+function refreshComposer(c,{focus=true}={}) {
+  const position=readThreadPosition();
+  const wrapper=$('.composer-wrap');
+  if(!wrapper||$('.thread-scroll')?.dataset.cid!==c.id)return;
+  wrapper.outerHTML=composer(c,U.compose==='Catatan',account(c.acc));
+  autosizeComposer();
+  restoreThreadPosition(position);
+  if(focus)$('#composer')?.focus({preventScroll:true});
+}
+
+function paintConversation(c) {
+  const current=$('.thread');
+  if(!current||!$('.panes')||desk.navigated!=='inbox'||!$('.thread-scroll')){render();return;}
+  if(popupSource)closePopup();
+  keepThreadPosition();
+  const restoreFocus=appFocus();
+  const main=$('.panes');
+  main.classList.toggle('mobile-list',U.mobile==='list');
+  main.classList.toggle('mobile-thread',U.mobile==='thread');
+  current.outerHTML=thread(c);
+  const panel=$('.inspector');
+  if(panel)panel.outerHTML=inspector(c);
+  updateChatList(false);
+  autosizeComposer();
+  restoreThreadPosition(desk.scroll.get(c.id)??null);
+  restoreFocus();
+}
+
+function updateMessage(c,id) {
+  if(c.messageSets?.length){render();return}
+  const row=messageRow(id);
+  if(!row||$('.thread-scroll')?.dataset.cid!==c.id){render();return}
+  const position=readThreadPosition();
+  const restoreFocus=appFocus();
+  const m=visibleMessages(c).find(v=>v.id===id);
+  if(m)row.outerHTML=message(m,c);
+  else{
+    row.remove();
+    if(!$('.msgs').querySelector('[data-msg]'))$('.msgs').innerHTML=empty('message-circle','Percakapan baru','Tulis pesan pertama di bawah.');
+  }
+  syncReply(c);
+  updateChatList(false);
+  restoreThreadPosition(position);
+  restoreFocus();
+}
+
+function appendMessage(c,m) {
+  const list=$('.msgs');
+  if(!list||$('.thread-scroll')?.dataset.cid!==c.id){render();return}
+  list.querySelector('.empty')?.remove();
+  list.insertAdjacentHTML('beforeend',message(m,c,true));
+  updateChatList(false);
+  restoreThreadPosition(null);
+  const node=messageRow(m.id);
+  node?.addEventListener('animationend',()=>node.classList.remove('just-sent'),{once:true});
+}
+
+function sendFromComposer(c) {
+  const input=$('#composer');
+  if(!c||!input)return;
+  const text=input.value.trim();
+  if(currentMessageEdit(c)){saveMessageEdit(c,text);return}
+  if(U.compose==='Catatan'){
+    if(!text){notify('Isi catatan terlebih dahulu');return}
+    c.notes.unshift({id:makeId(),createdAt:Date.now(),after:visibleMessages(c).at(-1)?.id,text,who:D.prefs.name,time:clockNow()});
+    c.draft='';
+    log(c,'Catatan tim ditambahkan');
+    refresh('Catatan internal disimpan');
+    $('#composer')?.focus({preventScroll:true});
+    return;
+  }
+  const file=can(c,'media')?c.pendingFile:null;
+  if(!text&&!file){input.focus({preventScroll:true});return}
+  if(!account(c.acc).online){notify('Sesi akun dijeda. Draf disimpan.');return}
+  const m=sendQuoted(c,{text,file});scheduleExpiry();
+  c.draft='';
+  if(file)delete c.pendingFile;
+  if(can(c,'quotes'))delete c.replyTo;
+  log(c,'Balasan demo ditambahkan');
+  save();
+  input.value='';
+  $('.attachchip')?.remove();
+  syncReply(c);
+  autosizeComposer(input);
+  if(c.messageSets?.some(s=>s.rule)){render();scrollChat()}else appendMessage(c,m);
+  $('#chat-feedback').textContent='Balasan terkirim dalam demo';
+  input.focus({preventScroll:true});
+}
+
+let scrollRaf=0;
+document.addEventListener('scroll',e=>{
+  const target=e.target;
+  if(!target?.matches?.('.thread-scroll')||scrollRaf)return;
+  scrollRaf=requestAnimationFrame(()=>{scrollRaf=0;syncLatestButton(target)});
+},true);

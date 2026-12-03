@@ -1,0 +1,189 @@
+const DEMO_ATTACHMENTS={
+  label:{src:'assets/label-ns-1042.webp',type:'image/webp',name:'Label NS-1042.webp'},
+  receipt:{src:'assets/resi-ns-1042.pdf',type:'application/pdf',name:'Resi NS-1042.pdf'}
+};
+const jumpState={type:'Semua',query:'',account:'all',showLimit:50};
+
+function loadDemoAttachments(){
+  if(D.demoAssetsReady)return;
+  for(const [cid,id,key,text,time] of [
+    ['c0','demo-label','label','Ini foto label paketnya.','10.43'],
+    ['c1','demo-receipt','receipt','Raka: PDF resi pesanan Nadia sudah siap.','10.38']
+  ]){
+    const c=chat(cid);
+    if(c&&!c.messages.some(m=>m.id===id)){
+      const f=DEMO_ATTACHMENTS[key];
+      c.messages.push({id,kind:'in',text,time,file:{asset:key,type:f.type,name:f.name}});
+      c.time=time;
+    }
+  }
+  D.demoAssetsReady=true;
+}
+function attachmentSource(file){
+  if(!file)return null;
+  if(file.blobKey){const src=mediaUrls.get(file.blobKey);return src?{src,type:file.type,name:file.name}:null;}
+  if(file.asset&&Object.hasOwn(DEMO_ATTACHMENTS,file.asset)){
+    return DEMO_ATTACHMENTS[file.asset];
+  }
+  const type=file.data?.match(/^data:(image\/(?:png|jpeg|webp)|application\/pdf|text\/plain|audio\/(?:mpeg|mp4|ogg|wav|webm)|video\/(?:mp4|webm));base64,/i)?.[1];
+  return type?{src:file.data,type:type.toLowerCase(),name:file.name}:null;
+}
+function attachmentType(file){
+  const type=attachmentSource(file)?.type||file.type||'';
+  return type.startsWith('image/')?'Gambar':type==='application/pdf'?'PDF':type.startsWith('video/')?'Video':'Berkas';
+}
+function jumpRecords(){
+  return D.chats.flatMap(c=>{
+    const base={cid:c.id,account:c.acc};
+    const row={...base,type:c.group?'Grup':'Chat',title:c.name,description:account(c.acc).name,icon:c.group?'users-round':'message-circle',search:[c.phone,c.order,c.tag]};
+    const media=can(c,'media')?visibleMessages(c).filter(m=>m.file&&!m.revoked&&attachmentSource(m.file)).map(m=>{
+      const type=attachmentType(m.file);
+      return {...base,mid:m.id,type,title:m.file.name,description:c.name+' · '+account(c.acc).name+' · '+sourceTime(m),icon:type==='Gambar'?'image':'file-text',search:[m.text,c.order]};
+    }):[];
+    return [row,...media];
+  });
+}
+function jumpAnchor(c,m){
+  return '#'+(m?'media/':c.group?'group/':'chat/')+encodeURIComponent(c.id)+(m?'/'+encodeURIComponent(m.id):'');
+}
+function updateJumpLocation(c,m){
+  const hash=jumpAnchor(c,m);
+  if(window.location&&window.location.hash!==hash)window.history?.replaceState(null,'',hash);
+}
+function navigateToChat(cid,mid='',preview=false){
+  const c=chat(cid);
+  if(!c)return false;
+  const m=mid?selectedMessage(c,mid):null;
+  if(mid&&!m)return false;
+  if(preview&&(!can(c,'media')||!attachmentSource(m?.file)))return false;
+  closeModal();closePopup();
+  collectionState.filter='';
+  U.acc='all';U.tab=archived(c)?'Arsip':'Semua';U.q='';
+  openChat(c.id);
+  refreshJumpScope();
+  updateChatList(false);
+  if(m){
+    requestAnimationFrame(()=>{
+      const row=messageRow(m.id);
+      if(row){
+        row.scrollIntoView({block:'center',behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+        row.classList.remove('found-message');
+        requestAnimationFrame(()=>row.classList.add('found-message'));
+        setTimeout(()=>row.classList.remove('found-message'),1500);
+      }
+    });
+    if(preview){openMedia(c,m);updateJumpLocation(c,m);}
+  }
+  return true;
+}
+function refreshJumpScope(){
+  const accountName=$('.account-switch > span'),search=$('#search-list'),list=$('.chatlist .list-switch');
+  if(accountName)accountName.textContent='Semua akun';
+  if(search)search.value='';
+  if(list)list.outerHTML=listSwitcher();
+  for(const button of document.querySelectorAll('.filtertabs [data-act="listTab"]')){
+    const current=button.dataset.id===U.tab;
+    button.classList.toggle('current',current);
+    button.setAttribute('aria-pressed',String(current));
+  }
+}
+function followJumpHash(){
+  const parts=(window.location?.hash||'').slice(1).split('/');
+  if(!['chat','group','media'].includes(parts[0]))return;
+  try{
+    const cid=decodeURIComponent(parts[1]||''),mid=parts[0]==='media'?decodeURIComponent(parts[2]||''):'';
+    if((parts[0]==='media'&&!mid)||!navigateToChat(cid,mid,Boolean(mid)))notify('Tujuan tidak tersedia di prototipe ini');
+  }catch{
+    notify('Tautan tidak valid');
+  }
+}
+async function copyJumpLink(c,m){
+  if(!c||!window.location)return;
+  const link=window.location.href.split('#')[0]+jumpAnchor(c,m);
+  try{
+    if(!window.navigator?.clipboard?.writeText)throw new Error('Clipboard unavailable');
+    await window.navigator.clipboard.writeText(link);
+    notify('Tautan disalin');
+  }catch{
+    showModal('Salin tautan',`<label class="field">Tautan langsung<input readonly value="${E(link)}"></label><small>Tautan membuka data demo dan data yang tersedia di browser ini.</small>`);
+    const input=modal.querySelector('input');
+    input?.focus();input?.select?.();
+  }
+}
+function jumpResult(record){
+  const c=chat(record.cid),m=record.mid?selectedMessage(c,record.mid):null;
+  const src=m?.file&&record.type==='Gambar'?attachmentSource(m.file)?.src:'';
+  const icon=src?`<img src="${E(src)}" alt="" loading="lazy">`:record.mid?I(record.icon,18):who(c,30);
+  const payload=record.cid+(record.mid?'|'+record.mid:'');
+  return `<div class="jump-row"><button type="button" ${wbAct('jumpOpen',payload)} class="jump-result">
+    <span class="result-icon">${icon}</span><span class="jump-text"><b>${E(record.title)}</b><small>${E(record.description)}</small></span>
+    ${pill(record.type,record.type==='Gambar'?'fern':record.type==='PDF'?'amber':'neutral')}${I('chevron-right',14)}</button>
+    ${wbBtn('link-2','Salin tautan untuk '+record.title,'jumpCopy',payload)}</div>`;
+}
+function filteredJumps(){
+  const terms=jumpState.query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  return jumpRecords().filter(r=>(jumpState.type==='Semua'||jumpState.type===r.type)&&
+    (jumpState.account==='all'||jumpState.account===r.account)&&terms.every(t=>[r.title,r.description,r.type,englishLabel(r.type),...r.search].join(' ').toLowerCase().includes(t)));
+}
+function jumpResults(){
+  const rows=filteredJumps();
+  return rows.length?rows.slice(0,jumpState.showLimit).map(jumpResult).join('')+
+    (rows.length>jumpState.showLimit?btn('plus','Tampilkan lebih banyak','jumpMore'):''):
+    empty('search-x','Tujuan tidak ditemukan','Coba nama kontak, nama berkas, atau nomor pesanan.');
+}
+function jumpPage(){
+  const tabs=['Semua','Chat','Grup','Gambar','PDF','Video','Berkas'];
+  return wrap(heading('Lompat ke','Temukan percakapan, grup, dan dokumen dari akun yang tersedia.'),
+    `<section class="jump-surface"><div class="jump-controls">
+    <label class="searchfield">${I('search',17)}<input id="jump-search" aria-label="Cari tujuan" placeholder="Cari nama, berkas atau nomor pesanan…" value="${E(jumpState.query)}"></label>
+    ${accountSelect(jumpState.account,'jumpAccount')}</div>
+    <div class="seg jump-tabs" aria-label="Jenis hasil">${tabs.map(t=>`<button type="button" class="${t===jumpState.type?'on':''}" aria-pressed="${t===jumpState.type}" ${wbAct('jumpType',t)}>${t}</button>`).join('')}</div>
+    <p class="jump-count" aria-live="polite">${filteredJumps().length} hasil</p>
+    <div id="jump-results" class="jump-results">${jumpResults()}</div></section>`);
+}
+function openJump(type,query){
+  if(type)jumpState.type=type;
+  if(typeof query==='string'){jumpState.query=query;jumpState.account='all';jumpState.showLimit=50;}
+  openPalette('jump');
+  const input=$('#cmd-query');input.value=query||'';updatePalette(input.value);
+
+}
+function refreshJumps(){
+  const list=$('#jump-results'),count=$('.jump-count');
+  if(list)list.innerHTML=jumpResults();
+  if(count)count.textContent=filteredJumps().length+' hasil';
+}
+function jumpFromPayload(id,mode){
+  const [cid,mid='']=id.split('|');
+  if(mode==='copy'){
+    const c=chat(cid);
+    if(c)copyJumpLink(c,mid?selectedMessage(c,mid):null);
+  }else if(!navigateToChat(cid,mid,mode==='open'&&Boolean(mid))){
+    notify('Tujuan tidak tersedia');
+  }
+}
+document.addEventListener('input',event=>{
+  if(event.target.id==='jump-search'){jumpState.query=event.target.value;jumpState.showLimit=50;refreshJumps();}
+});
+document.addEventListener('change',event=>{
+  if(event.target.dataset.field==='jumpAccount'){jumpState.account=event.target.value;jumpState.showLimit=50;refreshJumps();}
+});
+document.addEventListener('keydown',event=>{
+  if(event.altKey&&!event.ctrlKey&&!event.metaKey&&event.key.toLowerCase()==='j'){
+    event.preventDefault();openJump();
+  }
+  if(event.target.id==='jump-search'&&event.key==='Enter'){
+    event.preventDefault();
+    $('#jump-results .jump-result')?.click();
+  }
+});
+window.addEventListener('hashchange',followJumpHash);
+
+function initializeProduct(){
+  loadCollections();
+  loadDemoAttachments();
+  applyTheme();
+  save();
+  render();
+  followJumpHash();
+}

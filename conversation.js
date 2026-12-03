@@ -1,0 +1,114 @@
+function prepareConversationData(){
+  DEMO_ATTACHMENTS.dispatch={src:'assets/dispatch-ns-1042.webp',type:'image/webp',name:'Dispatch receipt.webp'};
+  const c=chat('c0');
+  if(c&&!D.parcelExample){
+    loadDemoAttachments();
+    c.messages.push({id:'parcel-followup',kind:'in',text:'Kalau resi sudah keluar, boleh kirim ke sini ya?',time:'10.44',file:{asset:'dispatch',name:'Dispatch receipt.webp',type:'image/webp'}});
+    c.time='10.44';
+    if(c.notes[0]?.time==='10.35')c.notes[0].after='m2';
+    D.parcelExample=true;
+  }
+  for(const conversation of D.chats){
+    for(const n of conversation.notes){n.id||=makeId();n.after??=visibleMessages(conversation).at(-1)?.id;}
+  }
+}
+function deskButton(key,title,id=''){
+  return '<button type="button" class="shelf-button" data-desk="'+E(key)+'" data-id="'+E(id)+'">'+E(title)+'</button>';
+}
+function itemCard(c,item,isSet,members=[]){
+  return '<article class="thread-record '+(isSet?'saved-set':'team-note')+'" data-record="'+E(item.id)+'">'+
+    (isSet?'<details><summary>'+I('folder',14)+' <b>'+E(item.name)+'</b><small>'+groupMeta(item,members)+'</small></summary>'+
+      members.map(m=>datedButton('source',m.text||m.file?.name||'Attachment',m.id,sourceTime(m))).join('')+deskButton('editSet','Edit group',item.id)+'</details>':
+      '<small>'+I('lock-keyhole',12)+' Internal note · Team only</small><p>'+E(item.text)+'</p><small>'+E(item.who)+' · '+E(item.createdAt?whenText(item.createdAt):item.time)+'</small>')+'</article>';
+}
+function setMembers(c,set){return membersForSet(c,set)}
+function conversationTimeline(c){
+  const rows=visibleMessages(c),last=rows.at(-1)?.id;
+  const byAnchor=new Map();
+  function add(id,card){const anchor=rows.some(m=>m.id===id)?id:last;byAnchor.set(anchor,(byAnchor.get(anchor)||'')+card)}
+  for(const s of c.messageSets||[]){const members=setMembers(c,s);add(members.at(-1)?.id,itemCard(c,s,true,members));}
+  for(const n of [...c.notes].reverse()){n.id||=makeId();add(n.after,itemCard(c,n,false))}
+  return rows.map(m=>message(m,c)+(byAnchor.get(m.id)||'')).join('')+(byAnchor.get(undefined)||'');
+}
+function contextShelf(c){
+  const title=desk.inspector;
+  const section=(name,items)=>'<section><h3>'+E(name)+'</h3>'+(items.join('')||'<small>Nothing here yet</small>')+'</section>';
+  let content='';
+  if(title==='Saved')content=deskButton('smart','New smart group')+savedChatTimes(c)+section('Message groups',(c.messageSets||[]).map(s=>datedButton('record',s.name,s.id,'Created · '+whenText(s.createdAt))))+section('Starred messages',can(c,'reactions')?visibleMessages(c).filter(m=>m.starred&&!m.revoked).map(m=>datedButton('source',m.file?.name||m.text,m.id,'Saved · '+whenText(m.starredAt)+' · Message · '+sourceTime(m))):[])+
+    section('Internal notes',c.notes.map(n=>datedButton('record',n.text,n.id,n.createdAt?whenText(n.createdAt):n.time)))+section('Pinned quotes',c.pins.filter(p=>selectedMessage(c,p.mid)).map(p=>datedButton('source',p.text,p.mid,'Pinned · '+whenText(p.savedAt))));
+  if(title==='Media')content=deskButton('library','Browse all files')+'<label class="searchfield"><input id="media-filter" aria-label="Filter files by name or extension" placeholder="Filter files by name or extension"></label>'+section('Shared media and files',can(c,'media')?visibleMessages(c).filter(m=>m.file&&!m.revoked).map(m=>datedButton('media',m.file.name,m.id,sourceTime(m))):[]);
+  if(title==='Work')content=outboxPanel(c)+section('Tasks',D.tasks.filter(t=>t.chat===c.id).map(t=>btn('calendar-clock',t.text,'taskView',t.id)))+
+    section('Handover',D.handovers.filter(h=>h.chat===c.id).map(h=>'<p>'+E(h.text)+'</p>'))+btn('plus','Create task','addTask',c.id);
+  return '<div class="context-shelf">'+content+'</div>';
+}
+function revealRecord(cid,id){
+  navigateToChat(cid);requestAnimationFrame(()=>{
+    const row=[...document.querySelectorAll('[data-record]')].find(r=>r.dataset.record===id);
+    if(!row)return;
+    const details=row.querySelector('details');if(details)details.open=true;
+    row.scrollIntoView({block:'center'});row.classList.add('record-focus');setTimeout(()=>row.classList.remove('record-focus'),1600);
+  });
+}
+function addTimelineResults(add){
+  for(const c of D.chats){
+    const location=c.name+' · '+account(c.acc).name;
+    for(const m of visibleMessages(c).filter(x=>!x.revoked&&x.text))
+      add('bubble-'+c.id+'-'+m.id,m.text,'Messages · '+location,'message-circle',()=>navigateToChat(c.id,m.id),location);
+    for(const s of c.messageSets||[])add('set-'+c.id+s.id,s.name,'Message groups · '+location,'folder',()=>revealRecord(c.id,s.id),setMembers(c,s).map(m=>m.text).join(' ')+' '+location);
+    for(const n of c.notes)add('note-'+c.id+n.id,n.text,'Internal notes · '+location,'sticky-note',()=>revealRecord(c.id,n.id),location);
+  }
+}
+function switchWithinWorkspace(id){
+  const page=U.page;
+  openChat(id);
+  if(page!=='inbox')go(page);
+}
+function switchChatPicker(){
+  showModal('Switch chat','<label class="searchfield">'+I('search',16)+'<input id="switch-filter" aria-label="Find a chat or contact" placeholder="Find a chat or contact"></label><div class="switch-results">'+D.chats.map(c=>'<button class="switch-row" data-desk="chooseChat" data-id="'+E(c.id)+'">'+who(c,32)+'<span><b>'+E(c.name)+'</b><small>'+E(account(c.acc).name)+'</small></span>'+(active()?.id===c.id?I('check',15):'')+'</button>').join('')+'</div>');
+  $('#switch-filter').focus();
+}
+document.addEventListener('input',e=>{if(e.target.id==='switch-filter')for(const row of modal.querySelectorAll('.switch-row'))row.hidden=!row.textContent.toLowerCase().includes(e.target.value.toLowerCase())});
+function senderPicker(c){
+  showModal('Reply as','<p class="identity-context">'+E(c.name)+' · Demo permissions</p>'+D.accounts.map(a=>{
+    const other=a.id===c.acc?c:!c.group&&c.phone?D.chats.find(x=>x.acc===a.id&&x.phone===c.phone):null;
+    const ok=other&&a.online;
+    return '<button class="switch-row" data-desk="sender" data-id="'+E(other?.id||'')+'" '+(ok?'':'disabled')+'>'+I(a.icon,17)+'<span><b>'+E(a.name)+'</b><small>'+E(a.phone||({cs:'+62 •••• 0101',gd:'+62 •••• 0102',pj:'+62 •••• 0103'})[a.id]||'Number unavailable')+' · '+(!a.online?'Disconnected':a.id===c.acc?'Current sender':other?'Switch to linked conversation':'Authorization required')+'</small></span></button>';
+  }).join(''));
+}
+let photoSession=null;
+function showImageViewer(c,m){
+  const photos=visibleMessages(c).filter(x=>!x.revoked&&x.file&&attachmentSource(x.file)?.type.startsWith('image/'));
+  const i=photos.findIndex(x=>x.id===m.id);if(i<0)return;
+  photoSession={cid:c.id,ids:photos.map(x=>x.id),i};
+  const src=attachmentSource(m.file).src;
+  showModal(m.file.name,'<div class="photo-bar"><span>'+E(c.name)+' · '+E(sourceTime(m))+'</span><span>'+(i+1)+' / '+photos.length+'</span>'+starFileButton(c,m)+deskButton('zoom','Zoom')+'<a download="'+E(m.file.name)+'" href="'+E(src)+'">Download</a>'+deskButton('photoSource','Go to message',m.id)+'</div><div class="photo-stage"><button data-desk="previous" aria-label="Previous image" '+(i?'':'disabled')+'>'+I('chevron-left',24)+'</button><div class="photo-viewport"><img src="'+E(src)+'" alt="'+E(m.file.name)+'"></div><button data-desk="next" aria-label="Next image" '+(i<photos.length-1?'':'disabled')+'>'+I('chevron-right',24)+'</button></div>');
+  modal.classList.add('media-dialog');modal.querySelector('[data-act="close"]')?.focus();updateJumpLocation(c,m);
+}
+function nextPhoto(delta){
+  if(!modal.open||!modal.querySelector('.photo-stage')||!photoSession)return;
+  const c=chat(photoSession.cid),m=selectedMessage(c,photoSession.ids[photoSession.i+delta]);
+  if(m)showImageViewer(c,m);
+}
+let touchStart;
+modal.addEventListener('touchstart',e=>{touchStart=e.touches[0].clientX},{passive:true});
+modal.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-touchStart;if(Math.abs(dx)>55&&!modal.querySelector('.zoomed'))nextPhoto(dx<0?1:-1)},{passive:true});
+document.addEventListener('keydown',e=>{if(modal.open&&modal.querySelector('.photo-stage')&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();nextPhoto(e.key==='ArrowRight'?1:-1)}});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-desk]');if(!b||b.disabled)return;
+  const c=active(),id=b.dataset.id;
+  switch(b.dataset.desk){
+    case 'smart':smartEditor(c);break;
+    case 'switch':switchChatPicker();break;
+    case 'chooseChat':closeModal();switchWithinWorkspace(id);break;
+    case 'identity':senderPicker(c);break;
+    case 'sender':closeModal();if(id!==c.id)openChat(id);break;
+    case 'source':navigateToChat(c.id,id);break;
+    case 'editSet':{const s=c.messageSets.find(s=>s.id===id);if(s.rule)smartEditor(c,s);else startPicking(c,s);break;}
+    case 'record':revealRecord(c.id,id);break;
+    case 'media':whatsCommand('openMedia',id,c);break;
+    case 'previous':nextPhoto(-1);break;
+    case 'next':nextPhoto(1);break;
+    case 'zoom':modal.querySelector('.photo-viewport').classList.toggle('zoomed');break;
+    case 'photoSource':navigateToChat(photoSession.cid,id);break;
+  }
+});

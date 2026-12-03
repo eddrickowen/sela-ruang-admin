@@ -1,0 +1,130 @@
+/* Anchor frequent chat actions to the content they affect. */
+.bubble { position: relative; }
+.bubble.has-message-menu { padding-inline-end: 34px; }
+.message-dropdown,
+.message-reaction {
+  position: absolute;
+  min-width: 25px;
+  min-height: 25px;
+  width: 25px;
+  height: 25px;
+  opacity: 0;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  transition: opacity .12s;
+}
+.message-dropdown { inset-inline-end: 3px; top: 3px; }
+.message-reaction {
+  inset-inline-start: calc(100% + 5px);
+  top: 50%;
+  transform: translateY(-50%);
+  border-radius: 50%;
+}
+.out .message-reaction {
+  inset-inline-start: auto;
+  inset-inline-end: calc(100% + 5px);
+}
+.message:hover .message-dropdown, .message:focus-within .message-dropdown,
+.message:hover .message-reaction, .message:focus-within .message-reaction,
+.message-dropdown[aria-expanded="true"], .message-reaction[aria-expanded="true"] {
+  opacity: 1;
+}
+.msgtail { min-height: 16px; }
+.msgtail .reaction-chip {
+  margin-top: 3px;
+  min-width: 24px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 17px;
+  border: 1px solid var(--line);
+  padding: 0 4px;
+  white-space: nowrap;
+}
+button.reaction-chip:hover { background: var(--selected); }
+.message:has(.reaction-chip) .msgtail { min-height: 22px; }
+
+.quote-jump { display: block; width: 100%; min-width: 0; text-align: left; }
+.quote-jump:hover { background: var(--selected); }
+.composer-quote {
+  background: var(--raised);
+  border-inline-start-width: 3px;
+  padding-block: 4px;
+  gap: 8px;
+}
+.composer-quote .quote-jump {
+  display: grid;
+  gap: 4px;
+  padding: 2px 4px;
+  border-radius: 3px;
+}
+.composer-quote b, .message-quote b { color: var(--ink); }
+.composer-quote .quote-jump span { color: var(--ink); }
+.message-quote { border-inline-start-width: 3px; }
+.composer.is-editing { border-color: var(--line); }
+.composer.is-editing .composerline > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink);
+  padding: 5px 6px;
+  font-size: 13px;
+}
+
+.message-popup { width: min(207px, calc(100vw - 12px)); }
+.account-popup { width: min(230px, calc(100vw - 12px)); }
+.account-popup [role="menuitem"] > span { flex: 1; }
+.account-popup [role="menuitem"] > svg:last-child { color: var(--ink); }
+.reaction-popup {
+  display: flex;
+  justify-content: space-between;
+  gap: 3px;
+  width: auto;
+  max-width: calc(100vw - 12px);
+  padding: 5px;
+  border-radius: 18px;
+}
+.reaction-popup button {
+  justify-content: center;
+  border-radius: 50%;
+  font-size: 21px;
+  width: 35px;
+  height: 35px;
+  padding: 0;
+}
+.reaction-popup button[aria-checked="true"] { background: var(--raised); }
+
+.message { touch-action: pan-y pinch-zoom; }
+.message .msggroup { transition: transform .12s; }
+.message.is-swiping .msggroup {
+  transform: translateX(var(--swipe-offset, 0));
+  transition: none;
+}
+.message.is-swiping { position: relative; }
+.message.is-swiping::before {
+  content: "↶";
+  position: absolute;
+  left: 2px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--ink);
+  background: var(--surface);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  line-height: 1;
+  font-size: 16px;
+  opacity: .9;
+}
+
+@media (max-width: 640px), (pointer: coarse) {
+  .message-dropdown { opacity: .85; min-width: 30px; min-height: 28px; }
+  .message-reaction { display: none; }
+  .reaction-popup button { min-width: 41px; min-height: 41px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .message .msggroup, .message-dropdown, .message-reaction { transition: none; }
+}
