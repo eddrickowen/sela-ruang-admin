@@ -35,6 +35,7 @@
   --note-btn-bg: #e6b84c;
   --note-btn-text: #1c1404;
   --chat-meta: #b0bbb5;
+  --outgoing-meta: #c5e3d4;
   --quote-bg: #153c2d;
   --quote-ink: #98deb8;
   --note-bg: #352d1d;
@@ -83,6 +84,7 @@
   --danger: #b4233c;
   --danger-bg: color-mix(in srgb, #b4233c 11%, var(--surface));
   --chat-meta: #3f6556;
+  --outgoing-meta: #22543d;
   --quote-bg: #d5eddf;
   --quote-ink: #125c43;
   --note-bg: #fff5d9;
@@ -118,16 +120,20 @@
   --green: var(--blue);
   --focus-outline: var(--blue);
   --primary-fill: var(--blue);
+  --primary-text: #07192f;
   --primary-hover: color-mix(in srgb,var(--blue) 85%,var(--ink));
   --quote-bg: var(--blue-wash);
   --quote-ink: var(--blue);
 }
+:root[data-theme="light"][data-accent="blue"] { --primary-text: #ffffff; }
 :root[data-accent="violet"] {
   --accent: var(--violet);
   --green: var(--violet);
   --focus-outline: var(--violet);
   --primary-fill: var(--violet);
+  --primary-text: #1c0c30;
   --primary-hover: color-mix(in srgb,var(--violet) 85%,var(--ink));
   --quote-bg: var(--violet-wash);
   --quote-ink: var(--violet);
 }
+:root[data-theme="light"][data-accent="violet"] { --primary-text: #ffffff; }

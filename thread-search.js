@@ -28,11 +28,11 @@ function searchMatches(c,s){
 function searchResultList(c,s){
   const matches=searchMatches(c,s);s.ids=matches.map(m=>m.id);s.index=Math.min(s.index,Math.max(0,matches.length-1));
   return '<div class="search-count" role="status">'+(matches.length?(s.index+1)+' / '+matches.length:s.query||s.date?'No matching messages':'Search this conversation')+'</div>'+
-    matches.map((m,i)=>'<button class="thread-hit" aria-current="'+(i===s.index)+'" data-desk="findHit" data-id="'+E(m.id)+'"><small>'+E(sourceTime(m))+' · '+E(m.kind==='out'?'You':c.name)+'</small><span>'+highlightMatch(m.text,s.query.trim())+'</span>'+(m.file&&can(c,'media')?'<small>'+highlightMatch(m.file.name,s.query.trim())+'</small>':'')+'</button>').join('');
+    matches.map((m,i)=>'<button type="button" class="thread-hit" aria-current="'+(i===s.index)+'" data-desk="findHit" data-id="'+E(m.id)+'"><small>'+E(sourceTime(m))+' · '+E(m.kind==='out'?'You':c.name)+'</small><span>'+highlightMatch(m.text,s.query.trim())+'</span>'+(m.file&&can(c,'media')?'<small>'+highlightMatch(m.file.name,s.query.trim())+'</small>':'')+'</button>').join('');
 }
 function threadSearchPanel(c){
   const s=inChatSearch;
-  return '<aside class="inspector drawer-open thread-search"><div class="search-title">'+deskButton('findClose','Close')+'<h3>Search messages</h3></div><label class="searchfield">'+I('search',16)+'<input id="thread-find" aria-label="Search in this chat" placeholder="Search in this chat" value="'+E(s.query)+'"></label><div class="search-nav"><input id="find-date" type="date" aria-label="Filter by date" value="'+E(s.date)+'">'+deskButton('findOlder','Older')+deskButton('findNewer','Newer')+'</div><div class="find-results">'+searchResultList(c,s)+'</div></aside>';
+  return '<aside class="inspector drawer-open thread-search"><div class="search-title">'+deskButton('findClose','Close')+'<h2>Search messages</h2></div><label class="searchfield">'+I('search',16)+'<input id="thread-find" aria-label="Search in this chat" placeholder="Search in this chat" value="'+E(s.query)+'"></label><div class="search-nav"><input id="find-date" type="date" aria-label="Filter by date" value="'+E(s.date)+'">'+deskButton('findOlder','Older')+deskButton('findNewer','Newer')+'</div><div class="find-results">'+searchResultList(c,s)+'</div></aside>';
 }
 function showHit(s,delta=0,id=''){
   if(!s.ids.length)return;

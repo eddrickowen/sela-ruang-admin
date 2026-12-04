@@ -9,36 +9,68 @@ function prepareConversationData(){
     D.parcelExample=true;
   }
   for(const conversation of D.chats){
+    for(const m of conversation.messages){
+      if(!Number.isFinite(m.sentAt)){
+        const ts=typeof stamp==='function'?stamp(m):NaN;
+        if(Number.isFinite(ts))m.sentAt=ts;
+      }
+    }
     for(const n of conversation.notes){n.id||=makeId();n.after??=visibleMessages(conversation).at(-1)?.id;}
   }
 }
-function deskButton(key,title,id=''){
-  return '<button type="button" class="shelf-button" data-desk="'+E(key)+'" data-id="'+E(id)+'">'+E(title)+'</button>';
+function deskButton(key,title,id='',cls=''){
+  return '<button type="button" class="shelf-button '+cls+'" data-desk="'+E(key)+'" data-id="'+E(id)+'">'+E(title)+'</button>';
 }
 function itemCard(c,item,isSet,members=[]){
   return '<article class="thread-record '+(isSet?'saved-set':'team-note')+'" data-record="'+E(item.id)+'">'+
     (isSet?'<details><summary>'+I('folder',14)+' <b>'+E(item.name)+'</b><small>'+groupMeta(item,members)+'</small></summary>'+
-      members.map(m=>datedButton('source',m.text||m.file?.name||'Attachment',m.id,sourceTime(m))).join('')+deskButton('editSet','Edit group',item.id)+'</details>':
+      members.map(m=>datedButton('source',m.text||m.file?.name||'Attachment',m.id,sourceTime(m))).join('')+
+      '<div class="tools-line">'+deskButton('editSet','Edit group',item.id)+deskButton('deleteSet','Hapus kelompok',item.id,'danger-link')+'</div></details>':
       '<small>'+I('lock-keyhole',12)+' Internal note · Team only</small><p>'+E(item.text)+'</p><small>'+E(item.who)+' · '+E(item.createdAt?whenText(item.createdAt):item.time)+'</small>')+'</article>';
 }
 function setMembers(c,set){return membersForSet(c,set)}
+function dayKey(m){
+  const ts=typeof stamp==='function'?stamp(m):NaN;
+  if(!Number.isFinite(ts))return '';
+  return new Date(ts+7*3600000).toISOString().slice(0,10);
+}
+function dayLabel(iso){
+  if(!iso)return 'Riwayat percakapan';
+  const todayIso=new Date(Date.now()+7*3600000).toISOString().slice(0,10);
+  if(iso===todayIso)return D.prefs.language==='id'?'Hari ini':'Today';
+  return new Intl.DateTimeFormat(D.prefs.language==='id'?'id-ID':'en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(iso+'T12:00:00Z'));
+}
 function conversationTimeline(c){
   const rows=visibleMessages(c),last=rows.at(-1)?.id;
   const byAnchor=new Map();
   function add(id,card){const anchor=rows.some(m=>m.id===id)?id:last;byAnchor.set(anchor,(byAnchor.get(anchor)||'')+card)}
   for(const s of c.messageSets||[]){const members=setMembers(c,s);add(members.at(-1)?.id,itemCard(c,s,true,members));}
   for(const n of [...c.notes].reverse()){n.id||=makeId();add(n.after,itemCard(c,n,false))}
-  return rows.map(m=>message(m,c)+(byAnchor.get(m.id)||'')).join('')+(byAnchor.get(undefined)||'');
+  let lastDay='';
+  return rows.map(m=>{
+    const dk=dayKey(m);
+    const divider=dk&&dk!==lastDay?`<div class="daypill"><b>${E(dayLabel(dk))}</b></div>`:'';
+    if(dk)lastDay=dk;
+    return divider+message(m,c)+(byAnchor.get(m.id)||'');
+  }).join('')+(byAnchor.get(undefined)||'');
 }
 function contextShelf(c){
   const title=desk.inspector;
   const section=(name,items)=>'<section><h3>'+E(name)+'</h3>'+(items.join('')||'<small>Nothing here yet</small>')+'</section>';
   let content='';
-  if(title==='Saved')content=deskButton('smart','New smart group')+savedChatTimes(c)+section('Message groups',(c.messageSets||[]).map(s=>datedButton('record',s.name,s.id,'Created · '+whenText(s.createdAt))))+section('Starred messages',can(c,'reactions')?visibleMessages(c).filter(m=>m.starred&&!m.revoked).map(m=>datedButton('source',m.file?.name||m.text,m.id,'Saved · '+whenText(m.starredAt)+' · Message · '+sourceTime(m))):[])+
-    section('Internal notes',c.notes.map(n=>datedButton('record',n.text,n.id,n.createdAt?whenText(n.createdAt):n.time)))+section('Pinned quotes',c.pins.filter(p=>selectedMessage(c,p.mid)).map(p=>datedButton('source',p.text,p.mid,'Pinned · '+whenText(p.savedAt))));
   if(title==='Media')content=deskButton('library','Browse all files')+'<label class="searchfield"><input id="media-filter" aria-label="Filter files by name or extension" placeholder="Filter files by name or extension"></label>'+section('Shared media and files',can(c,'media')?visibleMessages(c).filter(m=>m.file&&!m.revoked).map(m=>datedButton('media',m.file.name,m.id,sourceTime(m))):[]);
-  if(title==='Work')content=outboxPanel(c)+section('Tasks',D.tasks.filter(t=>t.chat===c.id).map(t=>btn('calendar-clock',t.text,'taskView',t.id)))+
-    section('Handover',D.handovers.filter(h=>h.chat===c.id).map(h=>'<p>'+E(h.text)+'</p>'))+btn('plus','Create task','addTask',c.id);
+  if(title==='Work'||title==='Saved'){
+    content=outboxPanel(c)+
+      section('Tasks',D.tasks.filter(t=>t.chat===c.id).map(t=>btn('calendar-clock',t.text,'taskView',t.id)))+
+      section('Handover',D.handovers.filter(h=>h.chat===c.id).map(h=>'<p>'+E(h.text)+'</p>'))+
+      btn('plus','Create task','addTask',c.id)+
+      '<hr class="shelf-sep">'+
+      deskButton('smart','New smart group')+savedChatTimes(c)+
+      section('Message groups',(c.messageSets||[]).map(s=>'<div class="shelf-row">'+datedButton('record',s.name,s.id,'Created · '+whenText(s.createdAt))+deskButton('deleteSet','Hapus',s.id,'danger-link compact-del')+'</div>'))+
+      section('Starred messages',can(c,'reactions')?visibleMessages(c).filter(m=>m.starred&&!m.revoked).map(m=>datedButton('source',m.file?.name||m.text,m.id,'Saved · '+whenText(m.starredAt)+' · Message · '+sourceTime(m))):[])+
+      section('Internal notes',c.notes.map(n=>datedButton('record',n.text,n.id,n.createdAt?whenText(n.createdAt):n.time)))+
+      section('Pinned quotes',c.pins.filter(p=>selectedMessage(c,p.mid)).map(p=>datedButton('source',p.text,p.mid,'Pinned · '+whenText(p.savedAt))));
+  }
   return '<div class="context-shelf">'+content+'</div>';
 }
 function revealRecord(cid,id){
@@ -64,15 +96,19 @@ function switchWithinWorkspace(id){
   if(page!=='inbox')go(page);
 }
 function switchChatPicker(){
-  showModal('Switch chat','<label class="searchfield">'+I('search',16)+'<input id="switch-filter" aria-label="Find a chat or contact" placeholder="Find a chat or contact"></label><div class="switch-results">'+D.chats.map(c=>'<button class="switch-row" data-desk="chooseChat" data-id="'+E(c.id)+'">'+who(c,32)+'<span><b>'+E(c.name)+'</b><small>'+E(account(c.acc).name)+'</small></span>'+(active()?.id===c.id?I('check',15):'')+'</button>').join('')+'</div>');
+  showModal('Switch chat','<label class="searchfield">'+I('search',16)+'<input id="switch-filter" aria-label="Find a chat or contact" placeholder="Find a chat or contact"></label><div class="switch-results">'+D.chats.map(c=>'<button type="button" class="switch-row" data-desk="chooseChat" data-id="'+E(c.id)+'">'+who(c,32)+'<span><b>'+E(c.name)+'</b><small>'+E(account(c.acc).name)+'</small></span>'+(active()?.id===c.id?I('check',15):'')+'</button>').join('')+'</div>');
   $('#switch-filter').focus();
 }
 document.addEventListener('input',e=>{if(e.target.id==='switch-filter')for(const row of modal.querySelectorAll('.switch-row'))row.hidden=!row.textContent.toLowerCase().includes(e.target.value.toLowerCase())});
 function senderPicker(c){
-  showModal('Reply as','<p class="identity-context">'+E(c.name)+' · Demo permissions</p>'+D.accounts.map(a=>{
-    const other=a.id===c.acc?c:!c.group&&c.phone?D.chats.find(x=>x.acc===a.id&&x.phone===c.phone):null;
-    const ok=other&&a.online;
-    return '<button class="switch-row" data-desk="sender" data-id="'+E(other?.id||'')+'" '+(ok?'':'disabled')+'>'+I(a.icon,17)+'<span><b>'+E(a.name)+'</b><small>'+E(a.phone||({cs:'+62 •••• 0101',gd:'+62 •••• 0102',pj:'+62 •••• 0103'})[a.id]||'Number unavailable')+' · '+(!a.online?'Disconnected':a.id===c.acc?'Current sender':other?'Switch to linked conversation':'Authorization required')+'</small></span></button>';
+  if(!c)return;
+  const currentAcc=replyAccount(c);
+  showModal('Reply as','<p class="identity-context">'+E(c.name)+' · Pilih nomor WhatsApp pengirim untuk balasan berikutnya.</p>'+D.accounts.map(a=>{
+    const isCurrent=a.id===currentAcc.id;
+    const isDefault=a.id===c.acc;
+    const phone=a.phone||({cs:'+62 •••• 0101',gd:'+62 •••• 0102',pj:'+62 •••• 0103'})[a.id]||'+62 •••• 0199';
+    const note=!a.online?'Terputus · Aktifkan di Pengaturan':isCurrent?'Pengirim aktif'+(isDefault?' · Akun utama chat':''):isDefault?'Kembalikan ke akun utama chat':'Terhubung · Kirim balasan dari nomor ini';
+    return '<button type="button" class="switch-row '+(isCurrent?'is-current':'')+'" data-desk="senderAcc" data-id="'+E(a.id)+'" '+(a.online?'':'disabled')+'><span class="sender-dot"><i class="tiny-dot '+E(a.tone)+'"></i>'+I(a.icon,17)+'</span><span><b>'+E(a.name)+'</b><small>'+E(phone)+' · '+E(note)+'</small></span>'+(isCurrent?I('check',16):'')+'</button>';
   }).join(''));
 }
 let photoSession=null;
@@ -81,7 +117,7 @@ function showImageViewer(c,m){
   const i=photos.findIndex(x=>x.id===m.id);if(i<0)return;
   photoSession={cid:c.id,ids:photos.map(x=>x.id),i};
   const src=attachmentSource(m.file).src;
-  showModal(m.file.name,'<div class="photo-bar"><span>'+E(c.name)+' · '+E(sourceTime(m))+'</span><span>'+(i+1)+' / '+photos.length+'</span>'+starFileButton(c,m)+deskButton('zoom','Zoom')+'<a download="'+E(m.file.name)+'" href="'+E(src)+'">Download</a>'+deskButton('photoSource','Go to message',m.id)+'</div><div class="photo-stage"><button data-desk="previous" aria-label="Previous image" '+(i?'':'disabled')+'>'+I('chevron-left',24)+'</button><div class="photo-viewport"><img src="'+E(src)+'" alt="'+E(m.file.name)+'"></div><button data-desk="next" aria-label="Next image" '+(i<photos.length-1?'':'disabled')+'>'+I('chevron-right',24)+'</button></div>');
+  showModal(m.file.name,'<div class="photo-bar"><span>'+E(c.name)+' · '+E(sourceTime(m))+'</span><span>'+(i+1)+' / '+photos.length+'</span>'+starFileButton(c,m)+deskButton('zoom','Zoom')+'<a download="'+E(m.file.name)+'" href="'+E(src)+'">Download</a>'+deskButton('photoSource','Go to message',m.id)+'</div><div class="photo-stage"><button type="button" data-desk="previous" aria-label="Previous image" '+(i?'':'disabled')+'>'+I('chevron-left',24)+'</button><div class="photo-viewport"><img src="'+E(src)+'" alt="'+E(m.file.name)+'"></div><button type="button" data-desk="next" aria-label="Next image" '+(i<photos.length-1?'':'disabled')+'>'+I('chevron-right',24)+'</button></div>');
   modal.classList.add('media-dialog');modal.querySelector('[data-act="close"]')?.focus();updateJumpLocation(c,m);
 }
 function nextPhoto(delta){
@@ -101,9 +137,27 @@ document.addEventListener('click',e=>{
     case 'switch':switchChatPicker();break;
     case 'chooseChat':closeModal();switchWithinWorkspace(id);break;
     case 'identity':senderPicker(c);break;
-    case 'sender':closeModal();if(id!==c.id)openChat(id);break;
+    case 'sender':closeModal();if(id!==c?.id)openChat(id);break;
+    case 'senderAcc':{
+      if(!c)return;
+      const acct=D.accounts.find(a=>a.id===id&&a.online);
+      if(!acct)return;
+      c.replyAcc=acct.id===c.acc?undefined:acct.id;
+      closeModal();save();refreshComposer(c);
+      notify('Balas sebagai '+acct.name);
+      break;
+    }
     case 'source':navigateToChat(c.id,id);break;
-    case 'editSet':{const s=c.messageSets.find(s=>s.id===id);if(s.rule)smartEditor(c,s);else startPicking(c,s);break;}
+    case 'editSet':{const s=c?.messageSets?.find(s=>s.id===id);if(!s)return;if(s.rule)smartEditor(c,s);else startPicking(c,s);break;}
+    case 'deleteSet':{
+      if(!c||!Array.isArray(c.messageSets))return;
+      const idx=c.messageSets.findIndex(s=>s.id===id);if(idx<0)return;
+      const removed=c.messageSets[idx];
+      c.messageSets.splice(idx,1);
+      closeModal();
+      refresh('Kelompok pesan dihapus',()=>{c.messageSets||=[];c.messageSets.splice(Math.min(idx,c.messageSets.length),0,removed)});
+      break;
+    }
     case 'record':revealRecord(c.id,id);break;
     case 'media':whatsCommand('openMedia',id,c);break;
     case 'previous':nextPhoto(-1);break;

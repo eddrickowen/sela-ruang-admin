@@ -144,9 +144,8 @@ function jumpPage(){
 function openJump(type,query){
   if(type)jumpState.type=type;
   if(typeof query==='string'){jumpState.query=query;jumpState.account='all';jumpState.showLimit=50;}
-  openPalette('jump');
-  const input=$('#cmd-query');input.value=query||'';updatePalette(input.value);
-
+  go('jump');
+  $('#jump-search')?.focus();
 }
 function refreshJumps(){
   const list=$('#jump-results'),count=$('.jump-count');

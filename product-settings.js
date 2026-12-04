@@ -16,11 +16,11 @@ function appearanceSettings(){
   const value=D.prefs.theme||'dark';
   const tiles=Object.entries(APPEARANCE_THEMES).map(([key,label])=>`<button type="button" class="theme-item ${key===value?'chosen':''}" aria-pressed="${key===value}" ${wbAct('theme',key)}>
     <span class="theme-sample ${key}" aria-hidden="true"><i></i><i></i></span><b>${label}</b>${key===value?I('check',15):''}</button>`).join('');
-  return `<section class="record feature-panel">${languageSelect()}<h3>Tema</h3><div class="theme-grid">${tiles}</div>
-    <label class="field">Accent color<select id="theme-accent">${[['green','Green'],['blue','Blue'],['violet','Violet']].map(([id,label])=>opt(id,label,D.prefs.accent||'green')).join('')}</select></label><h3>Penulisan pesan</h3>
-    <div class="feature-row"><div><b>Enter untuk mengirim</b><small>Saat dimatikan, Enter membuat baris baru. Gunakan tombol Kirim untuk mengirim.</small></div>
+  return `<section class="record feature-panel">${languageSelect()}<h2>Tema</h2><div class="theme-grid">${tiles}</div>
+    <label class="field">Accent color<select id="theme-accent">${[['green','Green'],['blue','Blue'],['violet','Violet']].map(([id,label])=>opt(id,label,D.prefs.accent||'green')).join('')}</select></label><h2>Penulisan pesan</h2>
+    <div class="feature-row"><div><b>Enter untuk mengirim</b><small>Saat dimatikan, Enter membuat baris baru. Gunakan tombol Kirim atau Ctrl/⌘+Enter untuk mengirim.</small></div>
     <button role="switch" type="button" class="switch ${D.prefs.enterSend!==false?'on':''}" aria-checked="${D.prefs.enterSend!==false}" aria-label="Enter untuk mengirim" ${wbAct('toggleEnterSend')}><i></i></button></div>
-    <h3>Cadangan & data tim</h3>
+    <h2>Cadangan & data tim</h2>
     ${storageMeta()}
     <div class="tools-line wrap">${btn('download','Ekspor cadangan JSON','exportWorkspace')}${btn('upload','Impor cadangan JSON','importWorkspace')}${btn('rotate-ccw','Atur ulang demo','resetDemo')}${btn('trash-2','Kosongkan data demo','clearWorkspace','','danger')}</div></section>`;
 }
@@ -55,7 +55,7 @@ function saveProductSettings(kind,id,data){
     const a=D.accounts.find(item=>item.id===id);
     if(!a||!data.name)return;
     if(D.accounts.some(item=>item.id!==id&&item.name.toLowerCase()===data.name.toLowerCase())){
-      notify('Nama akun sudah digunakan');return;
+      modalError('Nama akun sudah digunakan');return;
     }
     Object.assign(a,{name:data.name,icon:data.icon,tone:data.tone});
     done('Akun diperbarui');return;

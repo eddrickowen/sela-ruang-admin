@@ -1,11 +1,31 @@
-const WA_GATES={pinChat:'organize',archiveChat:'organize',favorite:'favorites',markUnread:'favorites',markRead:'favorites',quote:'quotes',react:'reactions',applyReaction:'reactions',starMessage:'reactions',starred:'reactions',forward:'forward',editMessage:'edit',deleteMessage:'edit',removeMessage:'edit',revokeMessage:'edit',gallery:'media',openMedia:'media',addMedia:'media',shareContact:'shares',shareLocation:'shares',poll:'polls',temporary:'disappearing',groupInfo:'groups',editGroup:'groups',newGroup:'groups',removeMember:'groups'};
-const MESSAGE_COMMANDS=new Set(['quote','react','applyReaction','starMessage','forward','editMessage','deleteMessage','removeMessage','revokeMessage','openMedia']);
+const WA_GATES={pinChat:'organize',archiveChat:'organize',favorite:'favorites',markUnread:'favorites',markRead:'favorites',quote:'quotes',react:'reactions',applyReaction:'reactions',starMessage:'reactions',starred:'reactions',forward:'forward',editMessage:'edit',deleteMessage:'edit',removeMessage:'edit',revokeMessage:'edit',confirmRevokeMessage:'edit',gallery:'media',openMedia:'media',addMedia:'media',shareContact:'shares',copyContact:'shares',chatContact:'shares',shareLocation:'shares',poll:'polls',votePoll:'polls',temporary:'disappearing',groupInfo:'groups',editGroup:'groups',newGroup:'groups',removeMember:'groups'};
+const MESSAGE_COMMANDS=new Set(['quote','react','applyReaction','starMessage','forward','editMessage','deleteMessage','removeMessage','revokeMessage','confirmRevokeMessage','openMedia','votePoll','copyContact','chatContact']);
 const GROUP_AUTHS={c1:true,c11:false};
 const groupAdmin=c=>c.group && (c.groupAdmin ?? GROUP_AUTHS[c.id] ?? false);
 const groupMembers=c=>c.members ?? (c.id==='c1'?[{name:'Raka',phone:'6281200001101'},{name:'Dimas',phone:'6281200001102'}]:c.id==='c11'?[{name:'Tim Penjualan',phone:'6281200001103'}]:[]);
 const safePhone=s=>String(s).replace(/[\s()+.-]/g,'');
 const validPhone=s=>/^\d{7,15}$/.test(s);
 const groupAccounts=()=>D.accounts.filter(a=>hasFeature('groups',a.id));
+async function attachFileToChat(c,file,sticker=false){
+  if(!c||!file||!can(c,'media'))return;
+  const types=['image/png','image/jpeg','image/webp','application/pdf','text/plain','video/mp4','video/webm','audio/mpeg','audio/mp4','audio/ogg','audio/wav','audio/webm'];
+  const accepted=sticker?['image/webp']:types;
+  if(!accepted.includes(file.type)||file.size>(window.indexedDB?16000000:350000)){notify('Unsupported file type or file too large');return}
+  if(window.indexedDB){
+    try{const key=await storeMedia(file);c.pendingFile={blobKey:key,name:file.name||'image.'+(file.type.split('/')[1]||'png'),type:file.type,sticker};if(active()?.id===c.id)U.compose='Balasan';refresh('Attachment ready');}
+    catch{notify('Attachment could not be saved. Check browser storage.')}
+    return;
+  }
+  const reader=new FileReader();
+  reader.onload=()=>{
+    if(!can(c,'media'))return;
+    c.pendingFile={name:file.name||'image.png',data:reader.result,type:file.type,sticker};
+    if(active()?.id===c.id)U.compose='Balasan';
+    refresh('Lampiran siap dikirim');
+  };
+  reader.onerror=()=>notify('Berkas gagal dibaca');
+  reader.readAsDataURL(file);
+}
 function pickMedia(c, sticker) {
   closeModal();
   const picker=document.createElement('input');
@@ -13,25 +33,7 @@ function pickMedia(c, sticker) {
   const types=['image/png','image/jpeg','image/webp','application/pdf','text/plain','video/mp4','video/webm','audio/mpeg','audio/mp4','audio/ogg','audio/wav','audio/webm'];
   const accepted=sticker?['image/webp']:types;
   picker.accept=accepted.join(',');
-  picker.onchange=async()=>{
-    const file=picker.files[0];
-    if(!file)return;
-    if(!accepted.includes(file.type)||file.size>(window.indexedDB?16000000:350000)){notify('Unsupported file type or file too large');return}
-    if(window.indexedDB){
-      try{const key=await storeMedia(file);c.pendingFile={blobKey:key,name:file.name,type:file.type,sticker};refresh('Attachment ready');}
-      catch{notify('Attachment could not be saved. Check browser storage.')}
-      return;
-    }
-    const reader=new FileReader();
-    reader.onload=()=>{
-      if(!can(c,'media'))return;
-      c.pendingFile={name:file.name,data:reader.result,type:file.type,sticker};
-      if(active()?.id===c.id)U.compose='Balasan';
-      refresh('Lampiran siap dikirim');
-    };
-    reader.onerror=()=>notify('Berkas gagal dibaca');
-    reader.readAsDataURL(file);
-  };
+  picker.onchange=()=>{if(picker.files[0])attachFileToChat(c,picker.files[0],sticker)};
   picker.click();
 }
 function openMedia(c,m){
@@ -86,10 +88,18 @@ function whatsCommand(key,id='',c=active()) {
   switch(key){
     case 'pinChat':c.chatPinned=!c.chatPinned;c.chatPinnedAt=c.chatPinned?Date.now():null;refresh(c.chatPinned?'Chat disematkan':'Pin chat dilepas');break;
     case 'archiveChat': {
-      c.archived=!c.archived;
-      if(c.id===U.chat&&c.archived){U.chat='';U.mobile='list';U.side=false;}
+      const wasArchived=Boolean(c.archived),prevChat=U.chat,prevTab=U.tab;
+      c.archived=!wasArchived;
+      if(c.id===U.chat&&c.archived){
+        const remaining=filtered().filter(x=>x.id!==c.id);
+        U.chat=remaining[0]?.id||'';
+        if(!U.chat)U.mobile='list';
+        U.side=false;
+      }
       if(c.id===U.chat&&!c.archived&&U.tab==='Arsip')U.tab='Semua';
-      refresh(c.archived?'Chat dipindahkan ke Arsip':'Chat dikembalikan ke inbox');
+      refresh(c.archived?'Chat dipindahkan ke Arsip':'Chat dikembalikan ke inbox',()=>{
+        c.archived=wasArchived;U.chat=prevChat;U.tab=prevTab;
+      });
       break;
     }
     case 'favorite':c.favorite=!(c.favorite??c.star);c.star=c.favorite;c.favoriteAt=c.favorite?Date.now():null;refresh(c.favorite?'Ditambahkan ke Favorit':'Dihapus dari Favorit');break;
@@ -116,6 +126,31 @@ function whatsCommand(key,id='',c=active()) {
       save();updateMessage(c,m.id);
       break;
     }
+    case 'votePoll': {
+      const idx=Number(id.split('|')[1]);
+      if(m.share?.kind!=='poll'||!Number.isInteger(idx)||idx<0||idx>=m.share.items.length)return;
+      m.share.votes=Array.isArray(m.share.votes)?m.share.votes:[];
+      const pos=m.share.votes.indexOf(idx);
+      if(pos>=0)m.share.votes.splice(pos,1);else m.share.votes.push(idx);
+      save();updateMessage(c,m.id);
+      break;
+    }
+    case 'copyContact': {
+      if(m.share?.kind!=='contact')return;
+      const phone=m.share.phone||'';
+      if(navigator.clipboard?.writeText)navigator.clipboard.writeText(phone).then(()=>notify('Nomor disalin: '+phone)).catch(()=>notify(phone));
+      else notify(phone);
+      break;
+    }
+    case 'chatContact': {
+      if(m.share?.kind!=='contact')return;
+      const clean=safePhone(m.share.phone||'');
+      const existing=D.chats.find(x=>!x.group&&((clean&&safePhone(x.phone)===clean)||x.name.toLowerCase()===m.share.label.toLowerCase()));
+      if(existing){navigateToChat(existing.id);return}
+      const x={id:makeId(),createdAt:Date.now(),name:m.share.label,img:'initial',acc:c.acc,time:clockNow(),tag:'Umum',status:'Baru',unread:0,group:false,star:false,vip:false,owner:'Belum ditugaskan',rel:'Prospek',phone:m.share.phone||'',order:'',tags:['Umum'],draft:'',aiMode:'Bantu admin',notes:[],pins:[],log:[{text:'Percakapan dimulai dari kartu kontak',at:Date.now(),time:clockNow()}],messages:[]};
+      D.chats.unshift(x);save();navigateToChat(x.id);notify('Percakapan baru dibuat untuk '+x.name);
+      break;
+    }
     case 'starMessage':m.starred=!m.starred;m.starredAt=m.starred?Date.now():null;save();updateMessage(c,m.id);break;
     case 'starred':
       showModal('Pesan berbintang',visibleMessages(c).filter(x=>x.starred&&!x.revoked).map(x=>choice('star',quotedText(x),'messageMenu',x.id,'Saved · '+whenText(x.starredAt)+' · Message · '+sourceTime(x))).join('')||empty('star','Belum ada pesan berbintang'));
@@ -131,17 +166,28 @@ function whatsCommand(key,id='',c=active()) {
       break;
     case 'deleteMessage':
       showModal('Hapus pesan','<div class="quote-box">'+E(quotedText(m))+'</div>'+
-        chatChoice('archive','Hapus untuk saya','removeMessage',id)+
+        chatChoice('trash-2','Hapus untuk saya','removeMessage',id,'Hanya menyembunyikan pesan di ruang kerja ini')+
         (m.kind==='out'&&m.sentAt&&Date.now()-m.sentAt<=48*3600000
-          ?chatChoice('archive','Hapus untuk semua orang','revokeMessage',id):''));
+          ?chatChoice('trash-2','Hapus untuk semua orang','revokeMessage',id,'Menghapus pesan di sisi pelanggan juga (perlu konfirmasi)','danger-choice'):''));
       break;
-    case 'removeMessage':m.removed=true;c.pins=c.pins.filter(p=>p.mid!==id);closeModal();save();updateMessage(c,m.id);break;
+    case 'removeMessage':{
+      const oldPins=[...c.pins];
+      m.removed=true;c.pins=c.pins.filter(p=>p.mid!==id);
+      closeModal();save();updateMessage(c,m.id);
+      notify('Pesan dihapus untuk saya',()=>{delete m.removed;c.pins=oldPins});
+      break;
+    }
     case 'revokeMessage':
+      if(m.kind==='out'&&m.sentAt&&Date.now()-m.sentAt<=48*3600000){
+        showModal('Konfirmasi hapus untuk semua orang','<p>Pesan ini akan ditarik untuk pelanggan dan tidak dapat dikembalikan.</p><div class="quote-box">'+E(quotedText(m))+'</div><div class="dialog-acts"><button type="button" class="btn danger" '+wbAct('wa:confirmRevokeMessage',id)+'>'+I('trash-2',15)+'Hapus untuk semua orang</button>'+btn('x','Batal','close')+'</div>');
+      }break;
+    case 'confirmRevokeMessage':
       if(m.kind==='out'&&m.sentAt&&Date.now()-m.sentAt<=48*3600000){
         const {kind,time,sentAt}=m;
         c.messages[c.messages.indexOf(m)]={id:m.id,kind,time,sentAt,text:'',revoked:true};
         c.pins=c.pins.filter(p=>p.mid!==id);
         closeModal();save();updateMessage(c,id);
+        notify('Pesan dihapus untuk semua orang');
       }break;
     case 'find':openThreadSearch(c);break;
     case 'gotoMessage': {
@@ -179,9 +225,9 @@ function saveGroup(data,id){
   const c=chat(id),acc=c?.acc||data.account;
   if(!data.name||!hasFeature('groups',acc)||!D.accounts.some(a=>a.id===acc))return;
   if(c&&!groupAdmin(c))return;
-  if(!account(acc).online){notify('Sambungkan sesi akun demo terlebih dahulu');return}
+  if(!account(acc).online){modalError('Sambungkan sesi akun demo terlebih dahulu');return}
   const numbers=[...new Set(data.phones.split(',').map(safePhone).filter(Boolean))];
-  if((!c&&!numbers.length)||numbers.some(p=>!validPhone(p))){notify('Masukkan nomor internasional 7–15 digit');return}
+  if((!c&&!numbers.length)||numbers.some(p=>!validPhone(p))){modalError('Masukkan nomor internasional 7–15 digit');return}
   const old=c?groupMembers(c):[];
   const members=old.concat(numbers.filter(p=>!old.some(o=>o.phone===p)).map(p=>({name:'+'+p,phone:p})));
   if(c){
@@ -204,11 +250,11 @@ function handleChatForm(f, data){
   if(kind==='waRemoveMember'){
     if(can(c,'groups')&&groupAdmin(c)&&account(c.acc).online){
       c.members=groupMembers(c).filter(p=>(p.chat||p.phone)!==id);done('Peserta dikeluarkan');
-    }else notify('Periksa koneksi akun dan izin admin grup');
+    }else modalError('Periksa koneksi akun dan izin admin grup');
     return;
   }
   const m=selectedMessage(c,id);
-  if(!account(c.acc).online){notify('Sesi akun dijeda. Sambungkan kembali terlebih dahulu.');return}
+  if(!replyAccount(c).online){modalError('Sesi akun dijeda. Sambungkan kembali terlebih dahulu.');return}
   if(kind==='waTemporary'){
     if(can(c,'disappearing')&&(!c.group||groupAdmin(c))&&TEMPORARY_TIMERS.some(([key])=>key===data.timer)){
       c.disappearSeconds=Number(data.timer);
@@ -226,20 +272,20 @@ function handleChatForm(f, data){
   let share;
   if(kind==='waContact'&&can(c,'shares')){
     const phone=safePhone(data.phone);
-    if(!data.name||!validPhone(phone)){notify('Masukkan nama dan nomor internasional 7–15 digit');return}
+    if(!data.name||!validPhone(phone)){modalError('Masukkan nama dan nomor internasional 7–15 digit');return}
     share={kind:'contact',label:data.name,phone:'+'+phone};
   }
   if(kind==='waLocation'&&can(c,'shares')){
     const lat=Number(data.lat),lon=Number(data.lon);
     if(!data.name||!data.lat||!data.lon||!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180){
-      notify('Masukkan koordinat yang valid');return;
+      modalError('Masukkan koordinat yang valid');return;
     }
     share={kind:'location',label:data.name,lat,lon};
   }
   if(kind==='waPoll'&&can(c,'polls')){
     const items=[1,2,3,4,5].map(i=>data['option'+i]).filter(Boolean);
-    if(!data.name||items.length<2||new Set(items.map(x=>x.toLowerCase())).size!==items.length){notify('Masukkan minimal dua pilihan yang berbeda');return}
-    share={kind:'poll',label:data.name,items};
+    if(!data.name||items.length<2||new Set(items.map(x=>x.toLowerCase())).size!==items.length){modalError('Masukkan minimal dua pilihan yang berbeda');return}
+    share={kind:'poll',label:data.name,items,votes:[]};
   }
   if(share){pushDemoMessage(c,{share});done('Ditambahkan ke percakapan demo');scrollChat()}
 }

@@ -49,7 +49,7 @@ function refreshComposer(c,{focus=true}={}) {
   const position=readThreadPosition();
   const wrapper=$('.composer-wrap');
   if(!wrapper||$('.thread-scroll')?.dataset.cid!==c.id)return;
-  wrapper.outerHTML=composer(c,U.compose==='Catatan',account(c.acc));
+  wrapper.outerHTML=composer(c,U.compose==='Catatan',replyAccount(c));
   autosizeComposer();
   restoreThreadPosition(position);
   if(focus)$('#composer')?.focus({preventScroll:true});
@@ -105,6 +105,7 @@ function appendMessage(c,m) {
 function sendFromComposer(c) {
   const input=$('#composer');
   if(!c||!input)return;
+  if(typeof closeSlashMenu==='function')closeSlashMenu();
   const text=input.value.trim();
   if(currentMessageEdit(c)){saveMessageEdit(c,text);return}
   if(U.compose==='Catatan'){
@@ -118,12 +119,14 @@ function sendFromComposer(c) {
   }
   const file=can(c,'media')?c.pendingFile:null;
   if(!text&&!file){input.focus({preventScroll:true});return}
-  if(!account(c.acc).online){notify('Sesi akun dijeda. Draf disimpan.');return}
-  const m=sendQuoted(c,{text,file});scheduleExpiry();
+  const sender=replyAccount(c);
+  if(!sender.online){notify('Sesi akun dijeda. Draf disimpan.');return}
+  const payload={text,file,...(sender.id!==c.acc?{fromAcc:sender.id}:{})};
+  const m=sendQuoted(c,payload);scheduleExpiry();
   c.draft='';
   if(file)delete c.pendingFile;
   if(can(c,'quotes'))delete c.replyTo;
-  log(c,'Balasan demo ditambahkan');
+  log(c,'Balasan demo ditambahkan'+(sender.id!==c.acc?' · via '+sender.name:''));
   save();
   input.value='';
   $('.attachchip')?.remove();
@@ -140,3 +143,26 @@ document.addEventListener('scroll',e=>{
   if(!target?.matches?.('.thread-scroll')||scrollRaf)return;
   scrollRaf=requestAnimationFrame(()=>{scrollRaf=0;syncLatestButton(target)});
 },true);
+document.addEventListener('paste',e=>{
+  if(e.target?.id!=='composer'||U.compose==='Catatan')return;
+  const c=active();
+  if(!c||!can(c,'media'))return;
+  const file=[...(e.clipboardData?.files||[])][0];
+  if(file){e.preventDefault();attachFileToChat(c,file,false)}
+});
+document.addEventListener('dragover',e=>{
+  const box=e.target.closest?.('.composer');
+  if(!box||U.compose==='Catatan'||!e.dataTransfer?.types?.includes('Files'))return;
+  e.preventDefault();box.classList.add('drop-active');
+});
+document.addEventListener('dragleave',e=>{
+  const box=e.target.closest?.('.composer');
+  if(box&&!box.contains(e.relatedTarget))box.classList.remove('drop-active');
+});
+document.addEventListener('drop',e=>{
+  const box=e.target.closest?.('.composer');
+  if(!box||!e.dataTransfer?.files?.length)return;
+  e.preventDefault();box.classList.remove('drop-active');
+  const c=active();
+  if(c&&U.compose!=='Catatan'&&can(c,'media'))attachFileToChat(c,e.dataTransfer.files[0],false);
+});

@@ -59,17 +59,21 @@ function membersForSet(c,s){
 }
 function smartRuleList(){
   const items=D.chats.flatMap(c=>(c.messageSets||[]).filter(s=>s.rule).map(s=>`<button type="button" class="btn secondary" data-desk="smartEdit" data-id="${E(c.id+'|'+s.id)}">${I('sparkles',15)}${E(s.name+' · '+c.name)}</button>`));
-  return `<section class="record"><div class="line"><h3>Smart groups</h3><button type="button" class="btn secondary" data-desk="smart">${I('plus',15)}New smart group</button></div>${items.length?`<div class="tools-line wrap">${items.join('')}</div>`:''}</section>`;
+  return `<section class="record"><div class="line"><h2>Smart groups</h2><button type="button" class="btn secondary" data-desk="smart">${I('plus',15)}New smart group</button></div>${items.length?`<div class="tools-line wrap">${items.join('')}</div>`:''}</section>`;
 }
 function smartEditor(c,s){
+  const target=c||active()||D.chats[0];
+  if(!target){showModal('Smart group',empty('messages-square','Belum ada percakapan','Buat percakapan baru terlebih dahulu untuk membuat kelompok otomatis.')+`<div class="dialog-acts">${btn('square-pen','Percakapan baru','newChat','','primary')}</div>`);return}
   const r=s?.rule||{};
   showModal('Smart group','<form id="smart-editor" data-id="'+E(s?.id||'')+'">'+
-    field('Group name','name',s?.name||'')+selField('Conversation','cid',s?[[c.id,c.name]]:chatChoices(),c.id)+
+    field('Group name','name',s?.name||'')+selField('Conversation','cid',s?[[target.id,target.name]]:chatChoices(),target.id)+
     field('Any keyword (comma separated)','word',r.word,'text',false)+selField('Attachment type','kind',[['','Any'],['image','Image'],['document','Document']],r.kind)+
     field('Filename contains','file',r.file,'text',false)+field('File extensions','ext',r.ext,'text',false)+
     selField('Direction','direction',[['','Either'],['in','Received'],['out','Sent']],r.direction)+
     field('From (WIB)','from',r.from,'datetime-local',false)+field('Through (WIB)','to',r.to,'datetime-local',false)+
-    '<output id="match-preview" aria-live="polite"></output><button class="btn primary">Save group</button></form>');
+    '<output id="match-preview" aria-live="polite"></output><div class="formfoot">'+
+    (s?`<button type="button" class="btn danger" data-desk="deleteSmart" data-id="${E(target.id+'|'+s.id)}">${I('trash-2',15)}Hapus kelompok</button>`:'')+
+    btn('','Batal','close')+'<button class="btn primary" type="submit">Save group</button></div></form>');
   previewGroup();
 }
 function readGroup(f){
@@ -78,6 +82,7 @@ function readGroup(f){
 function previewGroup(){
   const f=$('#smart-editor');if(!f)return;
   const r=readGroup(f),c=chat(r.cid)||active();
+  if(!c)return;
   $('#match-preview').textContent=membersForSet(c,{rule:r}).length+' matching messages';
 }
 document.addEventListener('input',e=>{
@@ -86,16 +91,17 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('submit',e=>{
   const f=e.target;if(!['smart-editor','pick-name'].includes(f.id))return;e.preventDefault();
+  clearModalError();
   let c,s;
   if(f.id==='smart-editor'){
-    const {cid,name,...rule}=readGroup(f);c=chat(cid);if(!c||!name)return;
-    if(rule.from&&rule.to&&rule.from>rule.to){notify('End time must follow start time');return}
-    if(!Object.values(rule).some(Boolean)){notify('Choose at least one condition');return}
+    const {cid,name,...rule}=readGroup(f);c=chat(cid);if(!c||!name){modalError('Masukkan nama kelompok');return}
+    if(rule.from&&rule.to&&rule.from>rule.to){modalError('End time must follow start time');return}
+    if(!Object.values(rule).some(Boolean)){modalError('Choose at least one condition');return}
     s=c.messageSets?.find(x=>x.id===f.dataset.id)||{id:makeId(),createdAt:Date.now()};
     Object.assign(s,{name,rule});
   }else{
     if(!picking)return;c=chat(picking.cid);s=picking.set||{id:makeId(),createdAt:Date.now()};
-    const name=f.querySelector('input').value.trim();if(!name)return;
+    const name=f.querySelector('input').value.trim();if(!name){modalError('Masukkan nama kelompok');return}
     Object.assign(s,{name,ids:[...picking.ids]});picking=null;
   }
   s.updatedAt=Date.now();c.messageSets||=[];if(!c.messageSets.includes(s))c.messageSets.push(s);
@@ -112,10 +118,18 @@ document.addEventListener('click',e=>{
   if(b.dataset.desk==='pickCancel'){picking=null;render()}
   if(b.dataset.desk==='pickSave'&&picking){
     if(!picking.ids.size){notify('Select at least one message');return}
-    showModal('Group messages','<form id="pick-name">'+field('Group name','name',picking.set?.name||'')+'<button class="btn primary">Save group</button></form>');
+    showModal('Group messages','<form id="pick-name">'+field('Group name','name',picking.set?.name||'')+'<div class="formfoot">'+btn('','Batal','close')+'<button class="btn primary" type="submit">Save group</button></div></form>');
     $('#pick-name input').focus();
   }
-  if(b.dataset.desk==='smartEdit'){const [cid,id]=b.dataset.id.split('|'),c=chat(cid);smartEditor(c,c.messageSets.find(s=>s.id===id))}
+  if(b.dataset.desk==='smartEdit'){const [cid,id]=b.dataset.id.split('|'),c=chat(cid);if(c)smartEditor(c,c.messageSets?.find(s=>s.id===id))}
+  if(b.dataset.desk==='deleteSmart'){
+    const [cid,id]=b.dataset.id.split('|'),c=chat(cid);
+    if(!c||!Array.isArray(c.messageSets))return;
+    const idx=c.messageSets.findIndex(s=>s.id===id);if(idx<0)return;
+    const removed=c.messageSets[idx];
+    c.messageSets.splice(idx,1);
+    done('Kelompok pesan dihapus',()=>{c.messageSets||=[];c.messageSets.splice(Math.min(idx,c.messageSets.length),0,removed)});
+  }
 });
 function languageSelect(){
   return '<label class="field">Interface language<select id="ui-language"><option value="en">English</option><option value="id" '+(D.prefs.language==='id'?'selected':'')+'>Bahasa Indonesia</option></select></label>';
@@ -132,7 +146,6 @@ document.addEventListener('change',e=>{
   if(e.target.id==='ui-language'){
     D.prefs.language=e.target.value;document.documentElement.lang=D.prefs.language;save();render();
   }
-  if(e.target.name==='effect'&&$('#rule-label'))$('#rule-label').hidden=e.target.value!=='Labeli Pengiriman';
 });
 const mediaUrls=new Map();
 let dbPromise;
@@ -195,7 +208,8 @@ async function restoreMedia(){
   })));render();if(location.hash.startsWith('#media/'))followJumpHash()}catch{notify('Saved attachments could not be opened')}
 }
 const indonesia=Object.assign(Object.fromEntries(Object.entries({...localeData,...interfaceEnglish}).map(([id,en])=>[en,id])),{
-  'Interface language':'Bahasa antarmuka','Conversation details':'Detail percakapan','Group messages':'Kelompokkan pesan','Save group':'Simpan kelompok','Group name':'Nama kelompok','Smart group':'Kelompok otomatis','Smart groups':'Kelompok otomatis','New smart group':'Kelompok otomatis baru','Any keyword (comma separated)':'Kata kunci (pisahkan dengan koma)','File extensions':'Ekstensi berkas','Filename contains':'Nama berkas memuat','Attachment type':'Jenis lampiran','Direction':'Arah','Any':'Semua','Either':'Keduanya','Received':'Diterima','Sent':'Dikirim','Image':'Gambar','Document':'Dokumen','From (WIB)':'Mulai (WIB)','Through (WIB)':'Sampai (WIB)','Conversation':'Percakapan','Select messages':'Pilih pesan','Saved':'Tersimpan','Work':'Pekerjaan','Chat label':'Label percakapan','Switch chat':'Ganti percakapan','Message groups':'Kelompok pesan','Internal notes':'Catatan internal','Pinned quotes':'Kutipan tersemat','Nothing here yet':'Belum ada data','Filter files by name or extension':'Cari nama atau ekstensi berkas','Go to message':'Ke pesan','Previous image':'Gambar sebelumnya','Next image':'Gambar berikutnya','Internal note · Team only':'Catatan internal · Hanya tim','New list':'Daftar baru','Edit group':'Ubah kelompok','Images and documents':'Gambar dan dokumen'
+  'Interface language':'Bahasa antarmuka','Conversation details':'Detail percakapan','Group messages':'Kelompokkan pesan','Save group':'Simpan kelompok','Group name':'Nama kelompok','Smart group':'Kelompok otomatis','Smart groups':'Kelompok otomatis','New smart group':'Kelompok otomatis baru','Any keyword (comma separated)':'Kata kunci (pisahkan dengan koma)','File extensions':'Ekstensi berkas','Filename contains':'Nama berkas memuat','Attachment type':'Jenis lampiran','Direction':'Arah','Any':'Semua','Either':'Keduanya','Received':'Diterima','Sent':'Dikirim','Image':'Gambar','Document':'Dokumen','From (WIB)':'Mulai (WIB)','Through (WIB)':'Sampai (WIB)','Conversation':'Percakapan','Select messages':'Pilih pesan','Saved':'Tersimpan','Work':'Pekerjaan','Chat label':'Label percakapan','Switch chat':'Ganti percakapan','Message groups':'Kelompok pesan','Internal notes':'Catatan internal','Pinned quotes':'Kutipan tersemat','Nothing here yet':'Belum ada data','Filter files by name or extension':'Cari nama atau ekstensi berkas','Go to message':'Ke pesan','Previous image':'Gambar sebelumnya','Next image':'Gambar berikutnya','Internal note · Team only':'Catatan internal · Hanya tim','New list':'Daftar baru','Edit group':'Ubah kelompok','Images and documents':'Gambar dan dokumen',
+  'Search this conversation':'Cari di percakapan ini','Today · 17:00':'Hari ini · 17.00','Tomorrow · 09:00':'Besok · 09.00','Next Monday · 09:30':'Senin depan · 09.30','New inbound message':'Pesan masuk baru','Original reply unavailable':'Pesan asli tidak tersedia','Sender changed':'Pengirim berubah','Media disabled':'Media dinonaktifkan','Sender disconnected':'Pengirim terputus','Missed delivery window':'Melewati jadwal kirim','Choose a future time':'Pilih waktu yang akan datang','Enter a message or attach a file':'Tulis pesan atau lampirkan berkas','Schedule is no longer editable':'Jadwal sudah tidak dapat diubah','Schedule canceled':'Jadwal dibatalkan','Favorite chat':'Chat favorit','Pinned chat':'Chat disematkan','Group created':'Grup dibuat','Unsupported file type or file too large':'Jenis berkas tidak didukung atau terlalu besar','Attachment could not be saved. Check browser storage.':'Lampiran gagal disimpan. Periksa penyimpanan browser.','Saved attachments could not be opened':'Lampiran tersimpan gagal dibuka','Original message unavailable':'Pesan asli tidak tersedia','Message':'Pesan'
 });
 let expiryTimer;
 function scheduleExpiry(){
@@ -214,6 +228,10 @@ function idLabel(raw){
   if(/^Reply as /.test(key))return key.replace('Reply as ','Balas sebagai ');
   if(/^Workspace data ·/.test(key))return key.replace('Workspace data','Data ruang kerja');
   if(/^Apply label ·/.test(key))return key.replace('Apply label','Terapkan label');
+  if(/^Scheduled · /.test(key))return key.replace('Scheduled','Terjadwal');
+  if(/Created ·|Updated ·|Added ·|Saved ·|Pinned ·|Time unavailable/.test(key)){
+    return key.replaceAll('Created ·','Dibuat ·').replaceAll('Updated ·','Diperbarui ·').replaceAll('Added ·','Ditambahkan ·').replaceAll('Saved ·','Disimpan ·').replaceAll('Pinned ·','Disematkan ·').replaceAll('Message ·','Pesan ·').replaceAll('Time unavailable','Waktu tidak tersedia');
+  }
   if(/^\d+ (matching messages|selected|messages)/.test(key))return key.replace('matching messages','pesan cocok').replace('selected','dipilih').replace('messages','pesan').replace('Live','Otomatis').replace('Creation date unknown','Tanggal pembuatan tidak diketahui').replace('unavailable','tidak tersedia');
   return raw;
 }

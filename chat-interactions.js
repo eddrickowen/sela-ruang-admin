@@ -65,7 +65,7 @@ function msgMenu(c,id,anchor){
     ...(forwardable(m)&&D.chats.some(other=>other.id!==c.id&&other.acc===c.acc)?wa('forward','forward','move-right','Teruskan'):[]),
     ...wa('reactions','starMessage','star',m.starred?'Hapus bintang':'Bintangi pesan'),
     ...(editable(m)?wa('edit','editMessage','pen-line','Edit pesan'):[]),
-    ...wa('edit','deleteMessage','archive','Hapus pesan')
+    ...wa('edit','deleteMessage','trash-2','Hapus pesan')
   ];
   actionMenu(anchor,'message','Tindakan pesan',[
     ['',standard],

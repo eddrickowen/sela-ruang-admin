@@ -11,10 +11,6 @@ ROOT = Path(__file__).resolve().parent
 INDEX_HTML = ROOT / "index.html"
 ASSETS_DIR = ROOT / "assets"
 OUT_WORKSPACE = ROOT / "sela-standalone.html"
-OUT_ARTIFACT = Path(
-    "/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/"
-    "5fac81d6-c7db-4c5b-8e6e-5b37b7e84b19/sela_admin_workspace.html"
-)
 
 MIME_OVERRIDES = {
     ".svg": "image/svg+xml",
@@ -143,7 +139,7 @@ def build():
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#121413">
+<meta name="theme-color" content="#171817">
 <title>Sela · Admin workspace</title>
 <meta name="description" content="Multi-account inbox and team workspace.">
 <link rel="icon" type="image/svg+xml" href="{favicon_uri}">
@@ -164,8 +160,6 @@ prepareConversationData();initializeProduct();restoreMedia();
 """
 
     OUT_WORKSPACE.write_text(standalone, encoding="utf-8")
-    if OUT_ARTIFACT.parent.exists():
-        OUT_ARTIFACT.write_text(standalone, encoding="utf-8")
     print(f"Bundled {len(css_files)} CSS, {len(js_files)} JS, {len(assets_map)} assets -> {OUT_WORKSPACE.stat().st_size:,} bytes")
 
 

@@ -4,9 +4,9 @@ function registry(entities=false,c=active()){
  const act=(a,id='')=>()=>runAction(a,id);
  const open=(page,field,value)=>()=>{if(field)U[field]=value;U.pageAcc='all';go(page)};
  const op=(tab,key)=>()=>{U.opsTab=tab;go('ops');if(key)operation(key,'')};
- if(c)add('schedule','Schedule message','Work','calendar-clock',()=>scheduleEditor(c),'schedule reply later outbox');
- add('jump','Lompat ke chat, grup atau berkas','Tampilan','compass',()=>openJump(),'jump cari gambar pdf media');
- add('selectChats','Pilih beberapa chat atau kontak','Tampilan','square-check',()=>{if(!GROUPABLE_NAV.includes(U.page))go('inbox');runCollection('toggle')},'seleksi bulk');
+ if(c)add('schedule','Schedule message','Percakapan','calendar-clock',()=>scheduleEditor(c),'schedule reply later outbox');
+ add('jump','Lompat ke chat, grup atau berkas','Tampilan layar','compass',()=>go('jump'),'jump cari gambar pdf media');
+ add('selectChats','Pilih beberapa chat atau kontak','Kotak masuk','square-check',()=>{if(!GROUPABLE_NAV.includes(U.page))go('inbox');runCollection('toggle')},'seleksi bulk');
  add('newList','Buat daftar baru','Buat','folder',()=>editList(),'kelompok chat kontak');
  add('appearance','Tema dan tampilan','Panel','sun',open('settings','settings','Tampilan'),'gelap terang sistem whatsapp');
  add('create','Percakapan baru','Buat','square-pen',act('newChat'),'chat baru kontak baru');
@@ -50,15 +50,15 @@ function registry(entities=false,c=active()){
  ['voice','Buat tugas dari pesan suara','Media','voiceTask','audio-lines'],['qa','Tinjau mutu kasus','Mutu & rutin','review','clipboard-check'],
  ['routine','Tambah agenda rutin','Mutu & rutin','routine','calendar-days']])add(key,label,'Operasi',ic,op(tab,actionName));
  add('sim','Simulasikan pesan masuk','Operasi','play',act('simulate'),'uji auto reply');
- add('shortcuts','Pintasan keyboard','Tampilan','square-terminal',showKeys,'bantuan keyboard navigasi');
- add('filter','Filter akun inbox','Tampilan','list-filter',act('accountsFilter'));
+ add('shortcuts','Pintasan keyboard','Tampilan layar','square-terminal',showKeys,'bantuan keyboard navigasi');
+ add('filter','Filter akun inbox','Kotak masuk','list-filter',act('accountsFilter'));
  for(const [key,label,tab,icon] of [['unreadList','Chat belum dibaca','Belum dibaca','circle-dot'],['favoriteList','Chat favorit','Favorit','star'],['groupList','Daftar chat grup','Grup','users-round'],['archivedList','Buka arsip chat','Arsip','archive']]){
   if(inboxTabs().includes(tab))add(key,label,'Kotak masuk',icon,()=>{U.tab=tab;U.mobile='list';go('inbox')});
  }
- add('notices','Lihat notifikasi','Tampilan','bell',act('notices'));
- add('focus',desk.focus?'Akhiri fokus chat':'Fokus ke percakapan','Tampilan','panels-top-left',toggleFocus,'sembunyikan panel fokus chat');
- if(U.page!=='inbox')add('toolMax',desk.toolMax?'Tampilkan chat di samping':'Perluas panel alat','Tampilan','maximize',()=>{desk.toolMax=!desk.toolMax;render()});
- add('screen',document.fullscreenElement?'Keluar dari layar penuh':'Layar penuh browser','Tampilan','maximize',fullScreen,'fullscreen full screen');
+ add('notices','Lihat notifikasi','Tampilan layar','bell',act('notices'));
+ add('focus',desk.focus?'Akhiri fokus chat':'Fokus ke percakapan','Tampilan layar','panels-top-left',toggleFocus,'sembunyikan panel fokus chat');
+ if(U.page!=='inbox')add('toolMax',desk.toolMax?'Tampilkan chat di samping':'Perluas panel alat','Tampilan layar','maximize',()=>{desk.toolMax=!desk.toolMax;render()});
+ add('screen',document.fullscreenElement?'Keluar dari layar penuh':'Layar penuh browser','Tampilan layar','maximize',fullScreen,'fullscreen full screen');
  if(entities){
  addTimelineResults(add);
  for(const x of D.chats)add('chat-'+x.id,x.name,'Kontak dan grup',x.group?'users-round':'message-circle',act('linkedChat',x.id),[account(x.acc).name,x.order,x.tag,...visibleMessages(x).map(quotedText)].join(' '));
@@ -73,10 +73,28 @@ function showThreadOnlyIfNeeded(){if(U.page!=='inbox'||U.mobile!=='thread'){U.pa
 function toggleFocus(){desk.focus=!desk.focus;U.page='inbox';U.mobile=desk.focus?'thread':U.mobile;U.side=false;render()}
 async function fullScreen(){try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.fullscreenEnabled&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else notify('Browser ini membatasi layar penuh. Gunakan mode Fokus atau buka situs langsung.')}catch{notify('Layar penuh dibatasi oleh browser. Mode Fokus tersedia di menu.')}}
 
+const PALETTE_GROUP_ORDER=['Percakapan','Buat','Kotak masuk','Alat kerja','Panel','Operasi','Tampilan layar'];
 let paletteItems=[],cursor=0,previousFocus=null;
 let paletteRecords=null;
-function openPalette(group=''){paletteRecords=null;closePopup();previousFocus=document.activeElement;showModal('Perintah ruang kerja',`<div class="pal-input">${I('search',19)}<input id="cmd-query" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="cmd-list" aria-label="Cari perintah, kontak, atau pesan" placeholder="Cari perintah, kontak, atau pesan…"><button ${action('close')} aria-label="Tutup palet"><kbd>Esc</kbd></button></div><div class="pal-results" id="cmd-list" role="listbox" aria-label="Hasil perintah"></div><div class="pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd> Pilih</span><span><kbd>↵</kbd> Jalankan</span><b>Sela</b></div>`);modal.dataset.palette='true';const input=$('#cmd-query');input.dataset.group=group;input.focus();updatePalette('')}
-function updatePalette(q){const query=q.trim().toLocaleLowerCase('id');const terms=query.split(/\s+/).filter(Boolean);const chosen=$('#cmd-query')?.dataset.group||'';let rows=query||chosen==='jump'?(paletteRecords??=registry(true)):registry(false);if(chosen==='jump')rows=rows.filter(r=>/^(chat-|media-|bubble-|set-|note-)/.test(r.key));if(query)rows=rows.map(r=>{const title=englishLabel(r.title).toLowerCase(),hay=(title+' '+r.title+' '+r.aliases+' '+englishLabel(r.group)+' '+r.group).toLocaleLowerCase('id');return {r,score:terms.every(t=>hay.includes(t))?(title===query?4:title.startsWith(query)?3:title.includes(query)?2:1):0}}).filter(x=>x.score).sort((a,b)=>b.score-a.score).map(x=>x.r);else if(chosen&&chosen!=='jump')rows=rows.filter(r=>r.group===chosen);paletteItems=rows;cursor=0;let prior='';$('#cmd-list').innerHTML=rows.map((r,i)=>{const group=r.group!==prior?`<div class="pal-label" role="presentation">${E(r.group)}</div>`:'';prior=r.group;return group+`<button role="option" id="cmd-${i}" aria-selected="${i===0}" tabindex="-1" data-result-key="${E(r.key)}" class="pal-row ${i===0?'picked':''}" ${wbAct('execute',i)}>${I(r.icon,16)}<span>${E(r.title)}</span>${I('corner-down-left',13)}</button>`}).join('')||empty('search-x','Tidak ada hasil','Coba kata lain, misalnya “resi” atau “Kanban”.');const input=$('#cmd-query');if(rows.length)input.setAttribute('aria-activedescendant','cmd-0');else input.removeAttribute('aria-activedescendant');$('#cmd-list').scrollTop=0}
+function openPalette(group=''){paletteRecords=null;closePopup();previousFocus=document.activeElement;showModal('Perintah ruang kerja',`<div class="pal-input">${I('search',19)}<input id="cmd-query" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="cmd-list" aria-label="Cari perintah, kontak, atau pesan" placeholder="Cari perintah, kontak, atau pesan…"><button type="button" ${action('close')} aria-label="Tutup palet"><kbd>Esc</kbd></button></div><div class="pal-results" id="cmd-list" role="listbox" aria-label="Hasil perintah"></div><div class="pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd> Pilih</span><span><kbd>↵</kbd> Jalankan</span><b>Sela</b></div>`);modal.dataset.palette='true';const input=$('#cmd-query');input.dataset.group=group;input.focus();updatePalette('')}
+function updatePalette(q){
+ const query=q.trim().toLocaleLowerCase('id');
+ const terms=query.split(/\s+/).filter(Boolean);
+ const chosen=$('#cmd-query')?.dataset.group||'';
+ let rows=query||chosen==='jump'?(paletteRecords??=registry(true)):registry(false);
+ if(chosen==='jump')rows=rows.filter(r=>/^(chat-|media-|bubble-|set-|note-)/.test(r.key));
+ if(query)rows=rows.map(r=>{const title=englishLabel(r.title).toLowerCase(),hay=(title+' '+r.title+' '+r.aliases+' '+englishLabel(r.group)+' '+r.group).toLocaleLowerCase('id');return {r,score:terms.every(t=>hay.includes(t))?(title===query?4:title.startsWith(query)?3:title.includes(query)?2:1):0}}).filter(x=>x.score).sort((a,b)=>b.score-a.score).map(x=>x.r);
+ else if(chosen&&chosen!=='jump')rows=rows.filter(r=>r.group===chosen);
+ else if(!query){
+   const rank=g=>{const i=PALETTE_GROUP_ORDER.indexOf(g);return i<0?99:i};
+   rows=[...rows].sort((a,b)=>rank(a.group)-rank(b.group));
+ }
+ paletteItems=rows;cursor=0;let prior='';
+ $('#cmd-list').innerHTML=rows.map((r,i)=>{const group=r.group!==prior?`<div class="pal-label" role="presentation">${E(r.group)}</div>`:'';prior=r.group;return group+`<button type="button" role="option" id="cmd-${i}" aria-selected="${i===0}" tabindex="-1" data-result-key="${E(r.key)}" class="pal-row ${i===0?'picked':''}" ${wbAct('execute',i)}>${I(r.icon,16)}<span>${E(r.title)}</span>${I('corner-down-left',13)}</button>`}).join('')||empty('search-x','Tidak ada hasil','Coba kata lain, misalnya “resi” atau “Kanban”.');
+ const input=$('#cmd-query');
+ if(rows.length)input.setAttribute('aria-activedescendant','cmd-0');else input.removeAttribute('aria-activedescendant');
+ $('#cmd-list').scrollTop=0;
+}
 function moveSelection(delta){if(!paletteItems.length)return;const before=$('#cmd-'+cursor);before?.classList.remove('picked');before?.setAttribute('aria-selected','false');cursor=(cursor+delta+paletteItems.length)%paletteItems.length;const next=$('#cmd-'+cursor);next.classList.add('picked');next.setAttribute('aria-selected','true');$('#cmd-query').setAttribute('aria-activedescendant',next.id);next.scrollIntoView({block:'nearest'})}
 function executePalette(i){const r=paletteItems[i];if(!r)return;closeModal();r.run()}
 let popupSource=null;
@@ -92,7 +110,7 @@ function closePopup(restore=false){
  popupCommands.clear();
 }
 const menuGroups={
- global:[['Mulai','jump','create','newGroup','newList','task','features'],['Alat kerja','module-boards','module-tasks','module-ops','mcp'],['Tampilan','focus','screen','shortcuts']],
+ global:[['Mulai','jump','create','newGroup','newList','task','features'],['Alat kerja','module-boards','module-tasks','module-ops','mcp'],['Tampilan layar','focus','screen','shortcuts']],
  context:[['Penanganan','owner','status','labels','task','note'],['Chat','pinChat','archiveChat','favorite','markUnread','markRead','find'],['Detail','details','groupInfo','assistant','copyChat','moreChat']],
  moreChat:[['Pesan dan media','msg','starred','gallery','temporary'],['Pengaturan percakapan','mode','pin','order','sim']],
  composerMenu:[['Tulis','schedule','quick','suggest','note','attachments','snippet']],
@@ -133,17 +151,28 @@ function placePopup(anchor,popup){
  popup.style.top=(opensAbove?above:Math.max(6,Math.min(window.innerHeight-height-6,below)))+'px';
  popup.classList.toggle('opens-above',opensAbove);
 }
+function openWorkspaceMenu(anchor){
+ actionMenu(anchor,'workspaceMenu','Ruang kerja & akun',[
+   ['Akun terhubung',D.accounts.map(a=>['acc-'+a.id,a.icon,a.name,()=>runAction('filterAccount',a.id),`<span class="tiny-status ${a.online?'on':''}">${a.online?'Online':'Off'}</span>`])],
+   ['Preferensi cepat',[
+     ['ws-theme','sun',(D.prefs.theme||'dark')==='light'?'Mode gelap':'Mode terang',()=>setTheme((D.prefs.theme||'dark')==='light'?'dark':'light')],
+     ['ws-lang','compass',D.prefs.language==='id'?'Switch to English':'Bahasa Indonesia',()=>{D.prefs.language=D.prefs.language==='id'?'en':'id';document.documentElement.lang=D.prefs.language;save();render()}],
+     ['ws-profile','settings-2','Pengaturan ruang kerja',()=>runAction('settingsTab','Profil')],
+     ['ws-backup','download','Ekspor cadangan JSON',()=>runAction('exportWorkspace','')]
+   ]]
+ ]);
+}
 function openPopup(anchor,type,target=active()){
  if(popupOpenFor(anchor,type)){closePopup(true);return}
  const rows=new Map(registry(false,target).map(r=>[r.key,r]));
  if(type==='context')rows.set('moreChat',{title:'Pengaturan & media',icon:'ellipsis',run:()=>openPopup(anchor,'moreChat')});
  if(type==='rowMenu')rows.set('openRow',{title:'Buka percakapan',icon:'message-circle',run:()=>openChat(target.id)});
  const markup=menuGroups[type].filter(([, ...keys])=>keys.some(k=>rows.has(k))).map(([title,...keys])=>
-   `<div class="pop-group"><span>${title}</span>${keys.filter(k=>rows.has(k)).map(k=>{
+   `<div class="pop-group"><span>${E(title)}</span>${keys.filter(k=>rows.has(k)).map(k=>{
      const r=rows.get(k);
      return popupItem(r.icon,r.title,k);
    }).join('')}</div>`
- ).join('')+`<button class="allcommands" role="menuitem" ${action('search')}>${I('square-terminal',15)}Semua perintah <kbd>${keyHint()}</kbd></button>`;
+ ).join('')+`<button type="button" class="allcommands" role="menuitem" ${action('search')}>${I('square-terminal',15)}Semua perintah <kbd>${keyHint()}</kbd></button>`;
  mountPopup(anchor,type,type==='rowMenu'?'Tindakan untuk '+target.name:anchor.getAttribute('aria-label')||'Menu',markup,rows);
 }
 function workspaceAction(el){const key=el.dataset.w,id=el.dataset.id;
@@ -152,6 +181,8 @@ function workspaceAction(el){const key=el.dataset.w,id=el.dataset.id;
  if(key==='toggleEnterSend'){D.prefs.enterSend=D.prefs.enterSend===false;refresh();return}
  if(key==='scheduleMessage'){scheduleEditor(active());return}
  if(key==='jump'){openJump();return}
+ if(key==='jumpPage'){go('jump');return}
+ if(key==='workspaceMenu'){openWorkspaceMenu(el);return}
  if(key==='jumpType'){jumpState.type=id;jumpState.showLimit=50;render();return}
  if(key==='jumpOpen'||key==='jumpMessage'||key==='jumpCopy'){jumpFromPayload(id,key==='jumpOpen'?'open':key==='jumpCopy'?'copy':'message');return}
  if(key.startsWith('wa:')){whatsCommand(key.slice(3),id);return}
@@ -167,7 +198,7 @@ function workspaceAction(el){const key=el.dataset.w,id=el.dataset.id;
  if(key==='popRun'){const r=popupCommands.get(id);closePopup(true);r?.run();return}
  if(key==='full')fullScreen();
  if(key==='toolMax'){desk.toolMax=!desk.toolMax;render()}
- if(key==='closeTool'){U.page='inbox';render()}
+ if(key==='closeTool'){U.page='inbox';saveUIState();render()}
  if(key==='toggleDetails'){const panel=$('.inspector');if(panel&&panel.offsetWidth&&desk.inspector==='Detail')toggleInspector(false);else openInspector('Detail')}
  if(key==='inspector')openInspector(id);
  if(key==='inspectorClose')toggleInspector(false);
@@ -186,10 +217,23 @@ document.addEventListener('keydown',e=>{
  if(e.target.id==='cmd-query'){if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();moveSelection(e.key==='ArrowDown'?1:-1)}if(e.key==='Enter'){e.preventDefault();executePalette(cursor)}return}
  const popup=$('#desk-popup');if(popup){if(e.key==='Escape'){e.preventDefault();closePopup(true);return}if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)||(popup.classList.contains('reaction-popup')&&['ArrowLeft','ArrowRight'].includes(e.key))){e.preventDefault();const items=[...popup.querySelectorAll('button')];const i=items.indexOf(document.activeElement);items[e.key==='Home'?0:e.key==='End'?items.length-1:(i+(['ArrowDown','ArrowRight'].includes(e.key)?1:-1)+items.length)%items.length]?.focus();return}}
  if(popup&&e.key==='Tab')closePopup(true);
- if(e.key==='Escape'&&!modal.open){if(currentMessageEdit(active())){cancelMessageEdit();return}if(U.side){toggleInspector(false)}else if(U.page!=='inbox'){U.page='inbox';render()}else if(desk.focus)toggleFocus()}
+ if(e.key==='Escape'&&!modal.open){if(currentMessageEdit(active())){cancelMessageEdit();return}if(U.side){toggleInspector(false)}else if(U.page!=='inbox'){U.page='inbox';saveUIState();render()}else if(desk.focus)toggleFocus()}
  if(e.target.id==='desk-prompt'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();agentAsk(e.target.value)}
 });
-modal.addEventListener('close',()=>{if(modal.open)return;delete modal.dataset.palette;if(previousFocus?.isConnected)previousFocus.focus();previousFocus=null});
+modal.addEventListener('close',()=>{
+ if(modal.open)return;
+ const wasMedia=modal.classList.contains('media-dialog');
+ modal.classList.remove('media-dialog');
+ delete modal.dataset.palette;
+ U.modal=null;
+ if((wasMedia||window.location?.hash?.startsWith('#media/'))&&window.location?.hash?.startsWith('#media/')){
+   const c=active();
+   if(c)updateJumpLocation(c);
+   else window.history?.replaceState(null,'',window.location.pathname+window.location.search);
+ }
+ if(previousFocus?.isConnected)previousFocus.focus();
+ previousFocus=null;
+});
 window.addEventListener('resize',()=>closePopup());
 let updatingPopup=false;
 document.addEventListener('scroll',event=>{
@@ -216,13 +260,16 @@ function openRowMenu(id){
  if(c&&source)openPopup(source,'rowMenu',c);
 }
 function showKeys(){showModal('Pintasan keyboard',[
- ['Cari fitur atau jalankan perintah',keyHint()],['Lompat ke chat atau berkas','Alt J'],['Pilih perintah','↑ / ↓'],['Jalankan pilihan','Enter'],
- ['Chat berikut / sebelumnya','J / K'],['Kirim balasan','Enter'],['Baris baru di chat','Shift Enter'],
- ['Lengkapi pintasan autofill','Tab'],['Tutup alat atau menu','Esc']
+ ['Cari fitur atau jalankan perintah',keyHint()],['Buka Media & berkas (Lompat)','Alt J'],['Cari di percakapan ini','Ctrl Shift F'],
+ ['Pilih perintah','↑ / ↓'],['Jalankan pilihan','Enter'],['Chat berikut / sebelumnya','J / K'],
+ ['Kirim balasan','Enter / Ctrl Enter'],['Baris baru di chat','Shift Enter'],
+ ['Balasan cepat otomatis','/ atau Tab'],['Pintasan keyboard','?'],['Tutup alat atau menu','Esc']
  ].map(([title,key])=>`<div class="keyline"><span>${E(title)}</span><kbd>${E(key)}</kbd></div>`).join(''))}
 document.addEventListener('contextmenu',e=>{const row=e.target.closest('.chatrow');if(row){e.preventDefault();openRowMenu(row.dataset.id)}});
 document.addEventListener('keydown',e=>{
- if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||modal.open||$('#desk-popup')||U.page!=='inbox'||e.target.closest('input,textarea,select,[contenteditable=true]'))return;
+ if(e.altKey||e.ctrlKey||e.metaKey||modal.open||$('#desk-popup')||e.target.closest('input,textarea,select,[contenteditable=true]'))return;
+ if(e.key==='?'){e.preventDefault();showKeys();return}
+ if(e.shiftKey||U.page!=='inbox')return;
  const k=e.key.toLowerCase();if(k!=='j'&&k!=='k')return;
  const list=filtered();if(!list.length)return;
  e.preventDefault();const idx=list.findIndex(c=>c.id===U.chat);const next=Math.max(0,Math.min(list.length-1,idx+(k==='j'?1:-1)));openChat(list[next].id);

@@ -34,27 +34,34 @@ function selectInput(c){
 function selectionToolbar(source){
   if(!selectionMode())return '';
   const count=selectedChats().length;
+  const inboxBulk=source==='inbox'&&count?
+    collectionButton('check-check','Dibaca','bulkRead')+
+    collectionButton('user-round','Admin','bulkAssign')+
+    collectionButton('circle-dot','Status','bulkStatus')+
+    collectionButton('archive','Arsip','bulkArchive'):'';
   return `<div class="selection-toolbar" data-selection-for="${source}" aria-label="Tindakan pilihan">
     <div><b aria-live="polite">${count} dipilih</b><button type="button" class="smalllink" ${wbAct('col:selectAll',source)}>Pilih hasil</button></div>
-    <div>${count?collectionButton('folder','Ke daftar','addSelected','','primary'):''}${count?collectionButton('users-round','Buat grup','selectedGroup'):''}</div>
+    <div>${count?collectionButton('folder','Ke daftar','addSelected','','primary'):''}${inboxBulk}${count?collectionButton('users-round','Buat grup','selectedGroup'):''}</div>
   </div>`;
 }
 function listSwitcher(){
   const current=savedList(collectionState.filter);
   return `<button type="button" class="list-switch" aria-haspopup="menu" title="Filter daftar percakapan" ${wbAct('col:filterMenu')}>${current?listDot(current):I('folder',15)}<span>${E(current?.name||'Semua daftar')}</span>${I('chevron-down',13)}</button>`;
 }
-function collectionPage(){
-  const current=savedList(collectionState.focused)||D.collections[0];
+function collectionMembersHtml(current){
   const query=collectionState.memberSearch.trim().toLowerCase();
   const members=current?listChats(current).filter(c=>!query||c.name.toLowerCase().includes(query)):[];
+  return members.map(c=>`<div class="collection-record">
+    ${selectionMode()?selectInput(c):''}<button type="button" class="cellname" ${action('linkedChat',c.id)}>${who(c,30)}<span><b>${E(c.name)}</b><small>${E(c.group?'Grup':account(c.acc).name)} · Added · ${E(whenText(current.memberSavedAt?.[c.id]))}</small></span></button>
+    ${wbBtn('x','Keluarkan '+c.name+' dari daftar','col:remove',c.id)}</div>`).join('')||empty('folder','Belum ada hasil');
+}
+function collectionPage(){
+  const current=savedList(collectionState.focused)||D.collections[0];
   const rail=D.collections.map(list=>`<button type="button" class="collection-tab ${current?.id===list.id?'current':''}" ${wbAct('col:choose',list.id)}>${listDot(list)}<span>${E(list.name)}</span><small>${list.members.length}</small></button>`).join('');
-  const records=members.map(c=>`<div class="collection-record">
-    ${selectionMode()?selectInput(c):''}<button class="cellname" ${action('linkedChat',c.id)}>${who(c,30)}<span><b>${E(c.name)}</b><small>${E(c.group?'Grup':account(c.acc).name)} · Added · ${E(whenText(current.memberSavedAt?.[c.id]))}</small></span></button>
-    ${wbBtn('x','Keluarkan '+c.name+' dari daftar','col:remove',c.id)}</div>`).join('');
-  const detail=current?`<section class="record collection-detail"><div class="line"><h3>${E(current.name)}</h3>${collectionButton('pen-line','Atur daftar','edit',current.id)}</div>
+  const detail=current?`<section class="record collection-detail"><div class="line"><h2>${E(current.name)}</h2>${collectionButton('pen-line','Atur daftar','edit',current.id)}</div>
     <small>${E(listCounts(current))} · Created · ${E(whenText(current.createdAt))} · Updated · ${E(whenText(current.updatedAt))}</small>
     <label class="searchfield compact">${I('search',15)}<input id="collection-search" aria-label="Cari anggota daftar" placeholder="Cari anggota…" value="${E(collectionState.memberSearch)}"></label>
-    ${selectionToolbar('lists')}<div id="collection-members">${records||empty('folder','Belum ada hasil')}</div>
+    ${selectionToolbar('lists')}<div id="collection-members">${collectionMembersHtml(current)}</div>
     <div class="tools-line">${collectionButton('plus','Tambah anggota','members',current.id,'primary')}${collectionButton('message-circle','Buka di inbox','open',current.id)}${collectionButton('square-check',selectionMode()?'Selesai memilih':'Pilih beberapa','toggle')}</div></section>`:
     empty('folder','Belum ada daftar','Buat daftar untuk mengelompokkan percakapan dan kontak.');
   return wrap(heading('Daftar','Kelompokkan percakapan dan kontak lintas akun.',collectionButton('plus','Daftar baru','new','','primary')),
@@ -65,7 +72,7 @@ function editList(list,selected=false){
   const fields=field('Nama daftar','name',list?.name||'')+
     selField('Warna','color',Object.entries(LIST_COLORS).map(([key,[label]])=>[key,label]),list?.color||'green')+
     `<input type="hidden" name="selected" value="${selected?'yes':'no'}">`+
-    (list?collectionButton('archive','Hapus daftar','confirmDelete',list.id,'secondary'):selected?`<p class="dialog-copy">${selectedChats().length} pilihan akan ditambahkan ke daftar.</p>`:'');
+    (list?collectionButton('trash-2','Hapus daftar','confirmDelete',list.id,'danger'):selected?`<p class="dialog-copy">${selectedChats().length} pilihan akan ditambahkan ke daftar.</p>`:'');
   showModal(list?'Atur daftar':'Daftar baru',form('collection',fields,'Simpan daftar',id));
 }
 function openList(id){
@@ -74,7 +81,7 @@ function openList(id){
   closeModal();closePopup();
   collectionState.filter=id;
   if(U.page==='contacts'){render();return;}
-  if(list&&active()&&!list.members.includes(U.chat)){U.chat='';desk.messageEdit=null;}
+  if(list&&active()&&!list.members.includes(U.chat)){U.chat=list.members.find(mid=>chat(mid))||'';desk.messageEdit=null;}
   U.acc='all';U.q='';U.tab='Semua';U.mobile='list';
   go('inbox');
 }
@@ -109,10 +116,10 @@ function selectedGroup(){
     field('Nama grup','name')+field('Deskripsi (opsional)','description','','area',false)+
     `<p class="dialog-copy">${E(account(acct).name)} · ${rows.length} peserta</p><div class="member-pills">${participants}</div>`,'Buat grup',acct));
 }
-function finishSelection(text){
+function finishSelection(text,undoFn=null){
   collectionState.select=false;
   collectionState.ids.clear();
-  done(text);
+  done(text,undoFn);
 }
 function bulkRows(source){
   if(source==='contacts')return contactRecords();
@@ -135,6 +142,45 @@ function runCollection(key,id,anchor){
       render();break;
     case 'selectAll':
       bulkRows(id).forEach(c=>collectionState.ids.add(c.id));render();break;
+    case 'bulkRead':{
+      const rows=selectedChats();if(!rows.length)return;
+      const prev=rows.map(c=>[c.id,c.unread]);
+      rows.forEach(c=>{c.unread=0});
+      finishSelection(rows.length+' percakapan ditandai sudah dibaca',()=>{prev.forEach(([cid,u])=>{const x=chat(cid);if(x)x.unread=u})});
+      break;
+    }
+    case 'bulkArchive':{
+      const rows=selectedChats();if(!rows.length)return;
+      const prev=rows.map(c=>[c.id,Boolean(c.archived)]),prevChat=U.chat;
+      rows.forEach(c=>{c.archived=true});
+      if(rows.some(c=>c.id===U.chat))U.chat=filtered()[0]?.id||'';
+      finishSelection(rows.length+' percakapan diarsipkan',()=>{prev.forEach(([cid,a])=>{const x=chat(cid);if(x)x.archived=a});U.chat=prevChat});
+      break;
+    }
+    case 'bulkAssign':{
+      const rows=selectedChats();if(!rows.length)return;
+      showModal('Tugaskan '+rows.length+' percakapan',staffList().map(s=>`<button type="button" class="choice" ${wbAct('col:applyAssign',s)}>${I('user-round',17)}<span class="grow"><b>${E(s)}</b></span></button>`).join(''));
+      break;
+    }
+    case 'applyAssign':{
+      const rows=selectedChats();if(!rows.length)return;
+      const prev=rows.map(c=>[c.id,c.owner]);
+      rows.forEach(c=>{c.owner=id;log(c,'Ditugaskan ke '+id)});
+      finishSelection(rows.length+' percakapan ditugaskan ke '+id,()=>{prev.forEach(([cid,o])=>{const x=chat(cid);if(x)x.owner=o})});
+      break;
+    }
+    case 'bulkStatus':{
+      const rows=selectedChats();if(!rows.length)return;
+      showModal('Ubah status '+rows.length+' percakapan',STATUS.map(s=>`<button type="button" class="choice" ${wbAct('col:applyStatus',s)}>${I('circle-dot',17)}<span class="grow"><b>${E(s)}</b></span></button>`).join(''));
+      break;
+    }
+    case 'applyStatus':{
+      const rows=selectedChats();if(!rows.length)return;
+      const prev=rows.map(c=>[c.id,c.status]);
+      rows.forEach(c=>{c.status=id;log(c,'Status diubah ke '+id)});
+      finishSelection('Status '+rows.length+' percakapan diperbarui',()=>{prev.forEach(([cid,s])=>{const x=chat(cid);if(x)x.status=s})});
+      break;
+    }
     case 'filterMenu':collectionFilterMenu(anchor);break;
     case 'choose':collectionState.focused=id;collectionState.memberSearch='';render();break;
     case 'open':openList(id);break;
@@ -154,9 +200,10 @@ function runCollection(key,id,anchor){
     case 'remove': {
       const list=savedList(collectionState.focused)||D.collections[0];
       if(list){
+        const prevMembers=[...list.members];
         setListMembers(list,list.members.filter(member=>member!==id));
         collectionState.ids.delete(id);
-        refresh('Anggota dikeluarkan dari daftar');
+        refresh('Anggota dikeluarkan dari daftar',()=>{setListMembers(list,prevMembers)});
       }break;
     }
     case 'confirmDelete': {
@@ -171,10 +218,13 @@ function saveCollection(formNode,data){
   const current=savedList(id);
   if(kind==='collectionDelete'){
     if(!current)return;
+    const idx=D.collections.findIndex(list=>list.id===id);
+    const removed=D.collections[idx],prevFilter=collectionState.filter;
     D.collections=D.collections.filter(list=>list.id!==id);
     if(collectionState.filter===id)collectionState.filter='';
     collectionState.focused='';
-    done('Daftar dihapus');return;
+    done('Daftar dihapus',()=>{D.collections.splice(Math.min(idx,D.collections.length),0,removed);collectionState.filter=prevFilter;collectionState.focused=removed.id});
+    return;
   }
   if(kind==='collectionMembers'){
     if(!current)return;
@@ -183,9 +233,9 @@ function saveCollection(formNode,data){
   }
   if(kind==='collectionGroup'){
     const rows=selectedChats();
-    if(!data.name)return;
+    if(!data.name){modalError('Masukkan nama grup');return}
     if(!account(id).online||!hasFeature('groups',id)||rows.length<2||rows.some(c=>c.group||c.acc!==id)){
-      notify('Periksa sesi akun, izin grup, dan pilihan kontak');return;
+      modalError('Periksa sesi akun, izin grup, dan pilihan kontak');return;
     }
     const members=rows.map(c=>({name:c.name,phone:c.phone,chat:c.id}));
     collectionState.select=false;
@@ -195,7 +245,7 @@ function saveCollection(formNode,data){
   }
   if(!data.name||!Object.hasOwn(LIST_COLORS,data.color))return;
   if(D.collections.some(list=>list.id!==id&&list.name.toLowerCase()===data.name.toLowerCase())){
-    notify('Nama daftar sudah dipakai');return;
+    modalError('Nama daftar sudah dipakai');return;
   }
   const list=current||{id:makeId(),createdAt:Date.now(),members:[]};
   Object.assign(list,{name:data.name,color:data.color,updatedAt:Date.now()});
@@ -218,8 +268,7 @@ document.addEventListener('change',event=>{
 document.addEventListener('input',event=>{
   if(event.target.id!=='collection-search')return;
   collectionState.memberSearch=event.target.value;
-  render();
-  const input=$('#collection-search');
-  input?.focus();
-  input?.setSelectionRange?.(input.value.length,input.value.length);
+  const current=savedList(collectionState.focused)||D.collections[0];
+  const box=$('#collection-members');
+  if(box&&current)box.innerHTML=collectionMembersHtml(current);
 });

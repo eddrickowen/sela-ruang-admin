@@ -11,19 +11,20 @@ function schedulePreset(kind,now=Date.now()){
 }
 function scheduleEditor(c,quoteId='',job=null){
   if(!c)return;
+  const sender=replyAccount(c);
   const isMessage=active()?.id===c.id&&U.compose!=='Catatan'&&!currentMessageEdit(c);
   const mid=job?job.quoteId:(quoteId||(isMessage&&c.replyTo)||'');
   const quote=mid?selectedMessage(c,mid):null, file=job?job.file:isMessage?c.pendingFile:null;
   const text=job?job.text:isMessage?c.draft:'';
   const when=job&&job.due>Date.now()?job.due:schedulePreset('tomorrow');
   showModal(mid?'Schedule reply':'Schedule message','<form id="schedule-form" data-chat="'+E(c.id)+'" data-job="'+E(job?.id||'')+'" data-quote="'+E(mid)+'">'+
-    '<p class="schedule-context">'+E(account(c.acc).name)+' · '+E(c.name)+'</p>'+
+    '<p class="schedule-context">'+E(sender.name)+' · '+E(c.name)+'</p>'+
     (mid?'<blockquote>'+E(quote?quotedText(quote):'Original message unavailable')+'</blockquote>':'')+
     field('Message','body',text,'area',!file)+(file?'<p>'+I('paperclip',14)+' '+E(file.name)+'</p>':'')+
     '<div class="time-presets">'+['today','tomorrow','monday'].filter(k=>schedulePreset(k)>Date.now()).map(k=>deskButton('preset',({today:'Today · 17:00',tomorrow:'Tomorrow · 09:00',monday:'Next Monday · 09:30'})[k],k)).join('')+'</div>'+
     field('Send at · WIB','due',localInput(when),'datetime-local')+
     '<label class="schedule-condition"><input type="checkbox" name="pauseInbound" '+(!job||job.pauseInbound?'checked':'')+'>Pause if a new message arrives</label>'+
-    '<p class="schedule-help">Local demo. Keep the workspace open for on-time delivery.</p><button class="btn primary" type="submit">Save schedule</button></form>');
+    '<p class="schedule-help">Local demo. Keep the workspace open for on-time delivery.</p><div class="formfoot">'+btn('','Batal','close')+'<button class="btn primary" type="submit">Save schedule</button></div></form>');
   const formNode=$('#schedule-form');
   formNode.attachment=file;formNode.originalDraft=isMessage&&!job?c.draft:null;
   formNode.querySelector('textarea').focus();
@@ -41,7 +42,7 @@ function outboxPanel(c){
 }
 function allScheduled(){
   const cards=D.chats.filter(c=>pageAccounts()==='all'||c.acc===pageAccounts()).map(scheduleCards).join('');
-  return '<section class="record"><h3>Scheduled messages</h3>'+(cards||'<small>No messages queued</small>')+'</section>';
+  return '<section class="record"><h2>Scheduled messages</h2>'+(cards||'<small>No messages queued</small>')+'</section>';
 }
 let deliveryTimer;
 function armDelivery(){
@@ -57,13 +58,13 @@ function processQueue(now){
     const received=c.messages.slice(j.startIndex).some(m=>m.kind==='in');
     const quote=j.quoteId?selectedMessage(c,j.quoteId):null;
     const reason=j.pauseInbound&&received?'New inbound message':j.quoteId&&(!quote||!can(c,'quotes'))?'Original reply unavailable':
-      j.account!==c.acc?'Sender changed':j.file&&!can(c,'media')?'Media disabled':
+      !D.accounts.some(a=>a.id===j.account)?'Sender changed':j.file&&!can(c,'media')?'Media disabled':
       j.due>now?'':!D.accounts.some(a=>a.id===j.account&&a.online)?'Sender disconnected':now-j.due>300000?'Missed delivery window':'';
     if(reason){j.state='paused';j.reason=reason;changed=true;continue}
     if(j.due>now)continue;
     const id='scheduled-'+j.id;
     if(!c.messages.some(m=>m.id===id)){
-      pushDemoMessage(c,{id,text:j.text,file:j.file,scheduledFor:j.due,...(quote?{quote:{id:quote.id,who:ownerLabel(c,quote),text:quotedText(quote)}}:{})});
+      pushDemoMessage(c,{id,text:j.text,file:j.file,scheduledFor:j.due,...(j.account!==c.acc?{fromAcc:j.account}:{}),...(quote?{quote:{id:quote.id,who:ownerLabel(c,quote),text:quotedText(quote)}}:{})});
     }
     j.state='sent';j.deliveredAt=now;delete j.file;j.text='';
     log(c,'Scheduled message sent in demo');changed=true;
@@ -78,16 +79,17 @@ window.addEventListener('pageshow',checkDelivery);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkDelivery()});
 document.addEventListener('submit',e=>{
   const f=e.target;if(f.id!=='schedule-form')return;e.preventDefault();
+  clearModalError();
   const c=chat(f.dataset.chat),text=f.querySelector('[name="body"]').value.trim(),due=Date.parse(f.querySelector('[name="due"]').value+':00+07:00');
-  if(!c||!Number.isFinite(due)||due<=Date.now()){notify('Choose a future time');return}
-  if(!text&&!f.attachment){notify('Enter a message or attach a file');return}
-  if(f.dataset.quote&&(!selectedMessage(c,f.dataset.quote)||!can(c,'quotes'))){notify('Original reply unavailable');return}
-  if(f.attachment&&!can(c,'media')){notify('Media disabled');return}
+  if(!c||!Number.isFinite(due)||due<=Date.now()){modalError('Choose a future time');return}
+  if(!text&&!f.attachment){modalError('Enter a message or attach a file');return}
+  if(f.dataset.quote&&(!selectedMessage(c,f.dataset.quote)||!can(c,'quotes'))){modalError('Original reply unavailable');return}
+  if(f.attachment&&!can(c,'media')){modalError('Media disabled');return}
   c.outbox||=[];
   const old=c.outbox.find(j=>j.id===f.dataset.job);
-  if(f.dataset.job&&(!old||old.state==='sent')){notify('Schedule is no longer editable');return}
+  if(f.dataset.job&&(!old||old.state==='sent')){modalError('Schedule is no longer editable');return}
   const oldJob=old?{...old}:null,previousDraft=c.draft,previousFile=c.pendingFile,previousQuote=c.replyTo;
-  const job=old||{id:makeId(),createdAt:Date.now(),account:c.acc};
+  const job=old||{id:makeId(),createdAt:Date.now(),account:replyAccount(c).id};
   Object.assign(job,{text,due,file:f.attachment,quoteId:f.dataset.quote,state:'queued',reason:'',updatedAt:Date.now(),startIndex:c.messages.length,pauseInbound:f.querySelector('[name="pauseInbound"]').checked});
   if(!old)c.outbox.push(job);
   if(!old&&f.originalDraft!==null&&f.originalDraft===c.draft){
@@ -110,10 +112,14 @@ document.addEventListener('click',e=>{
   const job=queuedJobs(c).find(j=>j.id===id);
   if(!job||job.state==='sent')return;
   if(b.dataset.desk==='editSchedule')scheduleEditor(c,'',job);
-  else{c.outbox=c.outbox.filter(j=>j!==job);refresh('Schedule canceled')}
+  else{
+    const idx=c.outbox.indexOf(job);
+    c.outbox=c.outbox.filter(j=>j!==job);
+    refresh('Schedule canceled',()=>{c.outbox||=[];c.outbox.splice(Math.min(idx,c.outbox.length),0,job)});
+  }
 });
 function datedButton(action,title,id,meta){
-  return '<button class="shelf-button dated-row" data-desk="'+E(action)+'" data-id="'+E(id)+'"><span>'+E(title)+'</span><small>'+E(meta)+'</small></button>';
+  return '<button type="button" class="shelf-button dated-row" data-desk="'+E(action)+'" data-id="'+E(id)+'"><span>'+E(title)+'</span><small>'+E(meta)+'</small></button>';
 }
 function savedChatTimes(c){
   return [['Favorite chat',c.favorite??c.star,c.favoriteAt],['Pinned chat',c.chatPinned,c.chatPinnedAt],['Group created',c.group,c.createdAt]].filter(([,show])=>show).map(([label,,time])=>'<p class="saved-time">'+E(label)+' · '+E(whenText(time))+'</p>').join('');

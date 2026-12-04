@@ -1,6 +1,23 @@
 const KEY='sela.demo.workspace.3';
+const UI_KEY='sela.demo.ui.3';
 let D;try{const x=JSON.parse(localStorage.getItem(KEY));D=x?.ver===3?x:baseData()}catch{D=baseData()}
-const U={page:'inbox',chat:'c0',acc:'all',tab:'Semua',q:'',detail:'Detail',compose:'Balasan',board:'Percakapan',tasktab:'Terbuka',settings:'Akun',mobile:'list',nav:false,side:false,contactQ:'',aiTab:'Asisten',globalQ:'',aiChat:'c0',aiResponse:'',modal:null,selectedText:'',noteDraft:{},contactTab:'Semua'};
+const U={page:'inbox',chat:'c0',acc:'all',tab:'Semua',q:'',detail:'Detail',compose:'Balasan',board:'Percakapan',tasktab:'Terbuka',settings:'Akun',mobile:'list',nav:false,side:false,contactQ:'',aiTab:'Asisten',globalQ:'',aiChat:'c0',aiResponse:'',modal:null,selectedText:'',noteDraft:{},contactTab:'Semua',includeArchived:false};
+try{
+  const saved=JSON.parse(sessionStorage.getItem(UI_KEY));
+  if(saved&&typeof saved==='object'){
+    if(saved.page&&PAGES[saved.page])U.page=saved.page;
+    if(saved.acc==='all'||D.accounts.some(a=>a.id===saved.acc))U.acc=saved.acc;
+    if(typeof saved.tab==='string')U.tab=saved.tab;
+    if(typeof saved.q==='string')U.q=saved.q;
+    if(saved.chat===''||D.chats.some(c=>c.id===saved.chat))U.chat=saved.chat;
+    if(typeof saved.board==='string')U.board=saved.board;
+    if(typeof saved.settings==='string')U.settings=saved.settings;
+    if(typeof saved.opsTab==='string')U.opsTab=saved.opsTab;
+  }
+}catch{}
+function saveUIState(){
+  try{sessionStorage.setItem(UI_KEY,JSON.stringify({page:U.page,acc:U.acc,tab:U.tab,q:U.q,chat:U.chat,board:U.board,settings:U.settings,opsTab:U.opsTab}))}catch{}
+}
 const $=s=>document.querySelector(s);
 const E=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const I=(k,size=18)=>`<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="assets/icons.svg?v=2#${k}"></use></svg>`;
@@ -9,6 +26,7 @@ const iconBtn=(icon,title,a,id='',cls='')=>`<button type="button" class="iconbtn
 const btn=(icon,title,a,id='',style='secondary')=>`<button type="button" class="btn ${style}" ${action(a,id)}>${icon?I(icon,16):''}${E(title)}</button>`;
 const pill=(txt,tone='neutral',icon='')=>`<span class="pill ${tone}">${icon?I(icon,13):''}${E(txt)}</span>`;
 const account=id=>D.accounts.find(a=>a.id===id)||D.accounts[0];
+const replyAccount=c=>account(c?.replyAcc||c?.acc);
 const chat=id=>D.chats.find(c=>c.id===id);
 const active=()=>chat(U.chat);
 function staffList(){
@@ -27,6 +45,7 @@ function queueDraftSave(){
 function save(){
  clearTimeout(draftTimer);
  draftTimer=null;
+ saveUIState();
  try{localStorage.setItem(KEY,JSON.stringify(D));return true}catch{notify('Penyimpanan browser penuh. Perubahan sesi ini tersimpan sementara.');return false}}
 window.addEventListener('pagehide',()=>{if(draftTimer!==null&&draftTimer!==undefined)save()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&draftTimer!==null&&draftTimer!==undefined)save()});
@@ -40,7 +59,7 @@ function notify(text,undoFn=null){
  clearTimeout(notify.timer);
  notify.timer=setTimeout(()=>{el.classList.remove('show');pendingUndo=null},pendingUndo?6000:3200);
 }
-function go(page){U.page=page;U.nav=false;U.side=false;U.contactQ='';render()}
+function go(page){U.page=page;U.nav=false;U.side=false;U.contactQ='';saveUIState();render()}
 function openChat(id){
  const c=chat(id);
  if(!c)return;
@@ -50,7 +69,7 @@ function openChat(id){
  if(changed){if(desk.inspector==='Search'){desk.inspector=inChatSearch?.prior||'Detail';inChatSearch=null;}picking=null;U.compose=c.delivery||'Balasan';}
  U.selectedText='';
  const wasUnread=Boolean(c.unread);
- if(wasUnread){c.unread=0;save()}
+ if(wasUnread){c.unread=0;save()}else saveUIState();
  if(changed||$('.panes')?.classList.contains('mobile-list')||desk.navigated!=='inbox')paintConversation(c);
  else if(wasUnread)updateChatList(false);
  updateJumpLocation(c);
@@ -62,14 +81,16 @@ function filtered(){
     [c.name,c.tag,...c.tags,c.order,...visibleMessages(c).map(quotedText)].some(t=>String(t).toLowerCase().includes(query))
   )).sort(chatSort);
 }
-function detail(c){const task=D.tasks.find(t=>t.chat===c.id&&!t.done);return `<aside class="details ${U.side?'opened':''}"><div class="dethead"><h3>Panel kontak</h3>${iconBtn('x','Tutup panel','hideDetails','','dismiss-detail')}${I('panel-right-open',16)}</div><div class="detail-scroll"><div class="identity">${who(c,57)}<h3>${E(c.name)}</h3><p>${E(c.group?'Grup WhatsApp':c.phone||'Nomor belum diisi')}</p><div class="pills">${pill(c.group?'Grup':c.rel,tagTone(c.rel),c.group?'users-round':'user-round')}${c.vip?pill('VIP','amber','star'):''}</div></div>
-<div class="detailtabs">${['Detail','Aktivitas'].map(v=>`<button class="${U.detail===v?'here':''}" ${action('detailTab',v)}>${v}</button>`).join('')}</div>
-${U.detail==='Aktivitas'?`<div class="detsection"><h4>Riwayat percakapan</h4>${c.log.map(l=>`<p class="timeline">${I('clock-3',13)}<span>${E(l.text)}<small>${E(l.at?whenText(l.at):l.time+' WIB')}</small></span></p>`).join('')}</div>`:`
-<div class="detsection"><h4>Informasi chat</h4><div class="keyval"><span>${I('circle-dot',14)}Status</span><button ${action('changeStatus')}>${pill(c.status,tagTone(c.status),'circle-dot')}</button></div><div class="keyval"><span>${I('user-round',14)}Admin</span><button ${action('assign')}>${E(c.owner?.split(' ')[0]||'Pilih')} ${I('chevron-down',12)}</button></div><div class="keyval"><span>${I('smartphone',14)}Akun</span>${accountTag(c.acc)}</div><div class="keyval"><span>${I('tag',14)}Label</span><button ${action('tags')}>${pill(c.tags[0]||'Tambah',tagTone(c.tags[0]))}${c.tags.length>1?' +'+(c.tags.length-1):''}</button></div></div>
-<div class="detsection"><div class="line"><h4>Pesanan terkait</h4>${iconBtn('plus','Tautkan pesanan','linkOrder')}</div>${c.order?`<button class="order-card" ${action('order',c.id)}><span class="boxglyph">${I('package',21)}</span><span class="grow"><b>#${E(c.order)}</b><small>Rincian pesanan</small></span>${I('chevron-right',15)}</button>`:'<small>Belum ada pesanan.</small>'}</div>
-<div class="detsection"><div class="line"><h4>Tugas & janji</h4>${iconBtn('plus','Tambah janji','addTask',c.id)}</div>${task?`<button class="task-mini" ${action('taskView',task.id)}>${I('calendar-check-2',16)}<span>${E(task.text)}<small>${E(formatDate(task.due))} WIB</small></span></button>`:'<small>Belum ada tugas terbuka.</small>'}</div>
-<div class="detsection"><div class="line"><h4>Catatan tim</h4>${iconBtn('plus','Tulis catatan internal','newNote')}</div>${c.notes.map(n=>`<div class="note-block">${E(n.text)}<small>${E(n.who)} · ${E(n.time)}</small></div>`).join('')||'<small>Belum ada catatan.</small>'}</div>
-${c.pins.length?`<div class="detsection"><h4>Pesan dipin</h4>${c.pins.map(p=>`<button class="pin-item" ${action('messageMenu',p.mid)}>${I('pin',14)}${E(p.text)}</button>`).join('')}</div>`:''}`}</div></aside>`}
+function detail(c){
+  const tracking=c.tracking;
+  return `<aside class="details ${U.side?'opened':''}"><div class="dethead"><h2>Panel kontak</h2>${iconBtn('x','Tutup panel','hideDetails','','dismiss-detail')}${I('panel-right-open',16)}</div><div class="detail-scroll"><div class="identity">${who(c,57)}<h2>${E(c.name)}</h2><p>${E(c.group?'Grup WhatsApp':c.phone||'Nomor belum diisi')}</p><div class="pills">${pill(c.group?'Grup':c.rel,tagTone(c.rel),c.group?'users-round':'user-round')}${c.vip?pill('VIP','amber','star'):''}</div></div>
+<div class="detailtabs" role="tablist" aria-label="Tampilan detail">${[['Detail','Ringkasan'],['Aktivitas','Aktivitas']].map(([v,label])=>`<button type="button" role="tab" aria-selected="${U.detail===v}" class="${U.detail===v?'here':''}" ${action('detailTab',v)}>${label}</button>`).join('')}</div>
+${U.detail==='Aktivitas'?`<div class="detsection"><h3>Riwayat percakapan</h3>${c.log.map(l=>`<p class="timeline">${I('clock-3',13)}<span>${E(l.text)}<small>${E(l.at?whenText(l.at):l.time+' WIB')}</small></span></p>`).join('')||'<small>Belum ada aktivitas</small>'}</div>`:`
+<div class="detsection"><h3>Informasi chat</h3><div class="keyval"><span>${I('circle-dot',14)}Status</span><button type="button" ${action('changeStatus')}>${pill(c.status,tagTone(c.status),'circle-dot')}</button></div><div class="keyval"><span>${I('user-round',14)}Admin</span><button type="button" ${action('assign')}>${E(c.owner?.split(' ')[0]||'Pilih')} ${I('chevron-down',12)}</button></div><div class="keyval"><span>${I('smartphone',14)}Akun chat</span>${accountTag(c.acc)}</div><div class="keyval"><span>${I('tag',14)}Label</span><button type="button" ${action('tags')}>${pill(c.tags[0]||'Tambah',tagTone(c.tags[0]))}${c.tags.length>1?' +'+(c.tags.length-1):''}</button></div></div>
+<div class="detsection"><div class="line"><h3>Pesanan terkait</h3>${iconBtn('plus','Tautkan pesanan','linkOrder')}</div>${c.order?`<button type="button" class="order-card" ${action('order',c.id)}><span class="boxglyph">${I('package',21)}</span><span class="grow"><b>#${E(c.order)}</b><small>${tracking?E(tracking.courier+' '+tracking.number):'Resi belum terverifikasi'}</small></span>${I('chevron-right',15)}</button>`:'<small>Belum ada pesanan.</small>'}</div>
+<div class="detsection"><div class="line"><h3>Catatan & tugas</h3><button type="button" class="smalllink" ${wbAct('inspector','Work')}>Lihat semua</button></div><div class="overview-counts"><button type="button" class="mini-stat" ${wbAct('inspector','Work')}>${I('calendar-clock',14)}<span>${D.tasks.filter(t=>t.chat===c.id&&!t.done).length} tugas terbuka</span></button><button type="button" class="mini-stat" ${wbAct('inspector','Work')}>${I('sticky-note',14)}<span>${c.notes.length} catatan tim</span></button></div></div>
+<div class="detsection"><div class="line"><h3>Tindakan cepat</h3></div><div class="tools-line wrap">${c.group?'':btn('pen-line','Ubah kontak','editContact',c.id)}${btn('trash-2','Hapus percakapan','deleteChat',c.id,'danger')}</div></div>`}</div></aside>`;
+}
 function empty(ic,t,d=''){return `<div class="empty">${I(ic,27)}<b>${E(t)}</b>${d?`<p>${E(d)}</p>`:''}</div>`}
 function formatDate(s){if(!s)return 'Tanpa tenggat';const [d,t]=s.split('T');return new Intl.DateTimeFormat(D.prefs.language==='id'?'id-ID':'en-GB',{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'))+(t?' · '+t.replace(':','.'): '')}
 function heading(title,sub,actions=''){return `<div class="pagehead"><div><h1>${E(title)}</h1><p>${sub}</p></div><div class="head-actions">${actions}</div></div>`}

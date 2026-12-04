@@ -21,20 +21,28 @@ const featureAny = key => D.accounts.some(a => (U.acc === 'all' || a.id === U.ac
 const archived = c => can(c,'organize') && c.archived;
 const isPinned = c => can(c,'organize') && c.chatPinned;
 const featureState = {account:'all'};
+const FEATURE_GROUPS=[
+  ['Kotak masuk & daftar',['organize','favorites','groups']],
+  ['Pesan & keamanan',['quotes','reactions','forward','edit','disappearing']],
+  ['Media & berbagi',['media','shares','polls']]
+];
 function featureSettings() {
   const id = featureState.account;
   const overrides = D.prefs.whatsapp?.accounts?.[id] || {};
   const description = id === 'all' ? 'Pengaturan ini dipakai oleh akun yang mengikuti default.' : 'Pilih Ikuti default untuk memakai pengaturan workspace.';
+  const rowHtml=key=>{
+    const [name,desc]=CHAT_FEATURES[key];
+    const enabled = hasFeature(key,id);
+    const control = id === 'all'
+      ? '<button type="button" class="switch '+(enabled?'on':'')+'" role="switch" aria-label="'+E(name)+'" aria-checked="'+enabled+'" '+wbAct('featureToggle',key)+'><i></i></button>'
+      : '<select class="select" aria-label="'+E(name)+'" data-feature="'+key+'">' + opt('inherit','Ikuti default ('+(hasFeature(key,'all')?'aktif':'mati')+')',overrides[key]===undefined?'inherit':String(overrides[key])) + opt('true','Aktif',String(overrides[key])) + opt('false','Mati',String(overrides[key])) + '</select>';
+    return '<div class="feature-row"><div><b>'+E(name)+'</b><small>'+E(desc)+'</small></div>'+control+'</div>';
+  };
   return '<section class="record feature-panel">' + cardTitle('sliders-horizontal','Fitur WhatsApp',description) +
     '<label class="field">Cakupan pengaturan<select id="feature-scope">' + opt('all','Default workspace',id) +
-    D.accounts.map(a=>opt(a.id,a.name,id)).join('') + '</select></label><div class="feature-list">' +
-    Object.entries(CHAT_FEATURES).map(([key,[name,desc]]) => {
-      const enabled = hasFeature(key,id);
-      const control = id === 'all'
-        ? '<button class="switch '+(enabled?'on':'')+'" role="switch" aria-label="'+E(name)+'" aria-checked="'+enabled+'" '+wbAct('featureToggle',key)+'><i></i></button>'
-        : '<select class="select" aria-label="'+E(name)+'" data-feature="'+key+'">' + opt('inherit','Ikuti default ('+(hasFeature(key,'all')?'aktif':'mati')+')',overrides[key]===undefined?'inherit':String(overrides[key])) + opt('true','Aktif',String(overrides[key])) + opt('false','Mati',String(overrides[key])) + '</select>';
-      return '<div class="feature-row"><div><b>'+name+'</b><small>'+desc+'</small></div>'+control+'</div>';
-    }).join('') + '</div><small>Perubahan berlaku di menu, toolbar, dan palet perintah. Data demo tetap tersimpan.</small></section>';
+    D.accounts.map(a=>opt(a.id,a.name,id)).join('') + '</select></label>' +
+    FEATURE_GROUPS.map(([groupName,keys])=>'<div class="feature-group"><h3>'+E(groupName)+'</h3><div class="feature-list">'+keys.map(rowHtml).join('')+'</div></div>').join('') +
+    '<small>Perubahan berlaku di menu, toolbar, dan palet perintah. Data demo tetap tersimpan.</small></section>';
 }
 function setFeature(key, value) {
   if (!CHAT_FEATURES[key]) return;
@@ -116,8 +124,8 @@ function chatFeatureCommands(c, add) {
   if(c.group) include('groups','groupInfo','Info dan pengaturan grup','users-round',c.id,'peserta admin grup');
   if(visibleMessages(c).some(m=>m.starred&&!m.revoked)) include('reactions','starred','Pesan berbintang','star',c.id);
 }
-function chatChoice(icon,label,key,id='',description='') {
-  return '<button class="choice" '+wbAct('wa:'+key,id)+'>'+I(icon,17)+
+function chatChoice(icon,label,key,id='',description='',cls='') {
+  return '<button type="button" class="choice '+cls+'" '+wbAct('wa:'+key,id)+'>'+I(icon,17)+
     '<span class="grow"><b>'+E(label)+'</b>'+(description?'<small>'+E(description)+'</small>':'')+'</span></button>';
 }
 function quoteContent(c,m){
@@ -141,17 +149,34 @@ function messageExtras(m,c) {
 function shareBody(m) {
   const s=m.share;
   if(!s) return '';
-  if(s.kind==='poll') return '<div class="share-box"><b>'+I('list-checks',15)+' '+E(s.label)+'</b>'+s.items.map(label=>'<span class="poll-option">'+I('circle-dot',14)+' '+E(label)+'</span>').join('')+'</div>';
+  if(s.kind==='poll'){
+    const votes=Array.isArray(s.votes)?s.votes:[];
+    const total=votes.length;
+    return '<div class="share-box poll-box"><b>'+I('list-checks',15)+' '+E(s.label)+'</b>'+
+      s.items.map((label,idx)=>{
+        const chosen=votes.includes(idx);
+        const count=chosen?1:0;
+        const pct=total?Math.round((count/total)*100):0;
+        return '<button type="button" class="poll-option'+(chosen?' chosen':'')+'" aria-pressed="'+chosen+'" '+wbAct('wa:votePoll',m.id+'|'+idx)+'>'+
+          '<span class="poll-row">'+I(chosen?'check-circle-2':'circle-dot',14)+'<span class="poll-label">'+E(label)+'</span><small class="poll-count">'+count+'</small></span>'+
+          (total?'<span class="poll-bar"><i style="width:'+pct+'%"></i></span>':'')+
+        '</button>';
+      }).join('')+
+      '<small class="poll-total">'+(total?total+' suara':'Ketuk pilihan untuk memilih')+'</small></div>';
+  }
   if(s.kind==='location') return '<div class="share-box"><b>'+I('compass',16)+' '+E(s.label)+'</b><a href="https://www.openstreetmap.org/?mlat='+E(s.lat)+'&amp;mlon='+E(s.lon)+'#map=16/'+E(s.lat)+'/'+E(s.lon)+'" target="_blank" rel="noopener noreferrer">Buka peta · '+E(s.lat)+', '+E(s.lon)+'</a></div>';
-  return '<div class="share-box"><b>'+I('contact',16)+' '+E(s.label)+'</b><span>'+E(s.phone)+'</span></div>';
+  return '<div class="share-box contact-share"><b>'+I('contact',16)+' '+E(s.label)+'</b><span>'+E(s.phone)+'</span><div class="share-actions"><button type="button" class="share-btn" '+wbAct('wa:copyContact',m.id)+'>'+I('copy',13)+'Salin nomor</button><button type="button" class="share-btn primary-tint" '+wbAct('wa:chatContact',m.id)+'>'+I('message-circle',13)+'Buka chat</button></div></div>';
 }
 function messageFile(m,c) {
   if(!m.file) return '';
   if(!can(c,'media')) return '<small class="attachment-name">'+I('paperclip',13)+' '+E(m.file.name)+'</small>';
   const f=m.file;
   const source=attachmentSource(f);
-  const preview=source?.type.startsWith('image/') ? '<img class="media-preview" alt="" src="'+E(source.src)+'">' : I(source?.type==='application/pdf'?'file-text':'paperclip',15);
-  return '<button class="order-file attachment-view" '+wbAct('wa:openMedia',m.id)+'>'+preview+E(f.name)+'</button>';
+  if(source?.type.startsWith('image/')){
+    return '<button type="button" class="media-inline-card attachment-view" '+wbAct('wa:openMedia',m.id)+'><img class="media-inline-img" alt="'+E(f.name)+'" src="'+E(source.src)+'"><span class="media-inline-caption">'+I('image',13)+'<span>'+E(f.name)+'</span></span></button>';
+  }
+  const preview=I(source?.type==='application/pdf'?'file-text':'paperclip',15);
+  return '<button type="button" class="order-file attachment-view" '+wbAct('wa:openMedia',m.id)+'>'+preview+E(f.name)+'</button>';
 }
 function sendQuoted(c, message) {
   const source=can(c,'quotes')?selectedMessage(c,c.replyTo):null;

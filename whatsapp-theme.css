@@ -39,6 +39,7 @@
 .message.out .bubble { background: var(--outgoing); border-color: var(--outgoing-border); }
 .message .msgtext,.msgtext,.composer textarea,.agent-input textarea,.pal-input input { color: var(--ink); }
 .message-meta,.sent-check { color: var(--chat-meta); }
+.message.out .message-meta,.message.out .sent-check { color: var(--outgoing-meta); }
 .message-sender,.aidraft,.agent-response>b,.brief-title,.smalllink,.is-pinned,.textlink { color: var(--accent); }
 .message-dropdown,.message-reaction,.reaction-chip,.msgtail .reaction-chip,.latest-message,.order-file,.order-card,.attachchip { background: var(--raised); color: var(--ink); border-color: var(--line); }
 .latest-message:hover,.reaction-popup button[aria-checked="true"],button.reaction-chip:hover { background: var(--selected); }
@@ -48,10 +49,12 @@
 .sendbtn,.btn.primary { background: var(--primary-fill); border-color: var(--primary-fill); color: var(--primary-text); }
 .sendbtn:hover,.btn.primary:hover { background: var(--primary-hover); color: var(--primary-text); border-color: var(--primary-hover); }
 .composer.is-editing { border-color: var(--accent); }
-.composer.is-editing .composerline>span,.promise-strip,.promise-strip small { color: var(--sub); }
+.composer.iscustomer { border-color: color-mix(in srgb, var(--accent) 44%, var(--line)); }
+.composer.is-editing .composerline>span { color: var(--sub); }
+.promise-strip,.promise-strip small { color: var(--note-ink); }
 .send-account,.agent-input>div>span,.briefbox p,.agent-response p { color: var(--sub); }
-.composer.isnote,.note-block { background: var(--note-bg); color: var(--note-ink); border-color: var(--line); }
-.composer.isnote .composetabs .here { color: var(--note-ink); background: var(--note-bg); }
+.composer.isnote,.note-block { background: var(--note-bg); color: var(--note-ink); border-color: color-mix(in srgb, var(--amber) 62%, var(--line)); }
+.composer.isnote .composetabs .here { color: var(--note-ink); background: color-mix(in srgb, var(--amber) 22%, var(--note-bg)); }
 .agent-input button,.feature-icon,.stat-icon,.stat-icon.fern,.file-icon,.boxglyph { background: var(--selected); color: var(--accent); }
 .tablebox,.record,.kanban-card,.stat,.ai-panel,.lane { background: var(--surface); border-color: var(--line); color: var(--ink); }
 .tablebox td,.tablebox th,.reportrow,.casechecks { border-color: var(--line); }
