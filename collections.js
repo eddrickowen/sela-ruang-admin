@@ -51,15 +51,20 @@ function listSwitcher(){
 function collectionMembersHtml(current){
   const query=collectionState.memberSearch.trim().toLowerCase();
   const members=current?listChats(current).filter(c=>!query||c.name.toLowerCase().includes(query)):[];
+  const en=D.prefs.language!=='id';
   return members.map(c=>`<div class="collection-record">
-    ${selectionMode()?selectInput(c):''}<button type="button" class="cellname" ${action('linkedChat',c.id)}>${who(c,30)}<span><b>${E(c.name)}</b><small>${E(c.group?'Grup':account(c.acc).name)} · Added · ${E(whenText(current.memberSavedAt?.[c.id]))}</small></span></button>
+    ${selectionMode()?selectInput(c):''}<button type="button" class="cellname" ${action('linkedChat',c.id)}>${who(c,30)}<span><b>${E(c.name)}</b><small>${E(c.group?(en?'Group':'Grup'):account(c.acc).name)}${Number.isFinite(current.memberSavedAt?.[c.id])?` · ${en?'Added':'Ditambahkan'} · ${E(whenText(current.memberSavedAt[c.id]))}`:''}</small></span></button>
     ${wbBtn('x','Keluarkan '+c.name+' dari daftar','col:remove',c.id)}</div>`).join('')||empty('folder','Belum ada hasil');
 }
 function collectionPage(){
   const current=savedList(collectionState.focused)||D.collections[0];
+  const en=D.prefs.language!=='id';
   const rail=D.collections.map(list=>`<button type="button" class="collection-tab ${current?.id===list.id?'current':''}" ${wbAct('col:choose',list.id)}>${listDot(list)}<span>${E(list.name)}</span><small>${list.members.length}</small></button>`).join('');
+  const metaParts=[listCounts(current)];
+  if(current&&Number.isFinite(current.createdAt))metaParts.push((en?'Created · ':'Dibuat · ')+whenText(current.createdAt));
+  if(current&&Number.isFinite(current.updatedAt))metaParts.push((en?'Updated · ':'Diperbarui · ')+whenText(current.updatedAt));
   const detail=current?`<section class="record collection-detail"><div class="line"><h2>${E(current.name)}</h2>${collectionButton('pen-line','Atur daftar','edit',current.id)}</div>
-    <small>${E(listCounts(current))} · Created · ${E(whenText(current.createdAt))} · Updated · ${E(whenText(current.updatedAt))}</small>
+    <small>${E(metaParts.join(' · '))}</small>
     <label class="searchfield compact">${I('search',15)}<input id="collection-search" aria-label="Cari anggota daftar" placeholder="Cari anggota…" value="${E(collectionState.memberSearch)}"></label>
     ${selectionToolbar('lists')}<div id="collection-members">${collectionMembersHtml(current)}</div>
     <div class="tools-line">${collectionButton('plus','Tambah anggota','members',current.id,'primary')}${collectionButton('message-circle','Buka di inbox','open',current.id)}${collectionButton('square-check',selectionMode()?'Selesai memilih':'Pilih beberapa','toggle')}</div></section>`:

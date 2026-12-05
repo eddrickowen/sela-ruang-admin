@@ -4,6 +4,16 @@ All notable changes to **Sela Ruang Admin** are documented in this file.
 
 This project follows [Semantic Versioning](https://semver.org/) (`v0.x.y` during frontend prototype development prior to backend integration).
 
+## [v0.3.5] - 2026-12-04
+
+### Added
+- **Universal `⋯` Media Display Mode Switcher (`Grid` / `1-row image` / `Text only`)**: Added a persistent display-view menu (`D.prefs.mediaView`) in both the **Inspector `Media` tab** and the **`Jump to` / Media Library** page so users can toggle seamlessly between 2-column image thumbnails, 1-row image list cards, and compact text-only rows.
+
+### Fixed
+- **Inspector `Search messages` panel**: Standardized the header (`Search messages` left + `×` right), upgraded the input to a pill search field, and styled `Older` / `Newer` as uniform secondary buttons with directional chevrons.
+- **Tool-page left-edge alignment**: Aligned `.stack`, `.ai-panel`, and `.formstack` to the same `1320px` container axis as `.pagehead` and `.subbar` across `Handover`, `Team operations`, `AI assistant`, `Automations`, and `Settings`.
+- **Clean `Reports` & `Lists` copy**: Fixed `Reports → Latest activity` status translation (`Chat moved to In progress / Done / New / Waiting`) and removed repeated `"Time unavailable"` clutter from `Lists`.
+
 ## [v0.3.4] - 2026-12-04
 
 ### Changed

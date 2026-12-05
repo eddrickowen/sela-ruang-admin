@@ -111,11 +111,16 @@ async function copyJumpLink(c,m){
   }
 }
 function jumpResult(record){
+  const mode=D.prefs.mediaView||'row';
   const c=chat(record.cid),m=record.mid?selectedMessage(c,record.mid):null;
   const src=m?.file&&record.type==='Gambar'?attachmentSource(m.file)?.src:'';
-  const icon=src?`<img src="${E(src)}" alt="" loading="lazy">`:record.mid?I(record.icon,18):who(c,30);
   const payload=record.cid+(record.mid?'|'+record.mid:'');
-  return `<div class="jump-row"><button type="button" ${wbAct('jumpOpen',payload)} class="jump-result">
+  if(mode==='grid'){
+    const preview=src?`<img src="${E(src)}" alt="" loading="lazy">`:record.mid?I(record.icon,22):who(c,36);
+    return `<div class="jump-card"><button type="button" ${wbAct('jumpOpen',payload)} class="jump-card-btn"><span class="jump-card-thumb ${src?'has-img':''}">${preview}</span><span class="jump-card-meta"><b>${E(record.title)}</b><small>${E(record.description)}</small>${pill(record.type,record.type==='Gambar'?'fern':record.type==='PDF'?'amber':'neutral')}</span></button>${wbBtn('link-2','Salin tautan untuk '+record.title,'jumpCopy',payload,'jump-card-copy')}</div>`;
+  }
+  const icon=mode==='text'?I(record.mid?record.icon:(c?.group?'users-round':'message-circle'),16):(src?`<img src="${E(src)}" alt="" loading="lazy">`:record.mid?I(record.icon,18):who(c,30));
+  return `<div class="jump-row ${mode==='text'?'is-text-only':''}"><button type="button" ${wbAct('jumpOpen',payload)} class="jump-result">
     <span class="result-icon">${icon}</span><span class="jump-text"><b>${E(record.title)}</b><small>${E(record.description)}</small></span>
     ${pill(record.type,record.type==='Gambar'?'fern':record.type==='PDF'?'amber':'neutral')}${I('chevron-right',14)}</button>
     ${wbBtn('link-2','Salin tautan untuk '+record.title,'jumpCopy',payload)}</div>`;
@@ -133,13 +138,14 @@ function jumpResults(){
 }
 function jumpPage(){
   const tabs=['Semua','Chat','Grup','Gambar','PDF','Video','Berkas'];
+  const mode=D.prefs.mediaView||'row';
   return wrap(heading('Lompat ke','Temukan percakapan, grup, dan dokumen dari akun yang tersedia.'),
     `<section class="jump-surface"><div class="jump-controls">
     <label class="searchfield">${I('search',17)}<input id="jump-search" aria-label="Cari tujuan" placeholder="Cari nama, berkas atau nomor pesanan…" value="${E(jumpState.query)}"></label>
     ${accountSelect(jumpState.account,'jumpAccount')}</div>
-    <div class="seg jump-tabs" aria-label="Jenis hasil">${tabs.map(t=>`<button type="button" class="${t===jumpState.type?'on':''}" aria-pressed="${t===jumpState.type}" ${wbAct('jumpType',t)}>${t}</button>`).join('')}</div>
+    <div class="jump-toolbar"><div class="seg jump-tabs" aria-label="Jenis hasil">${tabs.map(t=>`<button type="button" class="${t===jumpState.type?'on':''}" aria-pressed="${t===jumpState.type}" ${wbAct('jumpType',t)}>${t}</button>`).join('')}</div><button type="button" class="wb-icon shelf-more" aria-haspopup="menu" aria-expanded="false" title="Display layout" aria-label="Display layout" ${wbAct('mediaViewMenu')}>${I('ellipsis',16)}</button></div>
     <p class="jump-count" aria-live="polite">${filteredJumps().length} hasil</p>
-    <div id="jump-results" class="jump-results">${jumpResults()}</div></section>`);
+    <div id="jump-results" class="jump-results mode-${E(mode)}">${jumpResults()}</div></section>`);
 }
 function openJump(type,query){
   if(type)jumpState.type=type;

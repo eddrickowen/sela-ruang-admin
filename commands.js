@@ -163,6 +163,18 @@ function openWorkspaceMenu(anchor){
    ]]
  ]);
 }
+function openMediaViewMenu(anchor){
+ const mode=D.prefs.mediaView||'grid';
+ const en=D.prefs.language!=='id';
+ const check=m=>mode===m?`<span class="tiny-status on">${I('check',13)}</span>`:'';
+ actionMenu(anchor,'mediaViewMenu',en?'Display layout':'Tampilan media',[
+   [en?'View mode':'Mode tampilan',[
+     ['mv-grid','image',en?'Grid (thumbnails)':'Grid (thumbnail)',()=>{D.prefs.mediaView='grid';save();render()},check('grid')],
+     ['mv-row','panel-left',en?'1-row image':'1 baris gambar',()=>{D.prefs.mediaView='row';save();render()},check('row')],
+     ['mv-text','file-text',en?'Text only':'Teks saja',()=>{D.prefs.mediaView='text';save();render()},check('text')]
+   ]]
+ ]);
+}
 function openPopup(anchor,type,target=active()){
  if(popupOpenFor(anchor,type)){closePopup(true);return}
  const rows=new Map(registry(false,target).map(r=>[r.key,r]));
@@ -187,6 +199,8 @@ function workspaceAction(el){const key=el.dataset.w,id=el.dataset.id;
  if(key==='focus'){toggleFocus();return}
  if(key==='shortcuts'){showKeys();return}
  if(key==='toggleRail'){D.prefs.railExpanded=!D.prefs.railExpanded;save();render();return}
+ if(key==='mediaViewMenu'){openMediaViewMenu(el);return}
+ if(key==='setMediaView'){D.prefs.mediaView=id;save();closePopup(true);render();return}
  if(key==='jumpType'){jumpState.type=id;jumpState.showLimit=50;render();return}
  if(key==='jumpOpen'||key==='jumpMessage'||key==='jumpCopy'){jumpFromPayload(id,key==='jumpOpen'?'open':key==='jumpCopy'?'copy':'message');return}
  if(key.startsWith('wa:')){whatsCommand(key.slice(3),id);return}

@@ -22,6 +22,10 @@ function englishLabel(value){
   if(orderTitle)return 'Order #'+orderTitle[1];
   const orderDetail=key.match(/^Rincian pesanan #(.+)$/);
   if(orderDetail)return 'Order details #'+orderDetail[1];
+  const statusEarly=key.match(/^Percakapan masuk ke (.+)$/);
+  if(statusEarly)return 'Chat moved to '+englishLabel(statusEarly[1][0].toUpperCase()+statusEarly[1].slice(1));
+  const newChatEarly=key.match(/^Percakapan baru dibuat untuk (.+)$/);
+  if(newChatEarly)return 'New chat created for '+newChatEarly[1];
   const chatAria=key.match(/^Percakapan (.+)$/);
   if(chatAria)return 'Conversation with '+chatAria[1];
   const pickAria=key.match(/^Pilih (.+)$/);

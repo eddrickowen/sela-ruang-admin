@@ -32,7 +32,7 @@ function searchResultList(c,s){
 }
 function threadSearchPanel(c){
   const s=inChatSearch;
-  return '<aside class="inspector drawer-open thread-search"><div class="search-title">'+deskButton('findClose','Close')+'<h2>Search messages</h2></div><label class="searchfield">'+I('search',16)+'<input id="thread-find" aria-label="Search in this chat" placeholder="Search in this chat" value="'+E(s.query)+'"></label><div class="search-nav"><input id="find-date" type="date" aria-label="Filter by date" value="'+E(s.date)+'">'+deskButton('findOlder','Older')+deskButton('findNewer','Newer')+'</div><div class="find-results">'+searchResultList(c,s)+'</div></aside>';
+  return `<aside class="inspector drawer-open thread-search" aria-label="Search messages"><div class="search-title"><h2>Search messages</h2><button type="button" class="wb-icon" data-desk="findClose" title="Close search" aria-label="Close search">${I('x',17)}</button></div><label class="searchfield shelf-search">${I('search',15)}<input id="thread-find" aria-label="Search in this chat" placeholder="Search in this chat…" value="${E(s.query)}"></label><div class="search-nav"><input id="find-date" type="date" aria-label="Filter by date" value="${E(s.date)}"><button type="button" class="btn secondary search-step" data-desk="findOlder" title="Older match"><span class="ic-up">${I('chevron-down',14)}</span><span>Older</span></button><button type="button" class="btn secondary search-step" data-desk="findNewer" title="Newer match">${I('chevron-down',14)}<span>Newer</span></button></div><div class="find-results">${searchResultList(c,s)}</div></aside>`;
 }
 function showHit(s,delta=0,id=''){
   if(!s.ids.length)return;

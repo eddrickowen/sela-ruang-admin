@@ -59,20 +59,36 @@ function contextShelf(c){
   const head=(name,count,extra='')=>`<div class="shelf-head"><h3>${E(name)}${typeof count==='number'?` <span class="shelf-count">${count}</span>`:''}</h3>${extra}</div>`;
   if(title==='Media'){
     const files=can(c,'media')?visibleMessages(c).filter(m=>m.file&&!m.revoked):[];
-    const images=files.filter(m=>attachmentSource(m.file)?.type?.startsWith('image/')||/\.(png|jpe?g|webp|gif|svg)$/i.test(m.file.name||''));
-    const docs=files.filter(m=>!images.includes(m));
-    const imgGrid=images.length?`<div class="shelf-media-grid">${images.map(m=>{
-      const src=attachmentSource(m.file)?.src||'';
-      return `<button type="button" class="shelf-thumb" data-desk="media" data-id="${E(m.id)}"><span class="thumb-frame">${src?`<img src="${E(src)}" alt="${E(m.file.name)}" loading="lazy">`:I('image',22)}</span><span class="thumb-meta"><b>${E(m.file.name)}</b><small>${E(sourceTime(m))}</small></span></button>`;
-    }).join('')}</div>`:'';
-    const docList=docs.length?`<div class="shelf-list">${docs.map(m=>`<button type="button" class="shelf-item-card" data-desk="media" data-id="${E(m.id)}"><span class="shelf-ic">${I('file-text',15)}</span><span class="shelf-copy"><b>${E(m.file.name)}</b><small>${E(sourceTime(m))}</small></span>${I('chevron-right',14)}</button>`).join('')}</div>`:'';
+    const mode=D.prefs.mediaView||'grid';
+    const isImg=m=>attachmentSource(m.file)?.type?.startsWith('image/')||/\.(png|jpe?g|webp|gif|svg)$/i.test(m.file.name||'');
+    let body='';
+    if(!files.length){
+      body=`<div class="shelf-empty">${I('image',18)}<span>No shared media or files yet</span></div>`;
+    }else if(mode==='text'){
+      body=`<div class="shelf-list">${files.map(m=>`<button type="button" class="shelf-item-card is-compact" data-desk="media" data-id="${E(m.id)}"><span class="shelf-ic">${I(isImg(m)?'image':'file-text',14)}</span><span class="shelf-copy"><b>${E(m.file.name)}</b><small>${E(sourceTime(m))}</small></span>${I('chevron-right',14)}</button>`).join('')}</div>`;
+    }else if(mode==='row'){
+      body=`<div class="shelf-list">${files.map(m=>{
+        const src=isImg(m)?(attachmentSource(m.file)?.src||''):'';
+        return `<button type="button" class="shelf-item-card is-rowimg" data-desk="media" data-id="${E(m.id)}"><span class="shelf-row-thumb">${src?`<img src="${E(src)}" alt="" loading="lazy">`:I(isImg(m)?'image':'file-text',15)}</span><span class="shelf-copy"><b>${E(m.file.name)}</b><small>${E(sourceTime(m))}</small></span>${I('chevron-right',14)}</button>`;
+      }).join('')}</div>`;
+    }else{
+      const images=files.filter(isImg);
+      const docs=files.filter(m=>!isImg(m));
+      const imgGrid=images.length?`<div class="shelf-media-grid">${images.map(m=>{
+        const src=attachmentSource(m.file)?.src||'';
+        return `<button type="button" class="shelf-thumb" data-desk="media" data-id="${E(m.id)}"><span class="thumb-frame">${src?`<img src="${E(src)}" alt="${E(m.file.name)}" loading="lazy">`:I('image',22)}</span><span class="thumb-meta"><b>${E(m.file.name)}</b><small>${E(sourceTime(m))}</small></span></button>`;
+      }).join('')}</div>`:'';
+      const docList=docs.length?`<div class="shelf-list">${docs.map(m=>`<button type="button" class="shelf-item-card" data-desk="media" data-id="${E(m.id)}"><span class="shelf-ic">${I('file-text',15)}</span><span class="shelf-copy"><b>${E(m.file.name)}</b><small>${E(sourceTime(m))}</small></span>${I('chevron-right',14)}</button>`).join('')}</div>`:'';
+      body=imgGrid+docList;
+    }
+    const extra=`<div class="shelf-head-acts"><button type="button" class="shelf-link" data-desk="library" data-id="">All files ${I('chevron-right',12)}</button><button type="button" class="wb-icon shelf-more" aria-haspopup="menu" aria-expanded="false" title="Display layout" aria-label="Display layout" ${wbAct('mediaViewMenu')}>${I('ellipsis',15)}</button></div>`;
     return `<div class="context-shelf">
       <div class="shelf-top">
         <label class="searchfield shelf-search">${I('search',14)}<input id="media-filter" aria-label="Filter files by name or extension" placeholder="Filter files…"></label>
       </div>
       <section class="shelf-section">
-        ${head('Shared media and files',files.length,`<button type="button" class="shelf-link" data-desk="library" data-id="">All files ${I('chevron-right',12)}</button>`)}
-        ${files.length?imgGrid+docList:`<div class="shelf-empty">${I('image',18)}<span>No shared media or files yet</span></div>`}
+        ${head('Shared media and files',files.length,extra)}
+        ${body}
       </section>
     </div>`;
   }

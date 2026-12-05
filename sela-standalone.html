@@ -980,8 +980,8 @@ button, .chatrow, .kanban-card, .rail-btn, .poll-option, .choice, .mini-stat, .o
 .tool-close-btn { width: 32px; height: 32px; min-width: 32px; min-height: 32px; border-radius: var(--r-sm); }
 .toolpane > .page-scroll { padding: 0 24px 28px; }
 .toolpane > .page-scroll > * { max-width: 1320px; margin-inline: auto; width: 100%; }
-.toolpane .stack { max-width: 960px; margin-inline: auto; width: 100%; gap: 12px; }
-.toolpane .ai-panel, .toolpane .formstack { max-width: 960px; }
+.toolpane .stack { max-width: 1320px; margin-inline: auto; width: 100%; gap: 12px; }
+.toolpane .ai-panel, .toolpane .formstack { max-width: 1320px; }
 .toolpane h2, .feature-head h2, .record > h2, .lanehead h2, .collection-detail h2, .collection-head h2 { font-size: 15px; font-weight: 600; margin: 0; }
 .kanban-card { border-radius: var(--r-md); padding: 11px 12px; }
 .kanban-card:hover { background: var(--surface); border-color: var(--line-strong); box-shadow: 0 4px 14px var(--popup-shadow); transform: translateY(-1px); }
@@ -1221,6 +1221,41 @@ button, .chatrow, .kanban-card, .rail-btn, .poll-option, .choice, .mini-stat, .o
 .agent-context > button b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .assist-action { border: 1px solid var(--line) !important; border-radius: var(--r-md) !important; background: var(--raised); padding: 9px 11px !important; margin-bottom: 6px; }
 .assist-action:hover { border-color: color-mix(in srgb, var(--accent) 42%, var(--line)) !important; background: color-mix(in srgb, var(--raised) 72%, var(--selected)) !important; }
+
+/* Media display mode switcher (Grid / 1-row image / Text only) for Inspector Media & Jump to */
+.shelf-head-acts { display: inline-flex; align-items: center; gap: 4px; }
+.shelf-more { width: 28px; height: 28px; min-width: 28px; min-height: 28px; border-radius: var(--r-sm); }
+.shelf-item-card.is-compact { padding: 7px 9px; gap: 8px; }
+.shelf-item-card.is-rowimg { padding: 7px 9px; gap: 10px; }
+.shelf-row-thumb { width: 42px; height: 42px; border-radius: var(--r-sm); background: var(--canvas); border: 1px solid var(--line); overflow: hidden; display: grid; place-items: center; color: var(--sub); flex: none; }
+.shelf-row-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.jump-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.jump-results.mode-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.jump-card { position: relative; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface); overflow: hidden; transition: border-color .14s ease, transform .14s ease; }
+.jump-card:hover { border-color: color-mix(in srgb, var(--accent) 42%, var(--line)); transform: translateY(-1px); }
+.jump-card-btn { display: flex; flex-direction: column; width: 100%; text-align: left; padding: 0; color: var(--ink); }
+.jump-card-thumb { width: 100%; height: 112px; background: var(--raised); display: grid; place-items: center; overflow: hidden; color: var(--sub); border-bottom: 1px solid var(--line); }
+.jump-card-thumb.has-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.jump-card-meta { display: flex; flex-direction: column; gap: 4px; padding: 10px 11px; min-width: 0; }
+.jump-card-meta b { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jump-card-meta small { font-size: 11.5px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jump-card-meta .pill { align-self: flex-start; margin-top: 2px; }
+.jump-card-copy { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; min-width: 28px; min-height: 28px; background: color-mix(in srgb, var(--surface) 88%, transparent); border: 1px solid var(--line); border-radius: var(--r-sm); opacity: 0; transition: opacity .14s ease; }
+.jump-card:hover .jump-card-copy, .jump-card:focus-within .jump-card-copy { opacity: 1; }
+.jump-row.is-text-only .jump-result { padding: 7px 10px; min-height: 40px; }
+.jump-row.is-text-only .result-icon { width: 24px; height: 24px; border-radius: var(--r-sm); background: var(--raised); }
+
+/* Clean Inspector Search messages panel */
+.thread-search { display: flex; flex-direction: column; padding: 0; gap: 0; }
+.thread-search .search-title { display: flex; align-items: center; justify-content: space-between; height: 48px; min-height: 48px; padding: 0 10px 0 14px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.thread-search .search-title h2 { margin: 0; font-size: 14px; font-weight: 600; }
+.thread-search .shelf-search { margin: 12px 14px 8px; }
+.thread-search .search-nav { padding: 0 14px 10px; gap: 6px; border-bottom: 1px solid var(--line); }
+.thread-search .search-nav input { height: 32px; font-size: 12px; }
+.thread-search .search-step { min-height: 32px; padding: 0 9px; gap: 4px; font-size: 12px; }
+.ic-up { display: inline-flex; transform: rotate(180deg); }
+.thread-search .find-results { padding: 10px 14px; }
 
 /* Mobile Kanban horizontal snap-scroll, clean header spacing & 100% >=44px touch targets */
 @media (max-width: 640px) {
@@ -2647,6 +2682,18 @@ function openWorkspaceMenu(anchor){
    ]]
  ]);
 }
+function openMediaViewMenu(anchor){
+ const mode=D.prefs.mediaView||'grid';
+ const en=D.prefs.language!=='id';
+ const check=m=>mode===m?`<span class="tiny-status on">${I('check',13)}</span>`:'';
+ actionMenu(anchor,'mediaViewMenu',en?'Display layout':'Tampilan media',[
+   [en?'View mode':'Mode tampilan',[
+     ['mv-grid','image',en?'Grid (thumbnails)':'Grid (thumbnail)',()=>{D.prefs.mediaView='grid';save();render()},check('grid')],
+     ['mv-row','panel-left',en?'1-row image':'1 baris gambar',()=>{D.prefs.mediaView='row';save();render()},check('row')],
+     ['mv-text','file-text',en?'Text only':'Teks saja',()=>{D.prefs.mediaView='text';save();render()},check('text')]
+   ]]
+ ]);
+}
 function openPopup(anchor,type,target=active()){
  if(popupOpenFor(anchor,type)){closePopup(true);return}
  const rows=new Map(registry(false,target).map(r=>[r.key,r]));
@@ -2671,6 +2718,8 @@ function workspaceAction(el){const key=el.dataset.w,id=el.dataset.id;
  if(key==='focus'){toggleFocus();return}
  if(key==='shortcuts'){showKeys();return}
  if(key==='toggleRail'){D.prefs.railExpanded=!D.prefs.railExpanded;save();render();return}
+ if(key==='mediaViewMenu'){openMediaViewMenu(el);return}
+ if(key==='setMediaView'){D.prefs.mediaView=id;save();closePopup(true);render();return}
  if(key==='jumpType'){jumpState.type=id;jumpState.showLimit=50;render();return}
  if(key==='jumpOpen'||key==='jumpMessage'||key==='jumpCopy'){jumpFromPayload(id,key==='jumpOpen'?'open':key==='jumpCopy'?'copy':'message');return}
  if(key.startsWith('wa:')){whatsCommand(key.slice(3),id);return}
@@ -3720,15 +3769,20 @@ function listSwitcher(){
 function collectionMembersHtml(current){
   const query=collectionState.memberSearch.trim().toLowerCase();
   const members=current?listChats(current).filter(c=>!query||c.name.toLowerCase().includes(query)):[];
+  const en=D.prefs.language!=='id';
   return members.map(c=>`<div class="collection-record">
-    ${selectionMode()?selectInput(c):''}<button type="button" class="cellname" ${action('linkedChat',c.id)}>${who(c,30)}<span><b>${E(c.name)}</b><small>${E(c.group?'Grup':account(c.acc).name)} · Added · ${E(whenText(current.memberSavedAt?.[c.id]))}</small></span></button>
+    ${selectionMode()?selectInput(c):''}<button type="button" class="cellname" ${action('linkedChat',c.id)}>${who(c,30)}<span><b>${E(c.name)}</b><small>${E(c.group?(en?'Group':'Grup'):account(c.acc).name)}${Number.isFinite(current.memberSavedAt?.[c.id])?` · ${en?'Added':'Ditambahkan'} · ${E(whenText(current.memberSavedAt[c.id]))}`:''}</small></span></button>
     ${wbBtn('x','Keluarkan '+c.name+' dari daftar','col:remove',c.id)}</div>`).join('')||empty('folder','Belum ada hasil');
 }
 function collectionPage(){
   const current=savedList(collectionState.focused)||D.collections[0];
+  const en=D.prefs.language!=='id';
   const rail=D.collections.map(list=>`<button type="button" class="collection-tab ${current?.id===list.id?'current':''}" ${wbAct('col:choose',list.id)}>${listDot(list)}<span>${E(list.name)}</span><small>${list.members.length}</small></button>`).join('');
+  const metaParts=[listCounts(current)];
+  if(current&&Number.isFinite(current.createdAt))metaParts.push((en?'Created · ':'Dibuat · ')+whenText(current.createdAt));
+  if(current&&Number.isFinite(current.updatedAt))metaParts.push((en?'Updated · ':'Diperbarui · ')+whenText(current.updatedAt));
   const detail=current?`<section class="record collection-detail"><div class="line"><h2>${E(current.name)}</h2>${collectionButton('pen-line','Atur daftar','edit',current.id)}</div>
-    <small>${E(listCounts(current))} · Created · ${E(whenText(current.createdAt))} · Updated · ${E(whenText(current.updatedAt))}</small>
+    <small>${E(metaParts.join(' · '))}</small>
     <label class="searchfield compact">${I('search',15)}<input id="collection-search" aria-label="Cari anggota daftar" placeholder="Cari anggota…" value="${E(collectionState.memberSearch)}"></label>
     ${selectionToolbar('lists')}<div id="collection-members">${collectionMembersHtml(current)}</div>
     <div class="tools-line">${collectionButton('plus','Tambah anggota','members',current.id,'primary')}${collectionButton('message-circle','Buka di inbox','open',current.id)}${collectionButton('square-check',selectionMode()?'Selesai memilih':'Pilih beberapa','toggle')}</div></section>`:
@@ -4057,11 +4111,16 @@ async function copyJumpLink(c,m){
   }
 }
 function jumpResult(record){
+  const mode=D.prefs.mediaView||'row';
   const c=chat(record.cid),m=record.mid?selectedMessage(c,record.mid):null;
   const src=m?.file&&record.type==='Gambar'?attachmentSource(m.file)?.src:'';
-  const icon=src?`<img src="${E(src)}" alt="" loading="lazy">`:record.mid?I(record.icon,18):who(c,30);
   const payload=record.cid+(record.mid?'|'+record.mid:'');
-  return `<div class="jump-row"><button type="button" ${wbAct('jumpOpen',payload)} class="jump-result">
+  if(mode==='grid'){
+    const preview=src?`<img src="${E(src)}" alt="" loading="lazy">`:record.mid?I(record.icon,22):who(c,36);
+    return `<div class="jump-card"><button type="button" ${wbAct('jumpOpen',payload)} class="jump-card-btn"><span class="jump-card-thumb ${src?'has-img':''}">${preview}</span><span class="jump-card-meta"><b>${E(record.title)}</b><small>${E(record.description)}</small>${pill(record.type,record.type==='Gambar'?'fern':record.type==='PDF'?'amber':'neutral')}</span></button>${wbBtn('link-2','Salin tautan untuk '+record.title,'jumpCopy',payload,'jump-card-copy')}</div>`;
+  }
+  const icon=mode==='text'?I(record.mid?record.icon:(c?.group?'users-round':'message-circle'),16):(src?`<img src="${E(src)}" alt="" loading="lazy">`:record.mid?I(record.icon,18):who(c,30));
+  return `<div class="jump-row ${mode==='text'?'is-text-only':''}"><button type="button" ${wbAct('jumpOpen',payload)} class="jump-result">
     <span class="result-icon">${icon}</span><span class="jump-text"><b>${E(record.title)}</b><small>${E(record.description)}</small></span>
     ${pill(record.type,record.type==='Gambar'?'fern':record.type==='PDF'?'amber':'neutral')}${I('chevron-right',14)}</button>
     ${wbBtn('link-2','Salin tautan untuk '+record.title,'jumpCopy',payload)}</div>`;
@@ -4079,13 +4138,14 @@ function jumpResults(){
 }
 function jumpPage(){
   const tabs=['Semua','Chat','Grup','Gambar','PDF','Video','Berkas'];
+  const mode=D.prefs.mediaView||'row';
   return wrap(heading('Lompat ke','Temukan percakapan, grup, dan dokumen dari akun yang tersedia.'),
     `<section class="jump-surface"><div class="jump-controls">
     <label class="searchfield">${I('search',17)}<input id="jump-search" aria-label="Cari tujuan" placeholder="Cari nama, berkas atau nomor pesanan…" value="${E(jumpState.query)}"></label>
     ${accountSelect(jumpState.account,'jumpAccount')}</div>
-    <div class="seg jump-tabs" aria-label="Jenis hasil">${tabs.map(t=>`<button type="button" class="${t===jumpState.type?'on':''}" aria-pressed="${t===jumpState.type}" ${wbAct('jumpType',t)}>${t}</button>`).join('')}</div>
+    <div class="jump-toolbar"><div class="seg jump-tabs" aria-label="Jenis hasil">${tabs.map(t=>`<button type="button" class="${t===jumpState.type?'on':''}" aria-pressed="${t===jumpState.type}" ${wbAct('jumpType',t)}>${t}</button>`).join('')}</div><button type="button" class="wb-icon shelf-more" aria-haspopup="menu" aria-expanded="false" title="Display layout" aria-label="Display layout" ${wbAct('mediaViewMenu')}>${I('ellipsis',16)}</button></div>
     <p class="jump-count" aria-live="polite">${filteredJumps().length} hasil</p>
-    <div id="jump-results" class="jump-results">${jumpResults()}</div></section>`);
+    <div id="jump-results" class="jump-results mode-${E(mode)}">${jumpResults()}</div></section>`);
 }
 function openJump(type,query){
   if(type)jumpState.type=type;
@@ -4278,20 +4338,36 @@ function contextShelf(c){
   const head=(name,count,extra='')=>`<div class="shelf-head"><h3>${E(name)}${typeof count==='number'?` <span class="shelf-count">${count}</span>`:''}</h3>${extra}</div>`;
   if(title==='Media'){
     const files=can(c,'media')?visibleMessages(c).filter(m=>m.file&&!m.revoked):[];
-    const images=files.filter(m=>attachmentSource(m.file)?.type?.startsWith('image/')||/\.(png|jpe?g|webp|gif|svg)$/i.test(m.file.name||''));
-    const docs=files.filter(m=>!images.includes(m));
-    const imgGrid=images.length?`<div class="shelf-media-grid">${images.map(m=>{
-      const src=attachmentSource(m.file)?.src||'';
-      return `<button type="button" class="shelf-thumb" data-desk="media" data-id="${E(m.id)}"><span class="thumb-frame">${src?`<img src="${E(src)}" alt="${E(m.file.name)}" loading="lazy">`:I('image',22)}</span><span class="thumb-meta"><b>${E(m.file.name)}</b><small>${E(sourceTime(m))}</small></span></button>`;
-    }).join('')}</div>`:'';
-    const docList=docs.length?`<div class="shelf-list">${docs.map(m=>`<button type="button" class="shelf-item-card" data-desk="media" data-id="${E(m.id)}"><span class="shelf-ic">${I('file-text',15)}</span><span class="shelf-copy"><b>${E(m.file.name)}</b><small>${E(sourceTime(m))}</small></span>${I('chevron-right',14)}</button>`).join('')}</div>`:'';
+    const mode=D.prefs.mediaView||'grid';
+    const isImg=m=>attachmentSource(m.file)?.type?.startsWith('image/')||/\.(png|jpe?g|webp|gif|svg)$/i.test(m.file.name||'');
+    let body='';
+    if(!files.length){
+      body=`<div class="shelf-empty">${I('image',18)}<span>No shared media or files yet</span></div>`;
+    }else if(mode==='text'){
+      body=`<div class="shelf-list">${files.map(m=>`<button type="button" class="shelf-item-card is-compact" data-desk="media" data-id="${E(m.id)}"><span class="shelf-ic">${I(isImg(m)?'image':'file-text',14)}</span><span class="shelf-copy"><b>${E(m.file.name)}</b><small>${E(sourceTime(m))}</small></span>${I('chevron-right',14)}</button>`).join('')}</div>`;
+    }else if(mode==='row'){
+      body=`<div class="shelf-list">${files.map(m=>{
+        const src=isImg(m)?(attachmentSource(m.file)?.src||''):'';
+        return `<button type="button" class="shelf-item-card is-rowimg" data-desk="media" data-id="${E(m.id)}"><span class="shelf-row-thumb">${src?`<img src="${E(src)}" alt="" loading="lazy">`:I(isImg(m)?'image':'file-text',15)}</span><span class="shelf-copy"><b>${E(m.file.name)}</b><small>${E(sourceTime(m))}</small></span>${I('chevron-right',14)}</button>`;
+      }).join('')}</div>`;
+    }else{
+      const images=files.filter(isImg);
+      const docs=files.filter(m=>!isImg(m));
+      const imgGrid=images.length?`<div class="shelf-media-grid">${images.map(m=>{
+        const src=attachmentSource(m.file)?.src||'';
+        return `<button type="button" class="shelf-thumb" data-desk="media" data-id="${E(m.id)}"><span class="thumb-frame">${src?`<img src="${E(src)}" alt="${E(m.file.name)}" loading="lazy">`:I('image',22)}</span><span class="thumb-meta"><b>${E(m.file.name)}</b><small>${E(sourceTime(m))}</small></span></button>`;
+      }).join('')}</div>`:'';
+      const docList=docs.length?`<div class="shelf-list">${docs.map(m=>`<button type="button" class="shelf-item-card" data-desk="media" data-id="${E(m.id)}"><span class="shelf-ic">${I('file-text',15)}</span><span class="shelf-copy"><b>${E(m.file.name)}</b><small>${E(sourceTime(m))}</small></span>${I('chevron-right',14)}</button>`).join('')}</div>`:'';
+      body=imgGrid+docList;
+    }
+    const extra=`<div class="shelf-head-acts"><button type="button" class="shelf-link" data-desk="library" data-id="">All files ${I('chevron-right',12)}</button><button type="button" class="wb-icon shelf-more" aria-haspopup="menu" aria-expanded="false" title="Display layout" aria-label="Display layout" ${wbAct('mediaViewMenu')}>${I('ellipsis',15)}</button></div>`;
     return `<div class="context-shelf">
       <div class="shelf-top">
         <label class="searchfield shelf-search">${I('search',14)}<input id="media-filter" aria-label="Filter files by name or extension" placeholder="Filter files…"></label>
       </div>
       <section class="shelf-section">
-        ${head('Shared media and files',files.length,`<button type="button" class="shelf-link" data-desk="library" data-id="">All files ${I('chevron-right',12)}</button>`)}
-        ${files.length?imgGrid+docList:`<div class="shelf-empty">${I('image',18)}<span>No shared media or files yet</span></div>`}
+        ${head('Shared media and files',files.length,extra)}
+        ${body}
       </section>
     </div>`;
   }
@@ -5187,6 +5263,10 @@ function englishLabel(value){
   if(orderTitle)return 'Order #'+orderTitle[1];
   const orderDetail=key.match(/^Rincian pesanan #(.+)$/);
   if(orderDetail)return 'Order details #'+orderDetail[1];
+  const statusEarly=key.match(/^Percakapan masuk ke (.+)$/);
+  if(statusEarly)return 'Chat moved to '+englishLabel(statusEarly[1][0].toUpperCase()+statusEarly[1].slice(1));
+  const newChatEarly=key.match(/^Percakapan baru dibuat untuk (.+)$/);
+  if(newChatEarly)return 'New chat created for '+newChatEarly[1];
   const chatAria=key.match(/^Percakapan (.+)$/);
   if(chatAria)return 'Conversation with '+chatAria[1];
   const pickAria=key.match(/^Pilih (.+)$/);
@@ -5708,7 +5788,7 @@ function searchResultList(c,s){
 }
 function threadSearchPanel(c){
   const s=inChatSearch;
-  return '<aside class="inspector drawer-open thread-search"><div class="search-title">'+deskButton('findClose','Close')+'<h2>Search messages</h2></div><label class="searchfield">'+I('search',16)+'<input id="thread-find" aria-label="Search in this chat" placeholder="Search in this chat" value="'+E(s.query)+'"></label><div class="search-nav"><input id="find-date" type="date" aria-label="Filter by date" value="'+E(s.date)+'">'+deskButton('findOlder','Older')+deskButton('findNewer','Newer')+'</div><div class="find-results">'+searchResultList(c,s)+'</div></aside>';
+  return `<aside class="inspector drawer-open thread-search" aria-label="Search messages"><div class="search-title"><h2>Search messages</h2><button type="button" class="wb-icon" data-desk="findClose" title="Close search" aria-label="Close search">${I('x',17)}</button></div><label class="searchfield shelf-search">${I('search',15)}<input id="thread-find" aria-label="Search in this chat" placeholder="Search in this chat…" value="${E(s.query)}"></label><div class="search-nav"><input id="find-date" type="date" aria-label="Filter by date" value="${E(s.date)}"><button type="button" class="btn secondary search-step" data-desk="findOlder" title="Older match"><span class="ic-up">${I('chevron-down',14)}</span><span>Older</span></button><button type="button" class="btn secondary search-step" data-desk="findNewer" title="Newer match">${I('chevron-down',14)}<span>Newer</span></button></div><div class="find-results">${searchResultList(c,s)}</div></aside>`;
 }
 function showHit(s,delta=0,id=''){
   if(!s.ids.length)return;
