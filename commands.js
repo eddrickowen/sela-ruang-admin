@@ -142,7 +142,7 @@ function closePopup(restore=false){
 const menuGroups={
  global:[['Mulai','jump','create','newGroup','newList','task','features'],['Alat kerja','module-boards','module-tasks','module-ops','mcp'],['Tampilan layar','focus','screen','shortcuts']],
  context:[['Penanganan','owner','status','labels','task','handover','note'],['Chat','pinChat','archiveChat','favorite','markUnread','markRead','find'],['Detail','details','groupInfo','assistant','copyChat','moreChat','deleteChat']],
- moreChat:[['Pesan dan media','msg','starred','gallery','temporary'],['Pengaturan percakapan','mode','pin','order','sim']],
+ moreChat:[['Pesan dan media','msg','starred','gallery','temporary'],['Pengaturan percakapan','mode','order','sim']],
  composerMenu:[['Tulis','schedule','quick','suggest','note','attachments','snippet']],
  inboxMenu:[['Kotak masuk','jump','create','newGroup','selectChats','module-lists','filter','archivedList','favoriteList','groupList'],['Pengaturan','add-account','features','module-settings']],
  rowMenu:[['Chat','openRow','pinChat','archiveChat','favorite','markUnread','markRead']],

@@ -4,14 +4,18 @@ function writeDraft(c,text){c.draft=text;U.compose=c.delivery='Balasan';closeMod
 function showTask(t){
   if(!t)return;
   const linked=chat(t.chat);
+  const srcSet=linked&&t.setId?linked.messageSets?.find(s=>s.id===t.setId):null;
+  const linkedMsgs=linked&&t.messageIds?.length?visibleMessages(linked).filter(m=>!m.revoked&&t.messageIds.includes(m.id)):[];
   const kv=UI.kvList([
     {icon:'circle-dot',label:uiT('Status','Status'),value:pill(t.done?uiT('Done','Selesai'):uiT('Open','Terbuka'),t.done?'fern':'amber'),raw:true},
     {icon:'user-round',label:uiT('Assignee','Penanggung jawab'),value:t.owner||uiT('Unassigned','Belum ditugaskan')},
     {icon:'clock-3',label:uiT('Due · WIB','Tenggat · WIB'),value:formatDate(t.due)+' WIB'},
-    ...(linked?[{icon:'message-circle',label:uiT('Conversation','Percakapan'),value:linked.name}]:[])
+    ...(linked?[{icon:'message-circle',label:uiT('Conversation','Percakapan'),value:linked.name}]:[]),
+    ...(srcSet?[{icon:'folder',label:uiT('Message group','Kelompok pesan'),value:srcSet.name}]:[])
   ]);
+  const msgBlock=linkedMsgs.length?`<div class="task-linked-msgs"><div class="task-msg-head"><span>${I('message-square-text',13)}${uiT(`Linked messages (${linkedMsgs.length})`,`Pesan terkait (${linkedMsgs.length})`)}</span></div><div class="shelf-list">${linkedMsgs.map(m=>`<button type="button" class="shelf-item-card is-compact" data-desk="taskMsg" data-id="${E(linked.id+'|'+m.id)}"><span class="shelf-ic">${I('message-circle',14)}</span><span class="shelf-copy"><b>${E(m.text||m.file?.name||uiT('Attachment','Lampiran'))}</b><small>${E((m.kind==='out'?(m.by||uiT('Team','Tim')):(m.sender||linked.name))+' · '+(m.time||''))}</small></span>${I('chevron-right',14)}</button>`).join('')}</div></div>`:'';
   showModal(uiT('Task details','Rincian tugas'),
-    `<h3 class="modal-subtitle">${E(t.text)}</h3>${kv}`+
+    `<h3 class="modal-subtitle">${E(t.text)}</h3>${kv}${msgBlock}`+
     UI.dialogFooter(
       `${btn('trash-2',uiT('Delete','Hapus'),'deleteTask',t.id,'danger')}${linked?btn('message-circle',uiT('Open chat','Buka chat'),'linkedChat',t.chat):''}`,
       `${btn('pen-line',uiT('Edit','Ubah'),'editTask',t.id)}${btn('check',t.done?uiT('Reopen','Buka kembali'):uiT('Mark done','Tandai selesai'),'toggleTask',t.id,'primary')}`
@@ -194,7 +198,7 @@ function runAction(a,id){
    D.noticesRead=true;save();render();
    const paused=D.chats.flatMap(ch=>(ch.outbox||[]).filter(j=>j.state==='paused').map(j=>choice('clock-3',ch.name+' · '+(j.text||j.file?.name||uiT('Paused schedule','Jadwal dijeda')),'linkedChat',ch.id,j.reason||uiT('Paused','Dijeda'))));
    const openHandovers=D.handovers.filter(h=>!h.done).map(h=>choice('repeat-2',(chat(h.chat)?.name||uiT('Case','Kasus'))+' · '+h.text,'nav','shift',h.from+' → '+h.to));
-   const openTasks=D.tasks.filter(t=>!t.done).map(t=>choice('calendar-clock',t.text,'taskView',t.id,formatDate(t.due)+' · '+t.owner));
+   const openTasks=D.tasks.filter(t=>!t.done).map(t=>choice('calendar-check-2',t.text,'taskView',t.id,formatDate(t.due)+' · '+t.owner));
    const blocks=[];
    if(paused.length)blocks.push(`<div class="notice-group-title">${uiT('Paused schedules','Jadwal dijeda')} (${paused.length})</div>`+UI.pickerList(paused,{scroll:false}));
    if(openHandovers.length)blocks.push(`<div class="notice-group-title">${uiT('Pending handovers','Serah terima menunggu')} (${openHandovers.length})</div>`+UI.pickerList(openHandovers,{scroll:false}));
@@ -203,7 +207,8 @@ function runAction(a,id){
    break;
  }
  case 'chatMenu':openPalette('Percakapan');break;
- case 'starContact':{const x=chat(id);if(!x)return;const next=!(x.favorite??x.star);x.star=next;x.favorite=next;x.favoriteAt=next?Date.now():null;done(next?'Kontak dipin':'Pin dilepas');break}
+ case 'starContact':{const x=chat(id);if(!x)return;const next=!(x.favorite??x.star);x.star=next;x.favorite=next;x.favoriteAt=next?Date.now():null;done(next?'Ditambahkan ke Favorit':'Dihapus dari Favorit');break}
+ case 'pinContactChat':{const x=chat(id);if(!x)return;x.chatPinned=!x.chatPinned;x.chatPinnedAt=x.chatPinned?Date.now():null;done(x.chatPinned?'Chat disematkan':'Pin chat dilepas');break}
  case 'changeStatus':showModal('Status kasus',UI.pickerList(STATUS.map(s=>choice('circle-dot',s,'setStatus',s,'',s===c.status)),{scroll:false}));break;
  case 'setStatus':c.status=id;log(c,'Status diubah ke '+id);done('Status kasus diperbarui');break;
  case 'assign':showModal('Penanggung jawab',UI.pickerList(staffList().map(s=>choice('user-round',s,'setOwner',s,'',s===c.owner)),{scroll:false}));break;
@@ -298,7 +303,7 @@ function runAction(a,id){
  case 'messageMenu':msgMenu(c,id);break;
  case 'askSelected':aiSheet(c,'Tanya AI tentang pilihan',U.selectedText);break;
  case 'pinMessage':{const ix=c.pins.findIndex(p=>p.mid===id&&p.text===U.selectedText);if(ix<0)c.pins.push({savedAt:Date.now(),mid:id,text:U.selectedText});else c.pins.splice(ix,1);log(c,ix<0?'Teks pesan dipin':'Pin pesan dilepas');done(ix<0?'Teks tersimpan di panel kontak':'Pin dilepas');break}
- case 'taskFromMsg':addTask(c.id,U.selectedText.slice(0,160));break;
+ case 'taskFromMsg':addTask(c.id,U.selectedText.slice(0,160),{messageIds:id?[id]:[]});break;
  case 'addTask':addTask(id);break;
  case 'editTask':editTask(id);break;
  case 'deleteTask':{

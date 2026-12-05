@@ -70,8 +70,8 @@ function msgMenu(c,id,anchor){
   actionMenu(anchor,'message','Tindakan pesan',[
     ['',standard],
     ['Sela',[
-      ...(can(c,'quotes')?[['schedule-reply','calendar-clock','Schedule reply',()=>scheduleEditor(c,m.id)]]:[]),
-      ['select-set','square-check','Select messages',()=>startPicking(c,null,id)],
+      ...(can(c,'quotes')?[['schedule-reply','calendar-clock',uiT('Schedule reply','Jadwalkan balasan'),()=>scheduleEditor(c,m.id)]]:[]),
+      ['select-set','square-check',uiT('Select messages','Pilih pesan'),()=>startPicking(c,null,id)],
       sela('askSelected','sparkles','Tanya AI'),
       sela('pinMessage','pin',pinned?'Lepas pin kutipan':'Pin kutipan'),
       sela('taskFromMsg','calendar-check-2','Buat tugas dari pesan')

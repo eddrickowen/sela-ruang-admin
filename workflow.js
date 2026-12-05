@@ -14,13 +14,14 @@ function selectionBox(m){
   return '<input class="message-check" type="checkbox" aria-label="Select message '+E(m.time)+'" '+(picking.ids.has(m.id)?'checked':'')+'>';
 }
 function selectionFooter(c){
-  return '<div class="selection-footer">'+deskButton('pickCancel','Cancel')+'<strong aria-live="polite">'+picking.ids.size+' selected</strong>'+(can(c,'reactions')?deskButton('pickStar','Star'):'' )+deskButton('pickSave','Group messages')+'</div>';
+  const n=picking.ids.size;
+  return '<div class="selection-footer">'+deskButton('pickCancel',uiT('Cancel','Batal'))+'<strong aria-live="polite">'+n+' '+uiT('selected','dipilih')+'</strong>'+(can(c,'reactions')?deskButton('pickStar',uiT('Star','Bintangi')):'')+deskButton('pickTask',uiT('Create task','Buat tugas'))+deskButton('pickSave',uiT('Group messages','Kelompokkan'))+'</div>';
 }
 function togglePick(row){
   const id=row.dataset.msg,box=row.querySelector('.message-check');if(!box)return;
   if(picking.ids.has(id))picking.ids.delete(id);else picking.ids.add(id);
   box.checked=picking.ids.has(id);row.classList.toggle('picked-message',box.checked);
-  $('.selection-footer strong').textContent=picking.ids.size+' selected';
+  $('.selection-footer strong').textContent=picking.ids.size+' '+uiT('selected','dipilih');
 }
 document.addEventListener('click',e=>{
   const row=e.target.closest('.message');
@@ -116,9 +117,18 @@ document.addEventListener('click',e=>{
     rows.forEach(m=>{if(!m.starred)m.starredAt=Date.now();m.starred=true});picking=null;save();render();notify('Messages starred');
   }
   if(b.dataset.desk==='pickCancel'){picking=null;render()}
+  if(b.dataset.desk==='pickTask'&&picking){
+    const c=chat(picking.cid)||active();
+    const rows=c?visibleMessages(c).filter(m=>!m.revoked&&picking.ids.has(m.id)):[];
+    if(!rows.length){notify(uiT('Select at least one message','Pilih minimal satu pesan'));return}
+    const preset=rows.length===1?(rows[0].text||rows[0].file?.name||'').slice(0,160):((rows[0].text||rows[0].file?.name||c.name).slice(0,110)+' (+'+(rows.length-1)+')');
+    const ids=rows.map(m=>m.id);
+    picking=null;render();
+    addTask(c.id,preset,{messageIds:ids});
+  }
   if(b.dataset.desk==='pickSave'&&picking){
-    if(!picking.ids.size){notify('Select at least one message');return}
-    showModal('Group messages','<form id="pick-name">'+field('Group name','name',picking.set?.name||'')+'<div class="formfoot">'+btn('','Batal','close')+'<button class="btn primary" type="submit">Save group</button></div></form>');
+    if(!picking.ids.size){notify(uiT('Select at least one message','Pilih minimal satu pesan'));return}
+    showModal(uiT('Group messages','Kelompokkan pesan'),'<form id="pick-name">'+field(uiT('Group name','Nama kelompok'),'name',picking.set?.name||'')+'<div class="formfoot">'+btn('',uiT('Cancel','Batal'),'close')+'<button class="btn primary" type="submit">'+uiT('Save group','Simpan kelompok')+'</button></div></form>');
     $('#pick-name input').focus();
   }
   if(b.dataset.desk==='smartEdit'){const [cid,id]=b.dataset.id.split('|'),c=chat(cid);if(c)smartEditor(c,c.messageSets?.find(s=>s.id===id))}

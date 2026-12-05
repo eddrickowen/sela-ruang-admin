@@ -45,7 +45,39 @@ function field(label,name,val='',type='text',required=true){return `<label class
 function selField(label,name,items,val){return `<label class="field">${E(label)}<select name="${name}">${items.map(x=>Array.isArray(x)?opt(x[0],x[1],val):opt(x,x,val)).join('')}</select></label>`}
 function form(kind,fields,label='Simpan',id=''){return `<form id="workspace-form" data-kind="${kind}" data-id="${E(id)}">${fields}<div class="formfoot">${btn('','Batal','close')}<button class="btn primary" type="submit">${E(label)}</button></div></form>`}
 const chatChoices=()=>D.chats.map(c=>[c.id,`${account(c.acc).name} · ${c.name}`]);
-function addTask(id,presetText=''){const members=staffList().filter(s=>s!=='Belum ditugaskan');showModal('Buat tugas atau janji',form('task',field('Pekerjaan yang perlu dilakukan','text',presetText)+selField('Percakapan terkait','chat',[['','Tugas pribadi'],...chatChoices()],id)+selField('Penanggung jawab','owner',members,members.includes(active()?.owner)?active().owner:members[0])+field('Tenggat · WIB','due',localInput(Date.now()+3600000),'datetime-local'),'Buat tugas'))}
+function taskMessagePicker(cid,selectedIds=[],activeSetId=''){
+  const c=chat(cid);
+  if(!c)return '<div id="task-msg-picker" class="task-msg-picker" hidden><input type="hidden" name="setId" value=""></div>';
+  const msgs=visibleMessages(c).filter(m=>!m.revoked);
+  if(!msgs.length)return '<div id="task-msg-picker" class="task-msg-picker" hidden><input type="hidden" name="setId" value=""></div>';
+  const picked=new Set(selectedIds||[]);
+  const sets=(c.messageSets||[]).map(s=>({s,members:typeof setMembers==='function'?setMembers(c,s):[]})).filter(x=>x.members.length);
+  const groupChips=sets.length?`<div class="task-group-bar"><span class="task-group-label">${I('folder',12)}${uiT('From group:','Dari kelompok:')}</span>${sets.map(({s,members})=>`<button type="button" class="task-group-chip ${activeSetId===s.id?'is-active':''}" data-task-group="${E(s.id)}" data-group-ids="${E(members.map(m=>m.id).join(','))}" data-group-name="${E(s.name)}">${I('folder',12)}<span>${E(s.name)}</span><em>${members.length}</em></button>`).join('')}</div>`:'';
+  const list=msgs.map(m=>{
+    const sender=m.kind==='out'?(m.by||uiT('Team','Tim')):(m.sender||c.name);
+    const body=(m.text||m.file?.name||uiT('Attachment','Lampiran')).slice(0,110);
+    return `<label class="task-msg-opt"><input type="checkbox" name="messageIds" value="${E(m.id)}" ${picked.has(m.id)?'checked':''}><span><b>${E(sender)} · ${E(m.time||'')}</b><small>${E(body)}</small></span></label>`;
+  }).join('');
+  return `<div id="task-msg-picker" class="task-msg-picker" data-cid="${E(c.id)}">
+    <input type="hidden" name="setId" value="${E(activeSetId||'')}">
+    <div class="task-msg-head"><span>${I('message-square-text',13)}${uiT('Linked messages (optional)','Pesan terkait (opsional)')}</span><span class="task-msg-count">${picked.size?uiT(`${picked.size} selected`,`${picked.size} dipilih`):uiT('None','Belum dipilih')}</span>${picked.size?`<button type="button" class="smalllink" data-task-clear-msgs="1">${uiT('Clear','Bersihkan')}</button>`:''}</div>
+    ${groupChips}
+    <div class="casechecks task-msg-list">${list}</div>
+  </div>`;
+}
+function addTask(id,presetText='',opts={}){
+  const members=staffList().filter(s=>s!=='Belum ditugaskan');
+  const linkedId=id||'';
+  const messageIds=Array.isArray(opts?.messageIds)?opts.messageIds:[];
+  const setId=opts?.setId||'';
+  showModal('Buat tugas atau janji',form('task',
+    field('Pekerjaan yang perlu dilakukan','text',presetText)+
+    selField('Percakapan terkait','chat',[['','Tugas pribadi'],...chatChoices()],linkedId)+
+    taskMessagePicker(linkedId,messageIds,setId)+
+    selField('Penanggung jawab','owner',members,members.includes(active()?.owner)?active().owner:members[0])+
+    field('Tenggat · WIB','due',localInput(Date.now()+3600000),'datetime-local'),
+    'Buat tugas'));
+}
 function setupRule(id){const r=D.rules.find(x=>x.id===id)||{name:'',account:D.accounts[0].id,scope:'Chat pribadi',keyword:'',action:'Labeli Pengiriman',reply:''};showModal(id?'Ubah aturan':'Buat aturan',form('rule',field('Nama aturan','name',r.name)+selField('Akun','account',D.accounts.map(a=>[a.id,a.name]),r.account)+selField('Jenis chat','scope',['Chat pribadi','Grup'],r.scope)+field('Jika pesan memuat','keyword',r.keyword)+selField('Tindakan','effect',['Labeli Pengiriman','Buat tugas','Balas cepat'],r.action)+`<div id="rule-label" ${r.action==='Labeli Pengiriman'?'':'hidden'}>${field(uiT('Chat label','Label chat'),'label',r.label||'Pengiriman','text',false)}</div><div id="rule-reply" ${r.action==='Balas cepat'?'':'hidden'}>${field('Teks balasan','reply',r.reply,'area',false)}</div>`,'Simpan aturan',id))}
 const DEFAULT_EN_SNIPPETS={
   '/resi':'Hi {nama}, I am checking the shipping status for order {pesanan} and will update you as soon as the tracking number is confirmed.',
@@ -110,5 +142,62 @@ function simulateForm(){
 }
 function previewRule(c,text){return D.rules.filter(r=>r.on&&r.account===c.acc&&r.scope===(c.group?'Grup':'Chat pribadi')&&text.toLowerCase().includes(r.keyword.toLowerCase()))}
 modal.addEventListener('input',clearModalError);
-modal.addEventListener('change',clearModalError);
+modal.addEventListener('change',e=>{
+  clearModalError();
+  const formEl=e.target.closest('#workspace-form');
+  if(!formEl||!['task','taskEdit'].includes(formEl.dataset.kind))return;
+  if(e.target.name==='chat'){
+    const old=$('#task-msg-picker');
+    if(old)old.outerHTML=taskMessagePicker(e.target.value,[],'');
+    return;
+  }
+  if(e.target.name==='messageIds'){
+    const picker=$('#task-msg-picker');if(!picker)return;
+    const count=picker.querySelectorAll('input[name="messageIds"]:checked').length;
+    const badge=picker.querySelector('.task-msg-count');
+    if(badge)badge.textContent=count?uiT(`${count} selected`,`${count} dipilih`):uiT('None','Belum dipilih');
+    const clearBtn=picker.querySelector('[data-task-clear-msgs]');
+    if(count&&!clearBtn){
+      picker.querySelector('.task-msg-head')?.insertAdjacentHTML('beforeend',`<button type="button" class="smalllink" data-task-clear-msgs="1">${uiT('Clear','Bersihkan')}</button>`);
+    }else if(!count&&clearBtn){clearBtn.remove();}
+    const setInp=picker.querySelector('input[name="setId"]');
+    if(setInp)setInp.value='';
+    picker.querySelectorAll('.task-group-chip.is-active').forEach(b=>b.classList.remove('is-active'));
+  }
+});
+modal.addEventListener('click',e=>{
+  const chip=e.target.closest('[data-task-group]');
+  if(chip){
+    const picker=$('#task-msg-picker');if(!picker)return;
+    const ids=new Set((chip.dataset.groupIds||'').split(',').filter(Boolean));
+    const wasActive=chip.classList.contains('is-active');
+    picker.querySelectorAll('.task-group-chip').forEach(b=>b.classList.remove('is-active'));
+    picker.querySelectorAll('input[name="messageIds"]').forEach(cb=>{
+      if(wasActive)cb.checked=false;
+      else if(ids.has(cb.value))cb.checked=true;
+    });
+    const setInp=picker.querySelector('input[name="setId"]');
+    if(!wasActive){
+      chip.classList.add('is-active');
+      if(setInp)setInp.value=chip.dataset.taskGroup||'';
+      const titleInp=modal.querySelector('#workspace-form [name="text"]');
+      if(titleInp&&!titleInp.value.trim())titleInp.value=chip.dataset.groupName||'';
+    }else if(setInp){setInp.value='';}
+    const count=picker.querySelectorAll('input[name="messageIds"]:checked').length;
+    const badge=picker.querySelector('.task-msg-count');
+    if(badge)badge.textContent=count?uiT(`${count} selected`,`${count} dipilih`):uiT('None','Belum dipilih');
+    const clearBtn=picker.querySelector('[data-task-clear-msgs]');
+    if(count&&!clearBtn)picker.querySelector('.task-msg-head')?.insertAdjacentHTML('beforeend',`<button type="button" class="smalllink" data-task-clear-msgs="1">${uiT('Clear','Bersihkan')}</button>`);
+    else if(!count&&clearBtn)clearBtn.remove();
+    return;
+  }
+  if(e.target.closest('[data-task-clear-msgs]')){
+    const picker=$('#task-msg-picker');if(!picker)return;
+    picker.querySelectorAll('input[name="messageIds"]').forEach(cb=>cb.checked=false);
+    picker.querySelectorAll('.task-group-chip.is-active').forEach(b=>b.classList.remove('is-active'));
+    const setInp=picker.querySelector('input[name="setId"]');if(setInp)setInp.value='';
+    const badge=picker.querySelector('.task-msg-count');if(badge)badge.textContent=uiT('None','Belum dipilih');
+    e.target.closest('[data-task-clear-msgs]')?.remove();
+  }
+});
 

@@ -25,7 +25,7 @@ function itemCard(c,item,isSet,members=[]){
   return '<article class="thread-record '+(isSet?'saved-set':'team-note')+'" data-record="'+E(item.id)+'">'+
     (isSet?'<details><summary>'+I('folder',14)+' <b>'+E(item.name)+'</b><small>'+groupMeta(item,members)+'</small></summary>'+
       members.map(m=>datedButton('source',m.text||m.file?.name||'Attachment',m.id,sourceTime(m))).join('')+
-      '<div class="tools-line">'+deskButton('editSet','Edit group',item.id)+deskButton('deleteSet','Hapus kelompok',item.id,'danger-link')+'</div></details>':
+      '<div class="tools-line">'+deskButton('taskFromSet',uiT('Create task','Buat tugas'),item.id)+deskButton('editSet',uiT('Edit group','Ubah kelompok'),item.id)+deskButton('deleteSet',uiT('Delete group','Hapus kelompok'),item.id,'danger-link')+'</div></details>':
       '<small>'+I('lock-keyhole',12)+' Internal note · Team only</small><p>'+E(item.text)+'</p><small>'+E(item.who)+' · '+E(item.createdAt?whenText(item.createdAt):item.time)+'</small>')+'</article>';
 }
 function setMembers(c,set){return membersForSet(c,set)}
@@ -286,6 +286,13 @@ document.addEventListener('click',e=>{
       break;
     }
     case 'source':navigateToChat(c.id,id);break;
+    case 'taskMsg':{const [cid,mid]=id.split('|');closeModal();if(cid)navigateToChat(cid,mid);break;}
+    case 'taskFromSet':{
+      const s=c?.messageSets?.find(x=>x.id===id);if(!s)return;
+      const members=setMembers(c,s);
+      addTask(c.id,s.name,{messageIds:members.map(m=>m.id),setId:s.id});
+      break;
+    }
     case 'editSet':{const s=c?.messageSets?.find(s=>s.id===id);if(!s)return;if(s.rule)smartEditor(c,s);else startPicking(c,s);break;}
     case 'deleteSet':{
       if(!c||!Array.isArray(c.messageSets))return;

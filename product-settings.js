@@ -42,6 +42,7 @@ function editTask(id){
   if(!t)return;
   showModal('Ubah tugas',form('taskEdit',field('Pekerjaan yang perlu dilakukan','text',t.text)+
     selField('Percakapan terkait','chat',[['','Tugas pribadi'],...chatChoices()],t.chat)+
+    taskMessagePicker(t.chat,t.messageIds||[],t.setId||'')+
     selField('Penanggung jawab','owner',staffList(),t.owner)+
     field('Tenggat · WIB','due',t.due,'datetime-local'),'Simpan tugas',id));
 }
@@ -82,7 +83,11 @@ function saveProductSettings(kind,id,data,formEl){
     const t=D.tasks.find(item=>item.id===id);
     if(!t)return;
     if(!data.text||!data.due){modalError(uiT('Fill in task title and due time','Isi pekerjaan dan tenggat waktu'));return;}
+    const fd=formEl?new FormData(formEl):null;
+    const msgIds=fd?[...new Set(fd.getAll('messageIds').map(v=>String(v).trim()).filter(Boolean))]:[];
     Object.assign(t,{text:data.text,chat:data.chat,owner:data.owner,due:data.due});
+    if(data.chat&&msgIds.length)t.messageIds=msgIds;else delete t.messageIds;
+    if(data.chat&&data.setId)t.setId=data.setId;else delete t.setId;
     done('Tugas diperbarui');return;
   }
   if(kind==='contactEdit'){
