@@ -1,4 +1,4 @@
-/* WhatsApp-inspired green palette on Sela's workspace. */
+/* Calm tonal workspace palette with subtle WhatsApp sage warmth. */
 :root, :root[data-theme="dark"] {
   color-scheme: dark;
 }
@@ -6,25 +6,28 @@
   color-scheme: light;
 }
 
-.studio,.worktop,.rail,.desk-status,.chatlist,.thread,.threadhead,.inspector,.toolpane,.toolpane-top,.mobile-nav {
+.studio,.worktop,.rail,.desk-status,.threadhead,.mobile-nav {
   background: var(--ui-chrome);
   border-color: var(--line);
 }
-.thread, .composer-wrap { background: var(--canvas); }
-.chatlist,.inspector,.toolpane { background: var(--surface); }
+.thread, .composer-wrap { background: var(--timeline); }
+.chatlist,.inspector { background: var(--surface); border-color: var(--line); }
+.toolpane { background: var(--canvas); border-color: var(--line); }
 .statussep { background: var(--line); }
-.studio .statuslight, .mode-demo i { background: var(--accent); }
-.tenant,.desk-status button,.desk-status>span:not(.statussep),.mode-demo,.rail-btn,.threadsub,.msgauthor,.acctag { color: var(--sub); }
+.studio .statuslight { background: var(--accent); }
+.tenant,.desk-status button,.desk-status>span:not(.statussep),.rail-btn,.threadsub,.msgauthor,.acctag { color: var(--sub); }
+.mode-demo { background: var(--demo-bg); color: var(--demo-ink); border-radius: var(--r-pill); padding: 2px 8px; font-size: 11px; font-weight: 600; }
 .rail-btn.selected,.mobile-navitem.selected,.chatrow.sel { background: var(--selected); color: var(--ink); }
-.rail-btn.selected { box-shadow: inset 0 0 0 1px var(--line); }
-.rail-btn.selected:after,.chatrow.sel:before,.filtertabs button.current:after,.inspect-tabs .active:after,.detailtabs .here:after { background: var(--accent); }
+.rail-btn.selected { box-shadow: none; color: var(--accent); font-weight: 600; }
+.rail-btn.selected:after,.chatrow.sel:before { display: none; }
+.filtertabs button.current:after,.inspect-tabs .active:after,.detailtabs .here:after { display: none; }
 .rail-btn:hover,.rail-profile:hover,.chatrow:hover,.iconbtn:hover,.wb-icon:hover,.command-open:hover,.tenant:hover,.smalllink:hover { background: var(--raised); color: var(--ink); }
-.iconbtn,.wb-icon,.row-icons,.toolpane-top { color: var(--sub); }
-.chatrow, .chatrow.sel, .listhead,.threadchips,.detsection,.agent-context,.assist-action,.toolpane-top,.inspect-tabs { border-color: var(--line); }
-.chatitem:has(.sel) .rowmore,.counter,.lanehead .counter { background: var(--selected); color: var(--sub); }
+.iconbtn,.wb-icon,.row-icons { color: var(--sub); }
+.chatrow, .chatrow.sel, .listhead,.threadchips,.detsection,.agent-context,.assist-action,.inspect-tabs { border-color: var(--line); }
+.chatitem:has(.sel) .rowmore,.counter,.lanehead .counter { background: var(--raised); color: var(--sub); }
 .chatrow time,.rowbody .preview,.line1 time,.feature-head small,.order-file small,.order-card small { color: var(--sub); }
 .filtertabs button,.filtertabs button span,.detailtabs button,.inspect-tabs>button:not(.wb-icon) { color: var(--sub); }
-.filtertabs button.current,.inspect-tabs .active,.detailtabs button.here { color: var(--accent) !important; }
+.filtertabs button.current,.inspect-tabs .active,.detailtabs button.here { color: var(--accent) !important; background: var(--selected); }
 .unread { color: var(--primary-text); background: var(--primary-fill); }
 .searchfield,.account-switch,.command-open,.global-search,.threadchips button,.composer,.composer-quote,.agent-input,.daypill b,kbd {
   background: var(--raised);
@@ -32,9 +35,9 @@
   color: var(--ink);
 }
 .searchfield input::placeholder,textarea::placeholder,input::placeholder { color: var(--muted); }
-.searchfield:focus-within,.composer:focus-within { border-color: var(--accent); }
-.threadchips button:hover { border-color: var(--accent); }
-.timeline-panel { background: var(--timeline) radial-gradient(ellipse at 52% 61%,var(--timeline-glow),transparent 78%); }
+.searchfield:focus-within,.composer:focus-within { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+.threadchips button:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.timeline-panel { background: var(--timeline); }
 .message .bubble { background: var(--incoming); border-color: var(--incoming-border); }
 .message.out .bubble { background: var(--outgoing); border-color: var(--outgoing-border); }
 .message .msgtext,.msgtext,.composer textarea,.agent-input textarea,.pal-input input { color: var(--ink); }
@@ -43,20 +46,23 @@
 .message-sender,.aidraft,.agent-response>b,.brief-title,.smalllink,.is-pinned,.textlink { color: var(--accent); }
 .message-dropdown,.message-reaction,.reaction-chip,.msgtail .reaction-chip,.latest-message,.order-file,.order-card,.attachchip { background: var(--raised); color: var(--ink); border-color: var(--line); }
 .latest-message:hover,.reaction-popup button[aria-checked="true"],button.reaction-chip:hover { background: var(--selected); }
-.composer-quote,.message-quote,.briefbox { background: var(--quote-bg); border-color: var(--accent); color: var(--ink); }
+.composer-quote,.message-quote,.briefbox { background: var(--quote-bg); border-color: color-mix(in srgb, var(--accent) 28%, var(--line)); color: var(--ink); }
 .composer-quote b,.message-quote b,.composer-quote .quote-jump span,.briefbox strong { color: var(--quote-ink); }
 .quote-jump:hover,.composetabs .here { background: var(--selected); color: var(--ink); }
 .sendbtn,.btn.primary { background: var(--primary-fill); border-color: var(--primary-fill); color: var(--primary-text); }
 .sendbtn:hover,.btn.primary:hover { background: var(--primary-hover); color: var(--primary-text); border-color: var(--primary-hover); }
 .composer.is-editing { border-color: var(--accent); }
-.composer.iscustomer { border-color: color-mix(in srgb, var(--accent) 44%, var(--line)); }
+.composer.iscustomer { background: var(--surface); border-color: color-mix(in srgb, var(--accent) 28%, var(--line)); }
 .composer.is-editing .composerline>span { color: var(--sub); }
 .promise-strip,.promise-strip small { color: var(--note-ink); }
 .send-account,.agent-input>div>span,.briefbox p,.agent-response p { color: var(--sub); }
-.composer.isnote,.note-block { background: var(--note-bg); color: var(--note-ink); border-color: color-mix(in srgb, var(--amber) 62%, var(--line)); }
-.composer.isnote .composetabs .here { color: var(--note-ink); background: color-mix(in srgb, var(--amber) 22%, var(--note-bg)); }
+.composer.isnote,.note-block { background: var(--note-bg); color: var(--note-ink); border-color: color-mix(in srgb, var(--amber) 48%, var(--line)); }
+.composer.isnote .composetabs .here { color: var(--note-ink); background: color-mix(in srgb, var(--amber) 20%, var(--note-bg)); }
 .agent-input button,.feature-icon,.stat-icon,.stat-icon.fern,.file-icon,.boxglyph { background: var(--selected); color: var(--accent); }
-.tablebox,.record,.kanban-card,.stat,.ai-panel,.lane { background: var(--surface); border-color: var(--line); color: var(--ink); }
+.lane { background: var(--ui-chrome); border-color: var(--line); color: var(--ink); }
+.tablebox,.record,.stat,.ai-panel { background: var(--surface); border-color: var(--line); color: var(--ink); }
+.kanban-card { background: var(--surface); border-color: var(--line); color: var(--ink); }
+:root:not([data-theme="light"]) .kanban-card { background: var(--raised); }
 .tablebox td,.tablebox th,.reportrow,.casechecks { border-color: var(--line); }
 .tablebox th,.seg,.ruleparts span,.ruleparts b,code,.quote-box,.sim-result { background: var(--raised); color: var(--sub); border-color: var(--line); }
 .seg .on,.btn.secondary:hover,.choice:hover,.kanban-card:hover { background: var(--selected); color: var(--ink); }
@@ -67,11 +73,11 @@
 .pill.neutral { background: var(--raised); color: var(--sub); }
 .switch.on,.track i { background: var(--primary-fill); }
 .track { background: var(--raised); }
-#modal,#modal[data-palette=true],.desk-popup { background: var(--surface); border-color: var(--line); color: var(--ink); }
+#modal,#modal[data-palette=true],.desk-popup { background: var(--surface); border-color: var(--line-strong); color: var(--ink); }
 #modal::backdrop { background: var(--scrim); }
-.desk-popup { box-shadow: 0 12px 40px var(--popup-shadow); }
+.desk-popup { box-shadow: 0 12px 36px var(--popup-shadow); }
 .pop-group+.pop-group,.allcommands,.pal-input,.pal-foot { border-color: var(--line); }
 .pal-row,.desk-popup button { color: var(--ink); }
 .pal-row.picked,.pal-row:hover,.desk-popup button:hover,.desk-popup button:focus-visible { background: var(--selected); color: var(--ink); }
 .pal-row>.ic:first-child,.desk-popup button>.ic,.pop-group>span,.pal-label,.choice>.ic { color: var(--sub); }
-#toast { background: var(--selected); color: var(--ink); border-color: var(--line); }
+#toast { background: var(--surface); color: var(--ink); border-color: var(--line-strong); }

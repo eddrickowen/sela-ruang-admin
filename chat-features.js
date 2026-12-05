@@ -105,7 +105,7 @@ function chatSort(a,b) {
 }
 function chatPreview(c) {
   const last=visibleMessages(c).at(-1);
-  return last?(last.kind==='out'?'Anda: ':'')+quotedText(last):'Mulai percakapan';
+  return last?(last.kind==='out'?(D.prefs.language==='id'?'Anda: ':'You: '):'')+quotedText(last):'Mulai percakapan';
 }
 function selectedMessage(c, id) { return visibleMessages(c).find(m=>m.id===id && !m.revoked); }
 function chatFeatureCommands(c, add) {

@@ -146,7 +146,7 @@ const localeData={
  "Chat belum dibaca": "Chat unread",
  "Chat berikut / sebelumnya": "Next / previous chat",
  "Chat dikembalikan ke inbox": "Chat returned to inbox",
- "Chat dipindahkan ke Arsip": "Chat transferred to Archive",
+ "Chat dipindahkan ke Arsip": "Chat archived",
  "Chat disematkan": "Chat pinned",
  "Chat favorit": "Favorite Chat",
  "Chat ini menonaktifkan akses AI": "AI access is disabled for this chat",

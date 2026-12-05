@@ -284,6 +284,7 @@ function runAction(a,id){
  case 'confirmResetDemo':{
    const keptPrefs={theme:D.prefs.theme,accent:D.prefs.accent,language:D.prefs.language,enterSend:D.prefs.enterSend};
    D=baseData();Object.assign(D.prefs,keptPrefs);D.ops=structuredClone(seedOps);U.chat=D.chats[0]?.id||'';U.acc='all';U.tab='Semua';U.q='';U.page='inbox';
+   desk.focus=false;desk.hidden=autoInspectorHidden();
    try{sessionStorage.removeItem(UI_KEY)}catch{}
    if(typeof prepareConversationData==='function')prepareConversationData();
    if(typeof loadCollections==='function')loadCollections();
