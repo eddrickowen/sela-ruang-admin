@@ -4,6 +4,17 @@ All notable changes to **Sela Ruang Admin** are documented in this file.
 
 This project follows [Semantic Versioning](https://semver.org/) (`v0.x.y` during frontend prototype development prior to backend integration).
 
+## [v0.3.1] - 2026-12-04
+
+### Fixed
+- **Unified outer focus highlight ring across all inputs**: Eliminated double square browser focus outlines sticking out of rounded composite containers (`#composer`, `.composer.isnote`, `#search-list`, `#desk-prompt`, `#cmd-query`, `.search-nav input`) and removed jagged native resize handles. Every input card now displays a single smooth outer `:focus-within` halo — emerald for customer chat/search/AI/forms, warm amber for Internal Note mode, and a subtle bottom accent in the Command Palette.
+- **Composer bottom bar vertical centering**: Removed legacy `margin-bottom: 9px` on `.compose-tools` that pushed `+`, `😊`, `⚡`, and `Draft with AI` upward by 6.5px–9px relative to `📅` / `Send` / `Save note`, and unified toolbar icons and `Draft with AI` to `30px` (`0px` vertical midpoint delta across the bar).
+- **Centered topbar search trigger**: Converted desktop `.worktop` to a balanced 3-column grid (`minmax(0, 1fr) minmax(240px, 380px) minmax(0, 1fr)`), reducing the `Search, jump, or run a command…` horizontal center offset from `57px` to `1px` while preserving mobile flex layout (`≤640px`).
+- **Unified segmented-pill tab highlight style**: Aligned `.filtertabs`, `.inspect-tabtrack`, `.composetabs`, and `.seg` onto one identical recessed track + elevated active pill design (with amber styling in Internal Note mode).
+- **Inspector `Assistant` tab overflow**: Wrapped Inspector tabs in a 4-column equal-width `.inspect-tabtrack` alongside `×` so labels stay centered inside their active pill with zero overflow or collision.
+- **Symmetrical filter & action bar controls**: Left-aligned both `All accounts ▾` and `All lists ▾` (`32px` twins), normalized all `.threadhead`, `.worktop`, and `.listtitle` icon buttons to `30px`, matched `.tool-close-btn` to `32px`, tightened `.unread` badges into clean `18px` pills, and aligned `.rowmore` hover menus cleanly inside chat rows.
+- **Assistant context copy**: Fixed mixed EN/ID text and missing space (`pesanan#NS-1042`) in the Inspector Assistant summary.
+
 ## [v0.3.0] - 2026-12-04
 
 ### Added
