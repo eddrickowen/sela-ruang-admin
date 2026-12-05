@@ -35,7 +35,7 @@ let slashItems=[],slashIndex=0,slashSpan=null;
 function closeSlashMenu(){
   slashItems=[];slashIndex=0;slashSpan=null;
   const pop=$('#slash-popup');
-  if(pop){pop.hidden=true;pop.innerHTML='';}
+  if(pop&&(!pop.hidden||pop.firstChild)){pop.hidden=true;pop.innerHTML='';}
 }
 function updateSlashMenu(input){
   const c=active();
@@ -72,7 +72,8 @@ function runAction(a,id){
  const c=active();
  switch(a){
  case 'pickSlash':applySlashSelection(Number(id));break;
- case 'clearSearch':{U.q='';updateChatList();$('#search-list')?.focus();break}
+ case 'clearSearch':{U.q='';if(typeof chatListLimit!=='undefined')chatListLimit=60;updateChatList();$('#search-list')?.focus();break}
+ case 'moreChats':{if(typeof chatListLimit!=='undefined')chatListLimit+=60;updateChatList(false);break}
  case 'toggleIncludeArchived':{U.includeArchived=!U.includeArchived;render();break}
  case 'switchAdmin':{
    ensureGovernance();
@@ -131,6 +132,7 @@ function runAction(a,id){
  }
  case 'resetInboxFilters':{
    U.acc='all';U.tab='Semua';U.q='';
+   if(typeof chatListLimit!=='undefined')chatListLimit=60;
    if(typeof collectionState!=='undefined')collectionState.filter='';
    saveUIState();render();break;
  }
@@ -171,9 +173,10 @@ function runAction(a,id){
  case 'openDetails':openInspector('Detail');break;
  case 'hideDetails':toggleInspector(false);break;
  case 'detailTab':U.detail=id;render();break;
- case 'listTab':U.tab=id;saveUIState();render();break;
+ case 'listTab':U.tab=id;if(typeof chatListLimit!=='undefined')chatListLimit=60;saveUIState();render();break;
  case 'filterAccount':{
    closeModal();U.acc=id;U.q='';U.tab='Semua';U.nav=false;U.page='inbox';
+   if(typeof chatListLimit!=='undefined')chatListLimit=60;
    if(id!=='all'&&c?.acc!==id){
      const next=filtered()[0];
      U.chat=next?.id||'';
@@ -277,6 +280,7 @@ function runAction(a,id){
      prevCases.forEach(p=>{if(p.had){const k=D.ops.cases.find(x=>x.id===p.id);if(k&&!k.chats.includes(id))k.chats.push(id)}});
      U.chat=prevChat;
    });
+   setTimeout(()=>{if(!D.chats.some(x=>x.id===id)&&typeof cleanupUnusedMedia==='function')cleanupUnusedMedia();},6500);
    break;
  }
  case 'composeTab':changeDelivery(c,id);break;
@@ -441,6 +445,7 @@ function runAction(a,id){
      ensureGovernance();
      U.chat=D.chats[0]?.id||'';U.acc='all';
      if(attachments&&typeof importAllMedia==='function')await importAllMedia(attachments);
+     if(typeof cleanupUnusedMedia==='function')cleanupUnusedMedia();
      if(typeof loadCollections==='function')loadCollections();
      applyTheme();save();checkDelivery();closeModal();render();
      notify('Data ruang kerja berhasil diimpor');
@@ -467,6 +472,7 @@ function runAction(a,id){
    if(typeof prepareConversationData==='function')prepareConversationData();
    if(typeof loadCollections==='function')loadCollections();
    if(typeof loadDemoAttachments==='function')loadDemoAttachments();
+   if(typeof cleanupUnusedMedia==='function')cleanupUnusedMedia();
    applyTheme();done('Data demo dikembalikan');break;
  }
  case 'clearWorkspace':{
@@ -484,13 +490,34 @@ function runAction(a,id){
    D.chats=[];D.tasks=[];D.handovers=[];D.aiHistory={};D.ops={cases:[],inc:[],ratings:[],routines:[],media:[]};
    D.demoAssetsReady=true;U.chat='';U.acc='all';U.tab='Semua';U.q='';
    try{sessionStorage.removeItem(UI_KEY)}catch{}
+   if(typeof cleanupUnusedMedia==='function')cleanupUnusedMedia();
    done('Ruang kerja siap digunakan tim');break;
  }
  }
 }
-function askAssistant(q){const c=chat(U.aiChat);if(!c)return;if(c.aiMode==='Mati'){notify('Mode AI chat ini mati. Ubah dari menu percakapan.');return}D.aiHistory[c.id]||=[];D.aiHistory[c.id].push({q,answer:aiAnswer(c,q)});save();render();const box=$('.ai-history');if(box)box.scrollTop=box.scrollHeight}
+function askAssistant(q){const c=chat(U.aiChat);if(!c)return;if(c.aiMode==='Mati'){notify('Mode AI chat ini mati. Ubah dari menu percakapan.');return}const hist=(D.aiHistory[c.id]||=[]);hist.push({q,answer:aiAnswer(c,q)});if(hist.length>30)hist.splice(0,hist.length-30);save();render();const box=$('.ai-history');if(box)box.scrollTop=box.scrollHeight}
+let listSearchTimer=0,contactSearchTimer=0;
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(el){if(el.disabled)return;runAction(el.dataset.act,el.dataset.id||'')}if(!e.target.closest('#slash-popup')&&e.target.id!=='composer')closeSlashMenu()});
-document.addEventListener('input',e=>{const id=e.target.id;if(id==='search-list'){U.q=e.target.value;updateChatList()}else if(id==='composer'){const c=active();if(currentMessageEdit(c))desk.messageEdit.text=e.target.value;else if(c){c.draft=e.target.value;queueDraftSave()}autosizeComposer(e.target);updateSlashMenu(e.target)}else if(id==='contact-search'){U.contactQ=e.target.value;updateContactsTable()}});
+document.addEventListener('input',e=>{
+  const id=e.target.id;
+  if(id==='search-list'){
+    U.q=e.target.value;
+    if(typeof chatListLimit!=='undefined')chatListLimit=60;
+    clearTimeout(listSearchTimer);
+    if(!U.q.trim()){listSearchTimer=0;updateChatList();}
+    else listSearchTimer=setTimeout(()=>{listSearchTimer=0;updateChatList();},100);
+  }else if(id==='composer'){
+    const c=active();
+    if(currentMessageEdit(c))desk.messageEdit.text=e.target.value;
+    else if(c){c.draft=e.target.value;queueDraftSave()}
+    autosizeComposer(e.target);updateSlashMenu(e.target);
+  }else if(id==='contact-search'){
+    U.contactQ=e.target.value;
+    clearTimeout(contactSearchTimer);
+    if(!U.contactQ.trim()){contactSearchTimer=0;updateContactsTable();}
+    else contactSearchTimer=setTimeout(()=>{contactSearchTimer=0;updateContactsTable();},100);
+  }
+});
 document.addEventListener('change',e=>{
   const field=e.target.dataset.field;
   if(field==='pageAcc'){U.pageAcc=e.target.value;render()}

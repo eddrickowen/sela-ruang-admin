@@ -76,26 +76,54 @@ function toggleFocus(){desk.focus=!desk.focus;U.page='inbox';U.mobile=desk.focus
 async function fullScreen(){try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.fullscreenEnabled&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else notify('Browser ini membatasi layar penuh. Gunakan mode Fokus atau buka situs langsung.')}catch{notify('Layar penuh dibatasi oleh browser. Mode Fokus tersedia di menu.')}}
 
 const PALETTE_GROUP_ORDER=['Percakapan','Buat','Kotak masuk','Alat kerja','Panel','Operasi','Tampilan layar'];
-let paletteItems=[],cursor=0,previousFocus=null;
+const PALETTE_MAX_RESULTS=60;
+let paletteItems=[],cursor=0,previousFocus=null,paletteTimer=0;
 let paletteRecords=null;
-function openPalette(group=''){paletteRecords=null;closePopup();previousFocus=document.activeElement;showModal('Perintah ruang kerja',`<div class="pal-input">${I('search',19)}<input id="cmd-query" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="cmd-list" aria-label="Cari perintah, kontak, atau pesan" placeholder="Cari perintah, kontak, atau pesan…"><button type="button" ${action('close')} aria-label="Tutup palet"><kbd>Esc</kbd></button></div><div class="pal-results" id="cmd-list" role="listbox" aria-label="Hasil perintah"></div><div class="pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd> Pilih</span><span><kbd>↵</kbd> Jalankan</span><button type="button" class="pal-jump-chip" ${wbAct('jumpPage')}>${I('compass',13)} Media & berkas</button></div>`);modal.dataset.palette='true';const input=$('#cmd-query');input.dataset.group=group;input.focus();updatePalette('')}
+function indexedPaletteRecords(){
+  if(paletteRecords)return paletteRecords;
+  const raw=registry(true);
+  const lang=D.prefs.language;
+  paletteRecords=raw.map(r=>{
+    const _title=englishLabel(r.title).toLowerCase();
+    const _hay=(_title+' '+r.title+' '+r.aliases+' '+englishLabel(r.group)+' '+r.group).toLocaleLowerCase('id');
+    return {...r,_title,_hay};
+  });
+  paletteRecords._lang=lang;
+  return paletteRecords;
+}
+function openPalette(group=''){paletteRecords=null;clearTimeout(paletteTimer);paletteTimer=0;closePopup();previousFocus=document.activeElement;showModal('Perintah ruang kerja',`<div class="pal-input">${I('search',19)}<input id="cmd-query" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="cmd-list" aria-label="Cari perintah, kontak, atau pesan" placeholder="Cari perintah, kontak, atau pesan…"><button type="button" ${action('close')} aria-label="Tutup palet"><kbd>Esc</kbd></button></div><div class="pal-results" id="cmd-list" role="listbox" aria-label="Hasil perintah"></div><div class="pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd> Pilih</span><span><kbd>↵</kbd> Jalankan</span><button type="button" class="pal-jump-chip" ${wbAct('jumpPage')}>${I('compass',13)} Media & berkas</button></div>`);modal.dataset.palette='true';const input=$('#cmd-query');input.dataset.group=group;input.focus();updatePalette('')}
 function updatePalette(q){
+ const listEl=$('#cmd-list');
+ if(!listEl)return;
  const query=q.trim().toLocaleLowerCase('id');
  const terms=query.split(/\s+/).filter(Boolean);
  const chosen=$('#cmd-query')?.dataset.group||'';
- let rows=query||chosen==='jump'?(paletteRecords??=registry(true)):registry(false);
+ if(paletteRecords&&paletteRecords._lang!==D.prefs.language)paletteRecords=null;
+ let rows=query||chosen==='jump'?indexedPaletteRecords():registry(false);
  if(chosen==='jump')rows=rows.filter(r=>/^(chat-|media-|bubble-|set-|note-)/.test(r.key));
- if(query)rows=rows.map(r=>{const title=englishLabel(r.title).toLowerCase(),hay=(title+' '+r.title+' '+r.aliases+' '+englishLabel(r.group)+' '+r.group).toLocaleLowerCase('id');return {r,score:terms.every(t=>hay.includes(t))?(title===query?4:title.startsWith(query)?3:title.includes(query)?2:1):0}}).filter(x=>x.score).sort((a,b)=>b.score-a.score).map(x=>x.r);
- else if(chosen&&chosen!=='jump')rows=rows.filter(r=>r.group===chosen);
- else if(!query){
+ if(query){
+   rows=rows.map(r=>{
+     const hay=r._hay||((englishLabel(r.title)+' '+r.title+' '+r.aliases+' '+englishLabel(r.group)+' '+r.group).toLocaleLowerCase('id'));
+     if(!terms.every(t=>hay.includes(t)))return null;
+     const title=r._title||englishLabel(r.title).toLowerCase();
+     const score=title===query?4:title.startsWith(query)?3:title.includes(query)?2:1;
+     return {r,score};
+   }).filter(Boolean).sort((a,b)=>b.score-a.score).map(x=>x.r);
+ }else if(chosen&&chosen!=='jump'){
+   rows=rows.filter(r=>r.group===chosen);
+ }else if(!query){
    const rank=g=>{const i=PALETTE_GROUP_ORDER.indexOf(g);return i<0?99:i};
    rows=[...rows].sort((a,b)=>rank(a.group)-rank(b.group));
  }
- paletteItems=rows;cursor=0;let prior='';
- $('#cmd-list').innerHTML=rows.map((r,i)=>{const group=r.group!==prior?`<div class="pal-label" role="presentation">${E(r.group)}</div>`:'';prior=r.group;return group+`<button type="button" role="option" id="cmd-${i}" aria-selected="${i===0}" tabindex="-1" data-result-key="${E(r.key)}" class="pal-row ${i===0?'picked':''}" ${wbAct('execute',i)}>${I(r.icon,16)}<span>${E(r.title)}</span>${I('corner-down-left',13)}</button>`}).join('')||empty('search-x','Tidak ada hasil','Coba kata lain, misalnya “resi” atau “Kanban”.');
+ const total=rows.length;
+ const visible=rows.slice(0,PALETTE_MAX_RESULTS);
+ paletteItems=visible;cursor=0;let prior='';
+ const html=visible.map((r,i)=>{const group=r.group!==prior?`<div class="pal-label" role="presentation">${E(r.group)}</div>`:'';prior=r.group;return group+`<button type="button" role="option" id="cmd-${i}" aria-selected="${i===0}" tabindex="-1" data-result-key="${E(r.key)}" class="pal-row ${i===0?'picked':''}" ${wbAct('execute',i)}>${I(r.icon,16)}<span>${E(r.title)}</span>${I('corner-down-left',13)}</button>`}).join('');
+ const more=total>visible.length?`<div class="pal-more" role="status">${E(uiT(`Showing top ${visible.length} of ${total} matches — type more to narrow`,`Menampilkan ${visible.length} dari ${total} hasil — ketik lebih spesifik`))}</div>`:'';
+ listEl.innerHTML=visible.length?(html+more):empty('search-x','Tidak ada hasil','Coba kata lain, misalnya “resi” atau “Kanban”.');
  const input=$('#cmd-query');
- if(rows.length)input.setAttribute('aria-activedescendant','cmd-0');else input.removeAttribute('aria-activedescendant');
- $('#cmd-list').scrollTop=0;
+ if(visible.length)input?.setAttribute('aria-activedescendant','cmd-0');else input?.removeAttribute('aria-activedescendant');
+ listEl.scrollTop=0;
 }
 function moveSelection(delta){if(!paletteItems.length)return;const before=$('#cmd-'+cursor);before?.classList.remove('picked');before?.setAttribute('aria-selected','false');cursor=(cursor+delta+paletteItems.length)%paletteItems.length;const next=$('#cmd-'+cursor);next.classList.add('picked');next.setAttribute('aria-selected','true');$('#cmd-query').setAttribute('aria-activedescendant',next.id);next.scrollIntoView({block:'nearest'})}
 function executePalette(i){const r=paletteItems[i];if(!r)return;closeModal();r.run()}
@@ -263,10 +291,26 @@ document.addEventListener('click',e=>{
  if(!e.target.closest('#desk-popup')&&el!==popupSource)closePopup();
  if(el)workspaceAction(el);
 });
-document.addEventListener('input',e=>{if(e.target.id==='cmd-query')updatePalette(e.target.value);if(e.target.id==='desk-prompt'&&active())desk.prompt[U.chat]=e.target.value});
+document.addEventListener('input',e=>{
+ if(e.target.id==='cmd-query'){
+   const val=e.target.value;
+   clearTimeout(paletteTimer);
+   if(!val.trim()){paletteTimer=0;updatePalette(val);}
+   else paletteTimer=setTimeout(()=>{paletteTimer=0;updatePalette(val);},90);
+ }
+ if(e.target.id==='desk-prompt'&&active())desk.prompt[U.chat]=e.target.value;
+});
 document.addEventListener('submit',e=>{if(e.target.id==='desk-ask'){e.preventDefault();agentAsk($('#desk-prompt').value)}});
 document.addEventListener('keydown',e=>{
- if(e.target.id==='cmd-query'){if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();moveSelection(e.key==='ArrowDown'?1:-1)}if(e.key==='Enter'){e.preventDefault();executePalette(cursor)}return}
+ if(e.target.id==='cmd-query'){
+   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();moveSelection(e.key==='ArrowDown'?1:-1)}
+   if(e.key==='Enter'){
+     e.preventDefault();
+     if(paletteTimer){clearTimeout(paletteTimer);paletteTimer=0;updatePalette(e.target.value);}
+     executePalette(cursor);
+   }
+   return;
+ }
  if(!modal.open&&(e.ctrlKey||e.metaKey)&&!e.altKey&&e.key==='.'){e.preventDefault();toggleFocus();return}
  if(!modal.open&&(e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='i'&&active()){e.preventDefault();const panel=$('.inspector');if(panel&&panel.offsetWidth&&desk.inspector==='Detail')toggleInspector(false);else openInspector('Detail');return}
  if(!modal.open&&e.altKey&&!e.ctrlKey&&!e.metaKey&&e.key.toLowerCase()==='m'&&active()){e.preventDefault();runAction('composeTab',U.compose==='Catatan'?'Balasan':'Catatan');$('#composer')?.focus();return}
@@ -277,9 +321,12 @@ document.addEventListener('keydown',e=>{
 });
 modal.addEventListener('close',()=>{
  if(modal.open)return;
+ clearTimeout(paletteTimer);paletteTimer=0;
+ paletteItems=[];paletteRecords=null;
  const wasMedia=modal.classList.contains('media-dialog');
  modal.classList.remove('media-dialog');
  delete modal.dataset.palette;
+ modal.innerHTML='';
  U.modal=null;
  if((wasMedia||window.location?.hash?.startsWith('#media/'))&&window.location?.hash?.startsWith('#media/')){
    const c=active();
@@ -291,10 +338,15 @@ modal.addEventListener('close',()=>{
 });
 window.addEventListener('resize',()=>{
  closePopup();
+ let needRender=false;
  if(typeof D.prefs.inspectorHidden!=='boolean'){
    const next=window.innerWidth<1520;
-   if(desk.hidden!==next){desk.hidden=next;render()}
+   if(desk.hidden!==next){desk.hidden=next;needRender=true;}
  }
+ if(U.page!=='inbox'&&!desk.toolMax&&Boolean($('.chatlist'))!==(window.innerWidth>=1180)){
+   needRender=true;
+ }
+ if(needRender)render();
 });
 let updatingPopup=false;
 document.addEventListener('scroll',event=>{

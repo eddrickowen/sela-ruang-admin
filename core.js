@@ -34,7 +34,7 @@ function staffList(){
   return [...D.staff,'Belum ditugaskan'];
 }
 const initial=n=>String(n).trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
-const who=(c,size=40)=>{const p=/^\d{2}$/.test(c.img);return `<span class="avatar ${c.group?'avgroup':p?'photo':'avtext'}" style="--sz:${size}px"${p?'':` aria-hidden="true"`}>${p?`<img src="assets/${c.img}.webp" alt="">`:c.group?I('users-round',size*.48):E(initial(c.name))}</span>`};
+const who=(c,size=40)=>{const p=/^\d{2}$/.test(c.img);return `<span class="avatar ${c.group?'avgroup':p?'photo':'avtext'}" style="--sz:${size}px"${p?'':` aria-hidden="true"`}>${p?`<img src="assets/${c.img}.webp" alt="" loading="lazy" decoding="async">`:c.group?I('users-round',size*.48):E(initial(c.name))}</span>`};
 const tagTone=s=>({Pengiriman:'blue',Penjualan:'violet',Internal:'amber',Pesanan:'fern',Stok:'amber',Retur:'rose',Baru:'blue',Ditangani:'fern',Menunggu:'amber',Selesai:'neutral',Prospek:'violet',Pelanggan:'blue',Langganan:'fern','Perlu persetujuan':'amber',Disetujui:'fern',Ditolak:'rose'}[s]||'neutral');
 const accountTag=(id)=>{const a=account(id);return `<span class="acctag"><i class="tiny-dot ${a.tone}"></i>${E(a.name)}</span>`};
 let draftTimer;
@@ -49,7 +49,7 @@ function save(){
  try{localStorage.setItem(KEY,JSON.stringify(D));return true}catch{notify('Penyimpanan browser penuh. Perubahan sesi ini tersimpan sementara.');return false}}
 window.addEventListener('pagehide',()=>{if(draftTimer!==null&&draftTimer!==undefined)save()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&draftTimer!==null&&draftTimer!==undefined)save()});
-function log(c,text){c.log.unshift({text,at:Date.now(),time:clockNow()})}
+function log(c,text){c.log.unshift({text,at:Date.now(),time:clockNow()});if(c.log.length>60)c.log.length=60;}
 let pendingUndo=null;
 function notify(text,undoFn=null){
  const el=$('#toast');
@@ -74,12 +74,18 @@ function openChat(id){
  else if(wasUnread)updateChatList(false);
  updateJumpLocation(c);
 }
+function chatMatchesQuery(c,query){
+  if(!query)return true;
+  if([c.name,c.tag,...c.tags,c.order].some(t=>t&&String(t).toLowerCase().includes(query)))return true;
+  for(const m of c.messages){
+    if(!m.removed&&!isExpired(m)&&quotedText(m).toLowerCase().includes(query))return true;
+  }
+  return false;
+}
 function filtered(){
   const query=U.q.trim().toLowerCase();
   const membership=savedList(collectionState.filter)?.members;
-  return D.chats.filter(c=>(!membership||membership.includes(c.id))&&chatVisible(c) && (!query ||
-    [c.name,c.tag,...c.tags,c.order,...visibleMessages(c).map(quotedText)].some(t=>String(t).toLowerCase().includes(query))
-  )).sort(chatSort);
+  return D.chats.filter(c=>(!membership||membership.includes(c.id))&&chatVisible(c)&&chatMatchesQuery(c,query)).sort(chatSort);
 }
 function detail(c){
   const tracking=c.tracking;
@@ -92,7 +98,8 @@ function detail(c){
 ${c.group?'':`<div class="detsection"><div class="tools-line wrap">${btn('pen-line','Ubah kontak','editContact',c.id)}${btn('star',c.vip?uiT('Remove VIP','Hapus VIP'):uiT('Mark VIP','Tandai VIP'),'toggleVip',c.id)}</div></div>`}</div></aside>`;
 }
 function empty(ic,t,d=''){return `<div class="empty">${I(ic,27)}<b>${E(t)}</b>${d?`<p>${E(d)}</p>`:''}</div>`}
-function formatDate(s){if(!s)return 'Tanpa tenggat';const [d,t]=s.split('T');return new Intl.DateTimeFormat(D.prefs.language==='id'?'id-ID':'en-GB',{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'))+(t?' · '+t.replace(':','.'): '')}
+const DATE_FMT={id:new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short',timeZone:'UTC'}),en:new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',timeZone:'UTC'})};
+function formatDate(s){if(!s)return 'Tanpa tenggat';const [d,t]=s.split('T');return (D.prefs.language==='id'?DATE_FMT.id:DATE_FMT.en).format(new Date(d+'T12:00:00Z'))+(t?' · '+t.replace(':','.'): '')}
 function heading(title,sub,actions=''){
   const toolControls=U.page!=='inbox'?`${active()?`<button type="button" class="btn secondary tool-split-btn" ${wbAct('toolMax')} title="${desk.toolMax?'Tampilkan chat di samping':'Perluas alat'}">${I(desk.toolMax?'panel-left':'maximize',14)}<span>${desk.toolMax?'Chat di samping':'Perluas'}</span></button>`:''}<button type="button" class="iconbtn tool-close-btn" ${wbAct('closeTool')} title="Kembali ke kotak masuk" aria-label="Kembali ke kotak masuk">${I('x',16)}</button>`:'';
   return `<div class="pagehead"><div><h1>${E(title)}</h1><p>${sub}</p></div><div class="head-actions">${actions}${toolControls}</div></div>`;

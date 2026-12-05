@@ -18,6 +18,7 @@ function closeModal(){
   modal.classList.remove('media-dialog');
   delete modal.dataset.palette;
   if(modal.open)modal.close();
+  modal.innerHTML='';
   U.modal=null;
   if(wasMedia&&window.location?.hash?.startsWith('#media/')){
     const c=active();

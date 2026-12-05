@@ -76,10 +76,10 @@ button, .chatrow, .kanban-card, .rail-btn, .poll-option, .choice, .mini-stat, .o
 .railtop, .railtail { flex: none; }
 .railnav { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
 .railtop hr, .railnav hr, .railtail hr { width: 24px; height: 1px; border: 0; background: var(--line); margin: 5px 0; opacity: 1; }
-.rail .rail-btn, .rail-action, .rail-expand, .rail-help { position: relative; display: grid; place-items: center; grid-template-columns: 1fr; grid-template-rows: 1fr; width: 40px; height: 40px; padding: 0; border-radius: 50%; color: var(--sub); flex: none; }
-.rail .rail-btn > .ic, .rail-action > .ic, .rail-expand > .ic, .rail-help > .ic { grid-column: 1; grid-row: 1; width: 19px; height: 19px; flex: none; }
-.rail .rail-btn > span, .rail-action > span, .rail-search > kbd, .rail-expand > span, .rail-help > span, .rail-profile > .profile-label, .rail-profile > .profile-chevron { display: none; }
-.rail .rail-btn:hover, .rail-action:hover, .rail-expand:hover, .rail-help:hover { background: var(--raised); color: var(--ink); }
+.rail .rail-btn, .rail-action, .rail-expand { position: relative; display: grid; place-items: center; grid-template-columns: 1fr; grid-template-rows: 1fr; width: 40px; height: 40px; padding: 0; border-radius: 50%; color: var(--sub); flex: none; }
+.rail .rail-btn > .ic, .rail-action > .ic, .rail-expand > .ic { grid-column: 1; grid-row: 1; width: 19px; height: 19px; flex: none; }
+.rail .rail-btn > span, .rail-action > span, .rail-search > kbd, .rail-expand > span, .rail-profile > .profile-label, .rail-profile > .profile-chevron { display: none; }
+.rail .rail-btn:hover, .rail-action:hover, .rail-expand:hover { background: var(--raised); color: var(--ink); }
 .rail .rail-btn.selected { box-shadow: none; background: var(--selected); color: var(--accent); }
 .rail-badge { position: absolute; top: 1px; right: 1px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: var(--r-pill); background: var(--accent); color: #0b1410; font-style: normal; font-size: 10px; font-weight: 700; display: grid; place-items: center; line-height: 1; border: 2px solid var(--ui-chrome); pointer-events: none; }
 :root[data-theme="light"] .rail-badge { color: #ffffff; }
@@ -96,8 +96,8 @@ button, .chatrow, .kanban-card, .rail-btn, .poll-option, .choice, .mini-stat, .o
 .rail.expanded { width: 196px; padding: 10px 0; }
 .rail.expanded .railtop, .rail.expanded .railnav, .rail.expanded .railtail { align-items: stretch; padding: 0 8px; gap: 2px; }
 .rail.expanded .railtop hr, .rail.expanded .railnav hr, .rail.expanded .railtail hr { width: calc(100% - 12px); margin: 6px auto; }
-.rail.expanded .rail-btn, .rail.expanded .rail-action, .rail.expanded .rail-expand, .rail.expanded .rail-help, .rail.expanded .rail-profile { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; height: 36px; padding: 0 10px; border-radius: var(--r-md); text-align: left; }
-.rail.expanded .rail-btn > span, .rail.expanded .rail-action > span, .rail.expanded .rail-expand > span, .rail.expanded .rail-help > span { display: inline; font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rail.expanded .rail-btn, .rail.expanded .rail-action, .rail.expanded .rail-expand, .rail.expanded .rail-profile { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; height: 36px; padding: 0 10px; border-radius: var(--r-md); text-align: left; }
+.rail.expanded .rail-btn > span, .rail.expanded .rail-action > span, .rail.expanded .rail-expand > span { display: inline; font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rail.expanded .rail-search { background: var(--raised); border: 1px solid var(--line); color: var(--sub); }
 .rail.expanded .rail-search:hover { border-color: var(--line-strong); color: var(--ink); }
 .rail.expanded .rail-search > kbd { display: inline-block; margin-left: auto; font-size: 10px; }

@@ -172,7 +172,7 @@ function messageFile(m,c) {
   const f=m.file;
   const source=attachmentSource(f);
   if(source?.type.startsWith('image/')){
-    return '<button type="button" class="media-inline-card attachment-view" '+wbAct('wa:openMedia',m.id)+'><img class="media-inline-img" alt="'+E(f.name)+'" src="'+E(source.src)+'"><span class="media-inline-caption">'+I('image',13)+'<span>'+E(f.name)+'</span></span></button>';
+    return '<button type="button" class="media-inline-card attachment-view" '+wbAct('wa:openMedia',m.id)+'><img class="media-inline-img" alt="'+E(f.name)+'" src="'+E(source.src)+'" loading="lazy" decoding="async"><span class="media-inline-caption">'+I('image',13)+'<span>'+E(f.name)+'</span></span></button>';
   }
   const preview=I(source?.type==='application/pdf'?'file-text':'paperclip',15);
   return '<button type="button" class="order-file attachment-view" '+wbAct('wa:openMedia',m.id)+'>'+preview+E(f.name)+'</button>';

@@ -731,7 +731,7 @@ button.reaction-chip:hover { background: var(--selected); }
   color-scheme: light;
 }
 
-.studio,.worktop,.rail,.desk-status,.threadhead,.mobile-nav {
+.studio,.rail,.threadhead,.mobile-nav {
   background: var(--ui-chrome);
   border-color: var(--line);
 }
@@ -740,13 +740,13 @@ button.reaction-chip:hover { background: var(--selected); }
 .toolpane { background: var(--canvas); border-color: var(--line); }
 .statussep { background: var(--line); }
 .studio .statuslight { background: var(--accent); }
-.tenant,.desk-status button,.desk-status>span:not(.statussep),.rail-btn,.threadsub,.msgauthor,.acctag { color: var(--sub); }
+.rail-btn,.threadsub,.msgauthor,.acctag { color: var(--sub); }
 .mode-demo { background: var(--demo-bg); color: var(--demo-ink); border-radius: var(--r-pill); padding: 2px 8px; font-size: 11px; font-weight: 600; }
 .rail-btn.selected,.mobile-navitem.selected,.chatrow.sel { background: var(--selected); color: var(--ink); }
 .rail-btn.selected { box-shadow: none; color: var(--accent); font-weight: 600; }
 .rail-btn.selected:after,.chatrow.sel:before { display: none; }
 .filtertabs button.current:after,.inspect-tabs .active:after,.detailtabs .here:after { display: none; }
-.rail-btn:hover,.rail-profile:hover,.chatrow:hover,.iconbtn:hover,.wb-icon:hover,.command-open:hover,.tenant:hover,.smalllink:hover { background: var(--raised); color: var(--ink); }
+.rail-btn:hover,.rail-profile:hover,.chatrow:hover,.iconbtn:hover,.wb-icon:hover,.smalllink:hover { background: var(--raised); color: var(--ink); }
 .iconbtn,.wb-icon,.row-icons { color: var(--sub); }
 .chatrow, .chatrow.sel, .listhead,.threadchips,.detsection,.agent-context,.assist-action,.inspect-tabs { border-color: var(--line); }
 .chatitem:has(.sel) .rowmore,.counter,.lanehead .counter { background: var(--raised); color: var(--sub); }
@@ -754,7 +754,7 @@ button.reaction-chip:hover { background: var(--selected); }
 .filtertabs button,.filtertabs button span,.detailtabs button,.inspect-tabs>button:not(.wb-icon) { color: var(--sub); }
 .filtertabs button.current,.inspect-tabs .active,.detailtabs button.here { color: var(--accent) !important; background: var(--selected); }
 .unread { color: var(--primary-text); background: var(--primary-fill); }
-.searchfield,.account-switch,.command-open,.global-search,.threadchips button,.composer,.composer-quote,.agent-input,.daypill b,kbd {
+.searchfield,.account-switch,.global-search,.threadchips button,.composer,.composer-quote,.agent-input,.daypill b,kbd {
   background: var(--raised);
   border-color: var(--line);
   color: var(--ink);
@@ -887,10 +887,10 @@ button, .chatrow, .kanban-card, .rail-btn, .poll-option, .choice, .mini-stat, .o
 .railtop, .railtail { flex: none; }
 .railnav { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
 .railtop hr, .railnav hr, .railtail hr { width: 24px; height: 1px; border: 0; background: var(--line); margin: 5px 0; opacity: 1; }
-.rail .rail-btn, .rail-action, .rail-expand, .rail-help { position: relative; display: grid; place-items: center; grid-template-columns: 1fr; grid-template-rows: 1fr; width: 40px; height: 40px; padding: 0; border-radius: 50%; color: var(--sub); flex: none; }
-.rail .rail-btn > .ic, .rail-action > .ic, .rail-expand > .ic, .rail-help > .ic { grid-column: 1; grid-row: 1; width: 19px; height: 19px; flex: none; }
-.rail .rail-btn > span, .rail-action > span, .rail-search > kbd, .rail-expand > span, .rail-help > span, .rail-profile > .profile-label, .rail-profile > .profile-chevron { display: none; }
-.rail .rail-btn:hover, .rail-action:hover, .rail-expand:hover, .rail-help:hover { background: var(--raised); color: var(--ink); }
+.rail .rail-btn, .rail-action, .rail-expand { position: relative; display: grid; place-items: center; grid-template-columns: 1fr; grid-template-rows: 1fr; width: 40px; height: 40px; padding: 0; border-radius: 50%; color: var(--sub); flex: none; }
+.rail .rail-btn > .ic, .rail-action > .ic, .rail-expand > .ic { grid-column: 1; grid-row: 1; width: 19px; height: 19px; flex: none; }
+.rail .rail-btn > span, .rail-action > span, .rail-search > kbd, .rail-expand > span, .rail-profile > .profile-label, .rail-profile > .profile-chevron { display: none; }
+.rail .rail-btn:hover, .rail-action:hover, .rail-expand:hover { background: var(--raised); color: var(--ink); }
 .rail .rail-btn.selected { box-shadow: none; background: var(--selected); color: var(--accent); }
 .rail-badge { position: absolute; top: 1px; right: 1px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: var(--r-pill); background: var(--accent); color: #0b1410; font-style: normal; font-size: 10px; font-weight: 700; display: grid; place-items: center; line-height: 1; border: 2px solid var(--ui-chrome); pointer-events: none; }
 :root[data-theme="light"] .rail-badge { color: #ffffff; }
@@ -907,8 +907,8 @@ button, .chatrow, .kanban-card, .rail-btn, .poll-option, .choice, .mini-stat, .o
 .rail.expanded { width: 196px; padding: 10px 0; }
 .rail.expanded .railtop, .rail.expanded .railnav, .rail.expanded .railtail { align-items: stretch; padding: 0 8px; gap: 2px; }
 .rail.expanded .railtop hr, .rail.expanded .railnav hr, .rail.expanded .railtail hr { width: calc(100% - 12px); margin: 6px auto; }
-.rail.expanded .rail-btn, .rail.expanded .rail-action, .rail.expanded .rail-expand, .rail.expanded .rail-help, .rail.expanded .rail-profile { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; height: 36px; padding: 0 10px; border-radius: var(--r-md); text-align: left; }
-.rail.expanded .rail-btn > span, .rail.expanded .rail-action > span, .rail.expanded .rail-expand > span, .rail.expanded .rail-help > span { display: inline; font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rail.expanded .rail-btn, .rail.expanded .rail-action, .rail.expanded .rail-expand, .rail.expanded .rail-profile { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; height: 36px; padding: 0 10px; border-radius: var(--r-md); text-align: left; }
+.rail.expanded .rail-btn > span, .rail.expanded .rail-action > span, .rail.expanded .rail-expand > span { display: inline; font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rail.expanded .rail-search { background: var(--raised); border: 1px solid var(--line); color: var(--sub); }
 .rail.expanded .rail-search:hover { border-color: var(--line-strong); color: var(--ink); }
 .rail.expanded .rail-search > kbd { display: inline-block; margin-left: auto; font-size: 10px; }
@@ -1465,7 +1465,7 @@ button, .chatrow, .kanban-card, .rail-btn, .poll-option, .choice, .mini-stat, .o
 .team-acc-pill {
   display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 9px;
   border-radius: var(--r-pill); border: 1px solid var(--line); background: var(--surface);
-  font-size: 11.5px; font-weight: 500; color: var(--sub); transition: all .14s ease;
+  font-size: 11.5px; font-weight: 500; color: var(--sub); transition: background-color .14s ease, border-color .14s ease, color .14s ease;
 }
 .team-acc-pill:hover:not(:disabled) { border-color: var(--line-strong); color: var(--ink); }
 .team-acc-pill.is-on { background: var(--selected); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); color: var(--ink); font-weight: 600; }
@@ -1507,11 +1507,13 @@ button, .chatrow, .kanban-card, .rail-btn, .poll-option, .choice, .mini-stat, .o
 .modal-subtitle { margin: 0 0 2px; font-size: 15px; font-weight: 600; color: var(--ink); line-height: 1.35; }
 .ui-or-group { margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
 .reply-identity.is-blocked { color: var(--amber); border-color: color-mix(in srgb, var(--amber) 40%, var(--line)); background: var(--note-bg); }
+.pal-more { padding: 8px 10px; text-align: center; font-size: 11.5px; color: var(--sub); border-top: 1px solid var(--line); margin-top: 4px; }
+.list-more-btn { width: calc(100% - 8px); margin: 6px auto 4px; }
 
 /* ==========================================================================
    Resizable Sidebar & Split-Pane Tracks + Drag Handles (Desktop > 640px)
    ========================================================================== */
-body.is-resizing-pane, body.is-resizing-pane * {
+body.is-resizing-pane {
   cursor: col-resize !important;
   user-select: none !important;
 }
@@ -1673,7 +1675,8 @@ const STAFF=['Alya Ramadhan','Rani Wulandari','Dimas Prasetyo','Belum ditugaskan
 const PAGES={inbox:['Kotak masuk','messages-square'],boards:['Papan Kanban','columns-3'],contacts:['Kontak','users-round'],lists:['Daftar','folder'],jump:['Lompat ke','compass'],tasks:['Tugas & janji','calendar-check-2'],shift:['Serah terima','repeat-2'],ops:['Operasi tim','clipboard-list'],ai:['Asisten AI','sparkles'],rules:['Otomasi','workflow'],reports:['Laporan','chart-no-axes-column-increasing'],settings:['Pengaturan','settings-2']};
 const pad=v=>String(v).padStart(2,'0');
 const demoDate='2026-11-19';
-const clockNow=()=>new Intl.DateTimeFormat('id-ID',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Jakarta'}).format(new Date()).replace(':','.');
+const CLOCK_FMT=new Intl.DateTimeFormat('id-ID',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Jakarta'});
+const clockNow=()=>CLOCK_FMT.format(new Date()).replace(':','.');
 const makeId=()=>globalThis.crypto?.randomUUID?.()||String(Date.now())+Math.random().toString(36).slice(2,8);
 function baseData(){
  const names=[
@@ -1747,7 +1750,7 @@ function staffList(){
   return [...D.staff,'Belum ditugaskan'];
 }
 const initial=n=>String(n).trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
-const who=(c,size=40)=>{const p=/^\d{2}$/.test(c.img);return `<span class="avatar ${c.group?'avgroup':p?'photo':'avtext'}" style="--sz:${size}px"${p?'':` aria-hidden="true"`}>${p?`<img src="${window.__SELA_ASSETS__['assets/'+c.img+'.webp']||('assets/'+c.img+'.webp')}" alt="">`:c.group?I('users-round',size*.48):E(initial(c.name))}</span>`};
+const who=(c,size=40)=>{const p=/^\d{2}$/.test(c.img);return `<span class="avatar ${c.group?'avgroup':p?'photo':'avtext'}" style="--sz:${size}px"${p?'':` aria-hidden="true"`}>${p?`<img src="${window.__SELA_ASSETS__['assets/'+c.img+'.webp']||('assets/'+c.img+'.webp')}" alt="" loading="lazy" decoding="async">`:c.group?I('users-round',size*.48):E(initial(c.name))}</span>`};
 const tagTone=s=>({Pengiriman:'blue',Penjualan:'violet',Internal:'amber',Pesanan:'fern',Stok:'amber',Retur:'rose',Baru:'blue',Ditangani:'fern',Menunggu:'amber',Selesai:'neutral',Prospek:'violet',Pelanggan:'blue',Langganan:'fern','Perlu persetujuan':'amber',Disetujui:'fern',Ditolak:'rose'}[s]||'neutral');
 const accountTag=(id)=>{const a=account(id);return `<span class="acctag"><i class="tiny-dot ${a.tone}"></i>${E(a.name)}</span>`};
 let draftTimer;
@@ -1762,7 +1765,7 @@ function save(){
  try{localStorage.setItem(KEY,JSON.stringify(D));return true}catch{notify('Penyimpanan browser penuh. Perubahan sesi ini tersimpan sementara.');return false}}
 window.addEventListener('pagehide',()=>{if(draftTimer!==null&&draftTimer!==undefined)save()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&draftTimer!==null&&draftTimer!==undefined)save()});
-function log(c,text){c.log.unshift({text,at:Date.now(),time:clockNow()})}
+function log(c,text){c.log.unshift({text,at:Date.now(),time:clockNow()});if(c.log.length>60)c.log.length=60;}
 let pendingUndo=null;
 function notify(text,undoFn=null){
  const el=$('#toast');
@@ -1787,12 +1790,18 @@ function openChat(id){
  else if(wasUnread)updateChatList(false);
  updateJumpLocation(c);
 }
+function chatMatchesQuery(c,query){
+  if(!query)return true;
+  if([c.name,c.tag,...c.tags,c.order].some(t=>t&&String(t).toLowerCase().includes(query)))return true;
+  for(const m of c.messages){
+    if(!m.removed&&!isExpired(m)&&quotedText(m).toLowerCase().includes(query))return true;
+  }
+  return false;
+}
 function filtered(){
   const query=U.q.trim().toLowerCase();
   const membership=savedList(collectionState.filter)?.members;
-  return D.chats.filter(c=>(!membership||membership.includes(c.id))&&chatVisible(c) && (!query ||
-    [c.name,c.tag,...c.tags,c.order,...visibleMessages(c).map(quotedText)].some(t=>String(t).toLowerCase().includes(query))
-  )).sort(chatSort);
+  return D.chats.filter(c=>(!membership||membership.includes(c.id))&&chatVisible(c)&&chatMatchesQuery(c,query)).sort(chatSort);
 }
 function detail(c){
   const tracking=c.tracking;
@@ -1805,7 +1814,8 @@ function detail(c){
 ${c.group?'':`<div class="detsection"><div class="tools-line wrap">${btn('pen-line','Ubah kontak','editContact',c.id)}${btn('star',c.vip?uiT('Remove VIP','Hapus VIP'):uiT('Mark VIP','Tandai VIP'),'toggleVip',c.id)}</div></div>`}</div></aside>`;
 }
 function empty(ic,t,d=''){return `<div class="empty">${I(ic,27)}<b>${E(t)}</b>${d?`<p>${E(d)}</p>`:''}</div>`}
-function formatDate(s){if(!s)return 'Tanpa tenggat';const [d,t]=s.split('T');return new Intl.DateTimeFormat(D.prefs.language==='id'?'id-ID':'en-GB',{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'))+(t?' · '+t.replace(':','.'): '')}
+const DATE_FMT={id:new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short',timeZone:'UTC'}),en:new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',timeZone:'UTC'})};
+function formatDate(s){if(!s)return 'Tanpa tenggat';const [d,t]=s.split('T');return (D.prefs.language==='id'?DATE_FMT.id:DATE_FMT.en).format(new Date(d+'T12:00:00Z'))+(t?' · '+t.replace(':','.'): '')}
 function heading(title,sub,actions=''){
   const toolControls=U.page!=='inbox'?`${active()?`<button type="button" class="btn secondary tool-split-btn" ${wbAct('toolMax')} title="${desk.toolMax?'Tampilkan chat di samping':'Perluas alat'}">${I(desk.toolMax?'panel-left':'maximize',14)}<span>${desk.toolMax?'Chat di samping':'Perluas'}</span></button>`:''}<button type="button" class="iconbtn tool-close-btn" ${wbAct('closeTool')} title="Kembali ke kotak masuk" aria-label="Kembali ke kotak masuk">${I('x',16)}</button>`:'';
   return `<div class="pagehead"><div><h1>${E(title)}</h1><p>${sub}</p></div><div class="head-actions">${actions}${toolControls}</div></div>`;
@@ -2205,10 +2215,15 @@ function paneBounds(key, hostEl) {
   return { min: spec.min, max: spec.max };
 }
 
+function paneVarTarget(key) {
+  return key === 'listsCol' ? document.querySelector('.collection-layout') : document.querySelector('.panes');
+}
+
 function applyPaneWidths() {
   const root = document.documentElement;
   const saved = D?.prefs?.paneWidths || {};
   const panes = document.querySelector('.panes');
+  const listsLayout = document.querySelector('.collection-layout');
   const total = panes?.clientWidth || Math.max(0, window.innerWidth - 54);
   const hasTool = Boolean(panes?.classList.contains('has-tool'));
   const toolMax = Boolean(panes?.classList.contains('tool-max'));
@@ -2217,6 +2232,7 @@ function applyPaneWidths() {
 
   const resolved = {};
   for (const [key, spec] of Object.entries(PANE_SPECS)) {
+    root.style.removeProperty(spec.cssVar);
     const v = Number(saved[key]);
     if (Number.isFinite(v) && v >= spec.min) resolved[key] = Math.min(spec.max, Math.round(v));
   }
@@ -2247,14 +2263,16 @@ function applyPaneWidths() {
       }
     }
     if (resolved.listsCol != null) {
-      const layoutW = document.querySelector('.collection-layout')?.clientWidth || 720;
+      const layoutW = listsLayout?.clientWidth || 720;
       resolved.listsCol = Math.max(PANE_SPECS.listsCol.min, Math.min(resolved.listsCol, Math.max(PANE_SPECS.listsCol.min, Math.floor(layoutW * 0.45))));
     }
   }
 
   for (const [key, spec] of Object.entries(PANE_SPECS)) {
-    if (resolved[key] != null) root.style.setProperty(spec.cssVar, resolved[key] + 'px');
-    else root.style.removeProperty(spec.cssVar);
+    const targetEl = key === 'listsCol' ? listsLayout : panes;
+    if (!targetEl) continue;
+    if (resolved[key] != null) targetEl.style.setProperty(spec.cssVar, resolved[key] + 'px');
+    else targetEl.style.removeProperty(spec.cssVar);
   }
 }
 
@@ -2290,19 +2308,44 @@ function mountResizer(hostEl, key) {
     if (typeof hideHoverTip === 'function') hideHoverTip();
     const startX = e.clientX;
     const startW = hostEl.getBoundingClientRect().width;
+    const bounds = paneBounds(key, hostEl);
+    const isDrawer = key === 'inspector' && getComputedStyle(hostEl).position === 'absolute';
+    const targetEl = isDrawer ? hostEl : paneVarTarget(key);
+    const cols = (!isDrawer && targetEl) ? getComputedStyle(targetEl).gridTemplateColumns.trim().split(/\s+/) : [];
+    const flexIdx = (key === 'list' || key === 'listsCol') ? 1 : (cols.length >= 2 ? cols.length - 2 : -1);
+    const colIdx = (key === 'list' || key === 'listsCol') ? 0 : (cols.length - 1);
     const dir = spec.edge === 'right' ? 1 : -1;
     let currentW = startW;
+    let dragRaf = 0;
     handle.classList.add('is-dragging');
     document.body.classList.add('is-resizing-pane');
     handle.setPointerCapture?.(e.pointerId);
 
+    const flushDrag = () => {
+      dragRaf = 0;
+      const px = Math.round(currentW) + 'px';
+      if (isDrawer) {
+        hostEl.style.width = px;
+      } else if (targetEl && cols.length && colIdx >= 0) {
+        cols[colIdx] = px;
+        if (flexIdx >= 0 && cols[flexIdx]) cols[flexIdx] = 'minmax(0, 1fr)';
+        targetEl.style.gridTemplateColumns = cols.join(' ');
+      } else {
+        targetEl?.style.setProperty(spec.cssVar, px);
+      }
+    };
     const onMove = ev => {
-      const { min, max } = paneBounds(key, hostEl);
-      currentW = Math.max(min, Math.min(max, startW + (ev.clientX - startX) * dir));
-      document.documentElement.style.setProperty(spec.cssVar, Math.round(currentW) + 'px');
-      handle.setAttribute('aria-valuenow', String(Math.round(currentW)));
+      currentW = Math.max(bounds.min, Math.min(bounds.max, startW + (ev.clientX - startX) * dir));
+      if (!dragRaf) dragRaf = requestAnimationFrame(flushDrag);
     };
     const onUp = () => {
+      if (dragRaf) {
+        cancelAnimationFrame(dragRaf);
+        dragRaf = 0;
+      }
+      if (isDrawer) hostEl.style.removeProperty('width');
+      else targetEl?.style.removeProperty('grid-template-columns');
+      handle.setAttribute('aria-valuenow', String(Math.round(currentW)));
       handle.classList.remove('is-dragging');
       document.body.classList.remove('is-resizing-pane');
       window.removeEventListener('pointermove', onMove);
@@ -2542,6 +2585,7 @@ function closeModal(){
   modal.classList.remove('media-dialog');
   delete modal.dataset.palette;
   if(modal.open)modal.close();
+  modal.innerHTML='';
   U.modal=null;
   if(wasMedia&&window.location?.hash?.startsWith('#media/')){
     const c=active();
@@ -2674,7 +2718,7 @@ let slashItems=[],slashIndex=0,slashSpan=null;
 function closeSlashMenu(){
   slashItems=[];slashIndex=0;slashSpan=null;
   const pop=$('#slash-popup');
-  if(pop){pop.hidden=true;pop.innerHTML='';}
+  if(pop&&(!pop.hidden||pop.firstChild)){pop.hidden=true;pop.innerHTML='';}
 }
 function updateSlashMenu(input){
   const c=active();
@@ -2711,7 +2755,8 @@ function runAction(a,id){
  const c=active();
  switch(a){
  case 'pickSlash':applySlashSelection(Number(id));break;
- case 'clearSearch':{U.q='';updateChatList();$('#search-list')?.focus();break}
+ case 'clearSearch':{U.q='';if(typeof chatListLimit!=='undefined')chatListLimit=60;updateChatList();$('#search-list')?.focus();break}
+ case 'moreChats':{if(typeof chatListLimit!=='undefined')chatListLimit+=60;updateChatList(false);break}
  case 'toggleIncludeArchived':{U.includeArchived=!U.includeArchived;render();break}
  case 'switchAdmin':{
    ensureGovernance();
@@ -2770,6 +2815,7 @@ function runAction(a,id){
  }
  case 'resetInboxFilters':{
    U.acc='all';U.tab='Semua';U.q='';
+   if(typeof chatListLimit!=='undefined')chatListLimit=60;
    if(typeof collectionState!=='undefined')collectionState.filter='';
    saveUIState();render();break;
  }
@@ -2810,9 +2856,10 @@ function runAction(a,id){
  case 'openDetails':openInspector('Detail');break;
  case 'hideDetails':toggleInspector(false);break;
  case 'detailTab':U.detail=id;render();break;
- case 'listTab':U.tab=id;saveUIState();render();break;
+ case 'listTab':U.tab=id;if(typeof chatListLimit!=='undefined')chatListLimit=60;saveUIState();render();break;
  case 'filterAccount':{
    closeModal();U.acc=id;U.q='';U.tab='Semua';U.nav=false;U.page='inbox';
+   if(typeof chatListLimit!=='undefined')chatListLimit=60;
    if(id!=='all'&&c?.acc!==id){
      const next=filtered()[0];
      U.chat=next?.id||'';
@@ -2916,6 +2963,7 @@ function runAction(a,id){
      prevCases.forEach(p=>{if(p.had){const k=D.ops.cases.find(x=>x.id===p.id);if(k&&!k.chats.includes(id))k.chats.push(id)}});
      U.chat=prevChat;
    });
+   setTimeout(()=>{if(!D.chats.some(x=>x.id===id)&&typeof cleanupUnusedMedia==='function')cleanupUnusedMedia();},6500);
    break;
  }
  case 'composeTab':changeDelivery(c,id);break;
@@ -3080,6 +3128,7 @@ function runAction(a,id){
      ensureGovernance();
      U.chat=D.chats[0]?.id||'';U.acc='all';
      if(attachments&&typeof importAllMedia==='function')await importAllMedia(attachments);
+     if(typeof cleanupUnusedMedia==='function')cleanupUnusedMedia();
      if(typeof loadCollections==='function')loadCollections();
      applyTheme();save();checkDelivery();closeModal();render();
      notify('Data ruang kerja berhasil diimpor');
@@ -3106,6 +3155,7 @@ function runAction(a,id){
    if(typeof prepareConversationData==='function')prepareConversationData();
    if(typeof loadCollections==='function')loadCollections();
    if(typeof loadDemoAttachments==='function')loadDemoAttachments();
+   if(typeof cleanupUnusedMedia==='function')cleanupUnusedMedia();
    applyTheme();done('Data demo dikembalikan');break;
  }
  case 'clearWorkspace':{
@@ -3123,13 +3173,34 @@ function runAction(a,id){
    D.chats=[];D.tasks=[];D.handovers=[];D.aiHistory={};D.ops={cases:[],inc:[],ratings:[],routines:[],media:[]};
    D.demoAssetsReady=true;U.chat='';U.acc='all';U.tab='Semua';U.q='';
    try{sessionStorage.removeItem(UI_KEY)}catch{}
+   if(typeof cleanupUnusedMedia==='function')cleanupUnusedMedia();
    done('Ruang kerja siap digunakan tim');break;
  }
  }
 }
-function askAssistant(q){const c=chat(U.aiChat);if(!c)return;if(c.aiMode==='Mati'){notify('Mode AI chat ini mati. Ubah dari menu percakapan.');return}D.aiHistory[c.id]||=[];D.aiHistory[c.id].push({q,answer:aiAnswer(c,q)});save();render();const box=$('.ai-history');if(box)box.scrollTop=box.scrollHeight}
+function askAssistant(q){const c=chat(U.aiChat);if(!c)return;if(c.aiMode==='Mati'){notify('Mode AI chat ini mati. Ubah dari menu percakapan.');return}const hist=(D.aiHistory[c.id]||=[]);hist.push({q,answer:aiAnswer(c,q)});if(hist.length>30)hist.splice(0,hist.length-30);save();render();const box=$('.ai-history');if(box)box.scrollTop=box.scrollHeight}
+let listSearchTimer=0,contactSearchTimer=0;
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(el){if(el.disabled)return;runAction(el.dataset.act,el.dataset.id||'')}if(!e.target.closest('#slash-popup')&&e.target.id!=='composer')closeSlashMenu()});
-document.addEventListener('input',e=>{const id=e.target.id;if(id==='search-list'){U.q=e.target.value;updateChatList()}else if(id==='composer'){const c=active();if(currentMessageEdit(c))desk.messageEdit.text=e.target.value;else if(c){c.draft=e.target.value;queueDraftSave()}autosizeComposer(e.target);updateSlashMenu(e.target)}else if(id==='contact-search'){U.contactQ=e.target.value;updateContactsTable()}});
+document.addEventListener('input',e=>{
+  const id=e.target.id;
+  if(id==='search-list'){
+    U.q=e.target.value;
+    if(typeof chatListLimit!=='undefined')chatListLimit=60;
+    clearTimeout(listSearchTimer);
+    if(!U.q.trim()){listSearchTimer=0;updateChatList();}
+    else listSearchTimer=setTimeout(()=>{listSearchTimer=0;updateChatList();},100);
+  }else if(id==='composer'){
+    const c=active();
+    if(currentMessageEdit(c))desk.messageEdit.text=e.target.value;
+    else if(c){c.draft=e.target.value;queueDraftSave()}
+    autosizeComposer(e.target);updateSlashMenu(e.target);
+  }else if(id==='contact-search'){
+    U.contactQ=e.target.value;
+    clearTimeout(contactSearchTimer);
+    if(!U.contactQ.trim()){contactSearchTimer=0;updateContactsTable();}
+    else contactSearchTimer=setTimeout(()=>{contactSearchTimer=0;updateContactsTable();},100);
+  }
+});
 document.addEventListener('change',e=>{
   const field=e.target.dataset.field;
   if(field==='pageAcc'){U.pageAcc=e.target.value;render()}
@@ -3504,17 +3575,30 @@ function noticeCount(){
   const pausedJobs=D.chats.reduce((n,c)=>n+(c.outbox||[]).filter(j=>j.state==='paused').length,0);
   return openTasks+openHandovers+pausedJobs;
 }
-function chatRows(){const rows=filtered();return rows.map(c=>{return `<div class="chatitem ${selectionMode()?'in-selection':''}">${selectionMode()?selectInput(c):''}<button type="button" class="chatrow ${U.chat===c.id?'sel':''}" ${selectionMode()?wbAct('col:selectRow',c.id):action('chat',c.id)} ${U.chat===c.id?'aria-current="true"':''}>${who(c,32)}<span class="rowbody"><span class="line1"><b>${E(c.name)}</b><time>${E(c.time)}</time></span><span class="preview">${E(chatPreview(c))}</span><span class="rowmeta">${accountTag(c.acc)}<span class="row-icons">${isPinned(c)?I('pin',11):''}${can(c,'favorites')&&(c.favorite??c.star)?I('star',11):''}${c.unread?`<i class="unread">${c.unread}</i>`:''}</span></span></span></button>${selectionMode()?'':wbBtn('chevron-down','Tindakan untuk '+c.name,'rowMenu',c.id,'rowmore')}</div>`}).join('')||empty('search-x','Tidak ada percakapan','Ubah kata pencarian atau pilih akun lain.')}
+let chatListLimit=60;
+function chatRows(rows=filtered()){
+  if(!rows.length)return empty('search-x','Tidak ada percakapan','Ubah kata pencarian atau pilih akun lain.');
+  const shown=rows.slice(0,chatListLimit);
+  if(U.chat&&!shown.some(c=>c.id===U.chat)){const sel=rows.find(c=>c.id===U.chat);if(sel)shown.push(sel);}
+  const html=shown.map(c=>`<div class="chatitem ${selectionMode()?'in-selection':''}">${selectionMode()?selectInput(c):''}<button type="button" class="chatrow ${U.chat===c.id?'sel':''}" ${selectionMode()?wbAct('col:selectRow',c.id):action('chat',c.id)} ${U.chat===c.id?'aria-current="true"':''}>${who(c,32)}<span class="rowbody"><span class="line1"><b>${E(c.name)}</b><time>${E(c.time)}</time></span><span class="preview">${E(chatPreview(c))}</span><span class="rowmeta">${accountTag(c.acc)}<span class="row-icons">${isPinned(c)?I('pin',11):''}${can(c,'favorites')&&(c.favorite??c.star)?I('star',11):''}${c.unread?`<i class="unread">${c.unread}</i>`:''}</span></span></span></button>${selectionMode()?'':wbBtn('chevron-down','Tindakan untuk '+c.name,'rowMenu',c.id,'rowmore')}</div>`).join('');
+  const rem=rows.length-chatListLimit;
+  const more=rem>0?`<button type="button" class="btn secondary list-more-btn" ${action('moreChats')}>${uiT(`Show more (${rem} remaining)`,`Tampilkan lagi (${rem} tersisa)`)}</button>`:'';
+  return html+more;
+}
 function hasActiveInboxFilter(){return U.acc!=='all'||U.tab!=='Semua'||Boolean(U.q.trim())||Boolean(collectionState.filter)}
 function scopedUnreadCount(){
   const query=U.q.trim().toLowerCase();
   const membership=savedList(collectionState.filter)?.members;
-  return D.chats.filter(c=>(U.acc==='all'||c.acc===U.acc)&&(!membership||membership.includes(c.id))&&!archived(c)&&c.unread&&(!query||[c.name,c.tag,...c.tags,c.order,...visibleMessages(c).map(quotedText)].some(t=>String(t).toLowerCase().includes(query)))).length;
+  let n=0;
+  for(const c of D.chats){
+    if((U.acc==='all'||c.acc===U.acc)&&(!membership||membership.includes(c.id))&&!archived(c)&&c.unread&&chatMatchesQuery(c,query))n++;
+  }
+  return n;
 }
-function listPane(){return `<section class="chatlist" aria-label="Kotak masuk"><div class="listhead"><div class="listtitle"><h1>Kotak masuk <span class="counter" id="chat-count" aria-live="polite" aria-label="Jumlah hasil">${filtered().length}</span></h1>${selectionToggle()}${iconBtn('square-pen','Percakapan baru','newChat')}${wbBtn('ellipsis','Menu kotak masuk','inboxMenu')}</div>
+function listPane(){const rows=filtered();return `<section class="chatlist" aria-label="Kotak masuk"><div class="listhead"><div class="listtitle"><h1>Kotak masuk <span class="counter" id="chat-count" aria-live="polite" aria-label="Jumlah hasil">${rows.length}</span></h1>${selectionToggle()}${iconBtn('square-pen','Percakapan baru','newChat')}${wbBtn('ellipsis','Menu kotak masuk','inboxMenu')}</div>
 <div class="inbox-filters"><button type="button" class="account-switch" aria-haspopup="menu" aria-expanded="false" title="Filter akun WhatsApp" ${wbAct('accountDropdown')}>${I('layers-3',15)}<span>${U.acc==='all'?'Semua akun':E(account(U.acc).name)}</span>${I('chevron-down',13)}</button>${listSwitcher()}</div>
 <label class="searchfield">${I('search',14)}<input id="search-list" placeholder="Cari percakapan…" aria-label="Cari percakapan" value="${E(U.q)}">${U.q?`<button type="button" class="search-clear" ${action('clearSearch')} aria-label="Hapus pencarian">${I('x',14)}</button>`:''}</label>
-<div class="filtertabs" role="tablist" aria-label="Filter percakapan">${inboxTabs().map(t=>`<button type="button" role="tab" aria-selected="${U.tab===t}" class="${U.tab===t?'current':''}" ${action('listTab',t)}>${t}${t==='Belum dibaca'?` <span id="unread-tab-count">${scopedUnreadCount()}</span>`:''}</button>`).join('')}</div><div id="filter-reset-slot">${hasActiveInboxFilter()?`<div class="filter-reset-bar"><span>Filter aktif</span><button type="button" ${action('resetInboxFilters')}>Atur ulang filter</button></div>`:''}</div>${selectionToolbar('inbox')}</div><div class="list-scroll">${chatRows()}</div></section>`}
+<div class="filtertabs" role="tablist" aria-label="Filter percakapan">${inboxTabs().map(t=>`<button type="button" role="tab" aria-selected="${U.tab===t}" class="${U.tab===t?'current':''}" ${action('listTab',t)}>${t}${t==='Belum dibaca'?` <span id="unread-tab-count">${scopedUnreadCount()}</span>`:''}</button>`).join('')}</div><div id="filter-reset-slot">${hasActiveInboxFilter()?`<div class="filter-reset-bar"><span>Filter aktif</span><button type="button" ${action('resetInboxFilters')}>Atur ulang filter</button></div>`:''}</div>${selectionToolbar('inbox')}</div><div class="list-scroll">${chatRows(rows)}</div></section>`}
 function message(m,c,justSent=false){
   const mine=m.kind==='out';
   const title=m.revoked?'<em>Pesan telah dihapus</em>':E(m.text);
@@ -3607,10 +3691,13 @@ function render(){
  const oldTool=$('.toolpane .page-scroll');if(oldTool&&desk.navigated)desk.toolScroll[desk.navigated]=oldTool.scrollTop;
  const left=$('.list-scroll')?.scrollTop||0,oldAgent=$('.agent-scroll');if(oldAgent?.dataset?.agent)desk.assistantScroll[oldAgent.dataset.agent]=oldAgent.scrollTop;
  const c=active();const opened=U.page!=='inbox';desk.navigated=U.page;
- $('#app').innerHTML=`<div class="studio"><div class="deskmain">${rail()}<main class="panes ${opened?('has-tool'+(desk.toolMax?' tool-max':'')):''} ${desk.focus&&!opened?'focus-thread':''} ${desk.hidden?'no-inspector':''} mobile-${U.mobile}">${listPane()}${c?thread(c):`<section class="thread">${empty('messages-square','Pilih percakapan','Gunakan inbox atau buat percakapan baru.')}</section>`}${opened?toolPane()+(U.side&&c?inspector(c):''):c?inspector(c):''}</main></div>${mobileNavigation()}</div>`;
+ const needList=(!opened&&!desk.focus)||(opened&&!desk.toolMax&&window.innerWidth>=1180);
+ const needThread=!opened||!desk.toolMax;
+ const needInspector=opened?Boolean(U.side&&c):Boolean(c&&!desk.focus&&(!desk.hidden||U.side));
+ $('#app').innerHTML=`<div class="studio"><div class="deskmain">${rail()}<main class="panes ${opened?('has-tool'+(desk.toolMax?' tool-max':'')):''} ${desk.focus&&!opened?'focus-thread':''} ${desk.hidden?'no-inspector':''} mobile-${U.mobile}">${needList?listPane():''}${needThread?(c?thread(c):`<section class="thread">${empty('messages-square','Pilih percakapan','Gunakan inbox atau buat percakapan baru.')}</section>`):''}${opened?toolPane():''}${needInspector?inspector(c):''}</main></div>${mobileNavigation()}</div>`;
  if($('.list-scroll'))$('.list-scroll').scrollTop=left;
- if(c){autosizeComposer();restoreThreadPosition(desk.scroll.get(c.id)??null)}
- if(c&&$('.agent-scroll'))$('.agent-scroll').scrollTop=desk.assistantScroll[c.id]||0;
+ if(c&&needThread){autosizeComposer();restoreThreadPosition(desk.scroll.get(c.id)??null)}
+ if(c&&needInspector&&$('.agent-scroll'))$('.agent-scroll').scrollTop=desk.assistantScroll[c.id]||0;
  if(opened&&$('.toolpane .page-scroll'))$('.toolpane .page-scroll').scrollTop=desk.toolScroll[U.page]||0;
  document.title=englishLabel(PAGES[U.page][0])+' · Sela';
  if(typeof attachPaneResizers==='function')attachPaneResizers();
@@ -3618,7 +3705,7 @@ function render(){
 }
 function openInspector(t){if(!active())return;U.mobile='thread';desk.inspector=t==='Saved'?'Work':t;desk.hidden=false;desk.focus=false;U.side=true;if(t!=='Search'){D.prefs.inspectorTab=desk.inspector;D.prefs.inspectorHidden=false;save()}render()}
 function toggleInspector(show){desk.hidden=!show;U.side=show;D.prefs.inspectorHidden=!show;save();render()}
-function agentAsk(q){const c=active();if(!c||!q.trim())return;if(c.aiMode==='Mati'){notify('Aktifkan AI untuk percakapan ini terlebih dahulu');return}D.aiHistory[c.id]||=[];D.aiHistory[c.id].push({q:q.trim(),answer:aiAnswer(c,q.trim())});desk.prompt[c.id]='';save();render();const sc=$('.agent-scroll');if(sc)sc.scrollTop=sc.scrollHeight}
+function agentAsk(q){const c=active();if(!c||!q.trim())return;if(c.aiMode==='Mati'){notify('Aktifkan AI untuk percakapan ini terlebih dahulu');return}const hist=(D.aiHistory[c.id]||=[]);hist.push({q:q.trim(),answer:aiAnswer(c,q.trim())});if(hist.length>30)hist.splice(0,hist.length-30);desk.prompt[c.id]='';save();render();const sc=$('.agent-scroll');if(sc)sc.scrollTop=sc.scrollHeight}
 
 
 function appFocus() {
@@ -3629,7 +3716,7 @@ function appFocus() {
  const selector=key?'[data-'+key+']':null;
  const inputId=control.id;
  const selection=typeof control.selectionStart==='number'?[control.selectionStart,control.selectionEnd]:null;
- const region=control.closest('.rail, .mobile-nav, .thread, .chatlist, .inspector, .toolpane, .desk-status');
+ const region=control.closest('.rail, .mobile-nav, .thread, .chatlist, .inspector, .toolpane');
  const scope=region?.classList[0];
  return ()=>{
    const root=scope?$('.'+scope):$('#app');
@@ -3647,8 +3734,11 @@ function updateChatList(resetScroll=true) {
  const count=$('#chat-count');
  const unreadEl=$('#unread-tab-count');
  const slot=$('#filter-reset-slot');
- if(list){const top=list.scrollTop;list.innerHTML=chatRows();list.scrollTop=resetScroll?0:top;}
- if(count)count.textContent=filtered().length;
+ if(list||count){
+   const rows=filtered();
+   if(list){const top=list.scrollTop;list.innerHTML=chatRows(rows);list.scrollTop=resetScroll?0:top;}
+   if(count)count.textContent=rows.length;
+ }
  if(unreadEl)unreadEl.textContent=scopedUnreadCount();
  const clearBtn=$('.chatlist .search-clear');
  const field=$('.chatlist .searchfield');
@@ -3830,26 +3920,54 @@ function toggleFocus(){desk.focus=!desk.focus;U.page='inbox';U.mobile=desk.focus
 async function fullScreen(){try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.fullscreenEnabled&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else notify('Browser ini membatasi layar penuh. Gunakan mode Fokus atau buka situs langsung.')}catch{notify('Layar penuh dibatasi oleh browser. Mode Fokus tersedia di menu.')}}
 
 const PALETTE_GROUP_ORDER=['Percakapan','Buat','Kotak masuk','Alat kerja','Panel','Operasi','Tampilan layar'];
-let paletteItems=[],cursor=0,previousFocus=null;
+const PALETTE_MAX_RESULTS=60;
+let paletteItems=[],cursor=0,previousFocus=null,paletteTimer=0;
 let paletteRecords=null;
-function openPalette(group=''){paletteRecords=null;closePopup();previousFocus=document.activeElement;showModal('Perintah ruang kerja',`<div class="pal-input">${I('search',19)}<input id="cmd-query" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="cmd-list" aria-label="Cari perintah, kontak, atau pesan" placeholder="Cari perintah, kontak, atau pesan…"><button type="button" ${action('close')} aria-label="Tutup palet"><kbd>Esc</kbd></button></div><div class="pal-results" id="cmd-list" role="listbox" aria-label="Hasil perintah"></div><div class="pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd> Pilih</span><span><kbd>↵</kbd> Jalankan</span><button type="button" class="pal-jump-chip" ${wbAct('jumpPage')}>${I('compass',13)} Media & berkas</button></div>`);modal.dataset.palette='true';const input=$('#cmd-query');input.dataset.group=group;input.focus();updatePalette('')}
+function indexedPaletteRecords(){
+  if(paletteRecords)return paletteRecords;
+  const raw=registry(true);
+  const lang=D.prefs.language;
+  paletteRecords=raw.map(r=>{
+    const _title=englishLabel(r.title).toLowerCase();
+    const _hay=(_title+' '+r.title+' '+r.aliases+' '+englishLabel(r.group)+' '+r.group).toLocaleLowerCase('id');
+    return {...r,_title,_hay};
+  });
+  paletteRecords._lang=lang;
+  return paletteRecords;
+}
+function openPalette(group=''){paletteRecords=null;clearTimeout(paletteTimer);paletteTimer=0;closePopup();previousFocus=document.activeElement;showModal('Perintah ruang kerja',`<div class="pal-input">${I('search',19)}<input id="cmd-query" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="cmd-list" aria-label="Cari perintah, kontak, atau pesan" placeholder="Cari perintah, kontak, atau pesan…"><button type="button" ${action('close')} aria-label="Tutup palet"><kbd>Esc</kbd></button></div><div class="pal-results" id="cmd-list" role="listbox" aria-label="Hasil perintah"></div><div class="pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd> Pilih</span><span><kbd>↵</kbd> Jalankan</span><button type="button" class="pal-jump-chip" ${wbAct('jumpPage')}>${I('compass',13)} Media & berkas</button></div>`);modal.dataset.palette='true';const input=$('#cmd-query');input.dataset.group=group;input.focus();updatePalette('')}
 function updatePalette(q){
+ const listEl=$('#cmd-list');
+ if(!listEl)return;
  const query=q.trim().toLocaleLowerCase('id');
  const terms=query.split(/\s+/).filter(Boolean);
  const chosen=$('#cmd-query')?.dataset.group||'';
- let rows=query||chosen==='jump'?(paletteRecords??=registry(true)):registry(false);
+ if(paletteRecords&&paletteRecords._lang!==D.prefs.language)paletteRecords=null;
+ let rows=query||chosen==='jump'?indexedPaletteRecords():registry(false);
  if(chosen==='jump')rows=rows.filter(r=>/^(chat-|media-|bubble-|set-|note-)/.test(r.key));
- if(query)rows=rows.map(r=>{const title=englishLabel(r.title).toLowerCase(),hay=(title+' '+r.title+' '+r.aliases+' '+englishLabel(r.group)+' '+r.group).toLocaleLowerCase('id');return {r,score:terms.every(t=>hay.includes(t))?(title===query?4:title.startsWith(query)?3:title.includes(query)?2:1):0}}).filter(x=>x.score).sort((a,b)=>b.score-a.score).map(x=>x.r);
- else if(chosen&&chosen!=='jump')rows=rows.filter(r=>r.group===chosen);
- else if(!query){
+ if(query){
+   rows=rows.map(r=>{
+     const hay=r._hay||((englishLabel(r.title)+' '+r.title+' '+r.aliases+' '+englishLabel(r.group)+' '+r.group).toLocaleLowerCase('id'));
+     if(!terms.every(t=>hay.includes(t)))return null;
+     const title=r._title||englishLabel(r.title).toLowerCase();
+     const score=title===query?4:title.startsWith(query)?3:title.includes(query)?2:1;
+     return {r,score};
+   }).filter(Boolean).sort((a,b)=>b.score-a.score).map(x=>x.r);
+ }else if(chosen&&chosen!=='jump'){
+   rows=rows.filter(r=>r.group===chosen);
+ }else if(!query){
    const rank=g=>{const i=PALETTE_GROUP_ORDER.indexOf(g);return i<0?99:i};
    rows=[...rows].sort((a,b)=>rank(a.group)-rank(b.group));
  }
- paletteItems=rows;cursor=0;let prior='';
- $('#cmd-list').innerHTML=rows.map((r,i)=>{const group=r.group!==prior?`<div class="pal-label" role="presentation">${E(r.group)}</div>`:'';prior=r.group;return group+`<button type="button" role="option" id="cmd-${i}" aria-selected="${i===0}" tabindex="-1" data-result-key="${E(r.key)}" class="pal-row ${i===0?'picked':''}" ${wbAct('execute',i)}>${I(r.icon,16)}<span>${E(r.title)}</span>${I('corner-down-left',13)}</button>`}).join('')||empty('search-x','Tidak ada hasil','Coba kata lain, misalnya “resi” atau “Kanban”.');
+ const total=rows.length;
+ const visible=rows.slice(0,PALETTE_MAX_RESULTS);
+ paletteItems=visible;cursor=0;let prior='';
+ const html=visible.map((r,i)=>{const group=r.group!==prior?`<div class="pal-label" role="presentation">${E(r.group)}</div>`:'';prior=r.group;return group+`<button type="button" role="option" id="cmd-${i}" aria-selected="${i===0}" tabindex="-1" data-result-key="${E(r.key)}" class="pal-row ${i===0?'picked':''}" ${wbAct('execute',i)}>${I(r.icon,16)}<span>${E(r.title)}</span>${I('corner-down-left',13)}</button>`}).join('');
+ const more=total>visible.length?`<div class="pal-more" role="status">${E(uiT(`Showing top ${visible.length} of ${total} matches — type more to narrow`,`Menampilkan ${visible.length} dari ${total} hasil — ketik lebih spesifik`))}</div>`:'';
+ listEl.innerHTML=visible.length?(html+more):empty('search-x','Tidak ada hasil','Coba kata lain, misalnya “resi” atau “Kanban”.');
  const input=$('#cmd-query');
- if(rows.length)input.setAttribute('aria-activedescendant','cmd-0');else input.removeAttribute('aria-activedescendant');
- $('#cmd-list').scrollTop=0;
+ if(visible.length)input?.setAttribute('aria-activedescendant','cmd-0');else input?.removeAttribute('aria-activedescendant');
+ listEl.scrollTop=0;
 }
 function moveSelection(delta){if(!paletteItems.length)return;const before=$('#cmd-'+cursor);before?.classList.remove('picked');before?.setAttribute('aria-selected','false');cursor=(cursor+delta+paletteItems.length)%paletteItems.length;const next=$('#cmd-'+cursor);next.classList.add('picked');next.setAttribute('aria-selected','true');$('#cmd-query').setAttribute('aria-activedescendant',next.id);next.scrollIntoView({block:'nearest'})}
 function executePalette(i){const r=paletteItems[i];if(!r)return;closeModal();r.run()}
@@ -4017,10 +4135,26 @@ document.addEventListener('click',e=>{
  if(!e.target.closest('#desk-popup')&&el!==popupSource)closePopup();
  if(el)workspaceAction(el);
 });
-document.addEventListener('input',e=>{if(e.target.id==='cmd-query')updatePalette(e.target.value);if(e.target.id==='desk-prompt'&&active())desk.prompt[U.chat]=e.target.value});
+document.addEventListener('input',e=>{
+ if(e.target.id==='cmd-query'){
+   const val=e.target.value;
+   clearTimeout(paletteTimer);
+   if(!val.trim()){paletteTimer=0;updatePalette(val);}
+   else paletteTimer=setTimeout(()=>{paletteTimer=0;updatePalette(val);},90);
+ }
+ if(e.target.id==='desk-prompt'&&active())desk.prompt[U.chat]=e.target.value;
+});
 document.addEventListener('submit',e=>{if(e.target.id==='desk-ask'){e.preventDefault();agentAsk($('#desk-prompt').value)}});
 document.addEventListener('keydown',e=>{
- if(e.target.id==='cmd-query'){if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();moveSelection(e.key==='ArrowDown'?1:-1)}if(e.key==='Enter'){e.preventDefault();executePalette(cursor)}return}
+ if(e.target.id==='cmd-query'){
+   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();moveSelection(e.key==='ArrowDown'?1:-1)}
+   if(e.key==='Enter'){
+     e.preventDefault();
+     if(paletteTimer){clearTimeout(paletteTimer);paletteTimer=0;updatePalette(e.target.value);}
+     executePalette(cursor);
+   }
+   return;
+ }
  if(!modal.open&&(e.ctrlKey||e.metaKey)&&!e.altKey&&e.key==='.'){e.preventDefault();toggleFocus();return}
  if(!modal.open&&(e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='i'&&active()){e.preventDefault();const panel=$('.inspector');if(panel&&panel.offsetWidth&&desk.inspector==='Detail')toggleInspector(false);else openInspector('Detail');return}
  if(!modal.open&&e.altKey&&!e.ctrlKey&&!e.metaKey&&e.key.toLowerCase()==='m'&&active()){e.preventDefault();runAction('composeTab',U.compose==='Catatan'?'Balasan':'Catatan');$('#composer')?.focus();return}
@@ -4031,9 +4165,12 @@ document.addEventListener('keydown',e=>{
 });
 modal.addEventListener('close',()=>{
  if(modal.open)return;
+ clearTimeout(paletteTimer);paletteTimer=0;
+ paletteItems=[];paletteRecords=null;
  const wasMedia=modal.classList.contains('media-dialog');
  modal.classList.remove('media-dialog');
  delete modal.dataset.palette;
+ modal.innerHTML='';
  U.modal=null;
  if((wasMedia||window.location?.hash?.startsWith('#media/'))&&window.location?.hash?.startsWith('#media/')){
    const c=active();
@@ -4045,10 +4182,15 @@ modal.addEventListener('close',()=>{
 });
 window.addEventListener('resize',()=>{
  closePopup();
+ let needRender=false;
  if(typeof D.prefs.inspectorHidden!=='boolean'){
    const next=window.innerWidth<1520;
-   if(desk.hidden!==next){desk.hidden=next;render()}
+   if(desk.hidden!==next){desk.hidden=next;needRender=true;}
  }
+ if(U.page!=='inbox'&&!desk.toolMax&&Boolean($('.chatlist'))!==(window.innerWidth>=1180)){
+   needRender=true;
+ }
+ if(needRender)render();
 });
 let updatingPopup=false;
 document.addEventListener('scroll',event=>{
@@ -4270,7 +4412,7 @@ function messageFile(m,c) {
   const f=m.file;
   const source=attachmentSource(f);
   if(source?.type.startsWith('image/')){
-    return '<button type="button" class="media-inline-card attachment-view" '+wbAct('wa:openMedia',m.id)+'><img class="media-inline-img" alt="'+E(f.name)+'" src="'+E(source.src)+'"><span class="media-inline-caption">'+I('image',13)+'<span>'+E(f.name)+'</span></span></button>';
+    return '<button type="button" class="media-inline-card attachment-view" '+wbAct('wa:openMedia',m.id)+'><img class="media-inline-img" alt="'+E(f.name)+'" src="'+E(source.src)+'" loading="lazy" decoding="async"><span class="media-inline-caption">'+I('image',13)+'<span>'+E(f.name)+'</span></span></button>';
   }
   const preview=I(source?.type==='application/pdf'?'file-text':'paperclip',15);
   return '<button type="button" class="order-file attachment-view" '+wbAct('wa:openMedia',m.id)+'>'+preview+E(f.name)+'</button>';
@@ -4843,10 +4985,36 @@ function scrollChat(smooth=false) {
 
 function autosizeComposer(input=$('#composer')) {
   if(!input||!('scrollHeight' in input))return;
-  const position=readThreadPosition();
-  input.style.height='0px';
-  input.style.height=Math.min(124,Math.max(37,input.scrollHeight))+'px';
-  restoreThreadPosition(position);
+  const val=input.value||'';
+  const prevLen=input._prevLen||0;
+  input._prevLen=val.length;
+  if(!val){
+    if(input.style.height){
+      const pos=readThreadPosition();
+      input.style.height='';
+      input._heightPx=0;
+      if(pos!==null)restoreThreadPosition(pos);
+    }
+    return;
+  }
+  const prevPx=input._heightPx||44;
+  const needsShrink=val.length<prevLen||val.includes('\n');
+  if(needsShrink){
+    const pos=readThreadPosition();
+    input.style.height='0px';
+    const nextPx=Math.min(124,Math.max(44,input.scrollHeight));
+    input.style.height=nextPx>44?nextPx+'px':'';
+    input._heightPx=nextPx;
+    if(nextPx!==prevPx)restoreThreadPosition(pos);
+  }else{
+    const nextPx=Math.min(124,Math.max(44,input.scrollHeight));
+    if(nextPx!==prevPx){
+      const pos=readThreadPosition();
+      input.style.height=nextPx>44?nextPx+'px':'';
+      input._heightPx=nextPx;
+      restoreThreadPosition(pos);
+    }
+  }
 }
 
 function syncReply(c) {
@@ -4885,6 +5053,7 @@ function paintConversation(c) {
   updateChatList(false);
   autosizeComposer();
   restoreThreadPosition(desk.scroll.get(c.id)??null);
+  if(typeof attachPaneResizers==='function')attachPaneResizers();
   restoreFocus();
 }
 
@@ -5399,8 +5568,7 @@ function filteredJumps(){
   return jumpRecords().filter(r=>(jumpState.type==='Semua'||jumpState.type===r.type)&&
     (jumpState.account==='all'||jumpState.account===r.account)&&terms.every(t=>[r.title,r.description,r.type,englishLabel(r.type),...r.search].join(' ').toLowerCase().includes(t)));
 }
-function jumpResults(){
-  const rows=filteredJumps();
+function jumpResults(rows=filteredJumps()){
   return rows.length?rows.slice(0,jumpState.showLimit).map(jumpResult).join('')+
     (rows.length>jumpState.showLimit?btn('plus','Tampilkan lebih banyak','jumpMore'):''):
     empty('search-x','Tujuan tidak ditemukan','Coba nama kontak, nama berkas, atau nomor pesanan.');
@@ -5408,13 +5576,14 @@ function jumpResults(){
 function jumpPage(){
   const tabs=['Semua','Chat','Grup','Gambar','PDF','Video','Berkas'];
   const mode=D.prefs.mediaView||'row';
+  const rows=filteredJumps();
   return wrap(heading('Lompat ke','Temukan percakapan, grup, dan dokumen dari akun yang tersedia.'),
     `<section class="jump-surface"><div class="jump-controls">
     <label class="searchfield">${I('search',17)}<input id="jump-search" aria-label="Cari tujuan" placeholder="Cari nama, berkas atau nomor pesanan…" value="${E(jumpState.query)}"></label>
     ${accountSelect(jumpState.account,'jumpAccount')}</div>
     <div class="jump-toolbar"><div class="seg jump-tabs" aria-label="Jenis hasil">${tabs.map(t=>`<button type="button" class="${t===jumpState.type?'on':''}" aria-pressed="${t===jumpState.type}" ${wbAct('jumpType',t)}>${t}</button>`).join('')}</div><button type="button" class="wb-icon shelf-more" aria-haspopup="menu" aria-expanded="false" title="Display layout" aria-label="Display layout" ${wbAct('mediaViewMenu')}>${I('ellipsis',16)}</button></div>
-    <p class="jump-count" aria-live="polite">${filteredJumps().length} hasil</p>
-    <div id="jump-results" class="jump-results mode-${E(mode)}">${jumpResults()}</div></section>`);
+    <p class="jump-count" aria-live="polite">${rows.length} hasil</p>
+    <div id="jump-results" class="jump-results mode-${E(mode)}">${jumpResults(rows)}</div></section>`);
 }
 function openJump(type,query){
   if(type)jumpState.type=type;
@@ -5424,8 +5593,9 @@ function openJump(type,query){
 }
 function refreshJumps(){
   const list=$('#jump-results'),count=$('.jump-count');
-  if(list)list.innerHTML=jumpResults();
-  if(count)count.textContent=filteredJumps().length+' hasil';
+  const rows=filteredJumps();
+  if(list)list.innerHTML=jumpResults(rows);
+  if(count)count.textContent=rows.length+' hasil';
 }
 function jumpFromPayload(id,mode){
   const [cid,mid='']=id.split('|');
@@ -5436,8 +5606,14 @@ function jumpFromPayload(id,mode){
     notify('Tujuan tidak tersedia');
   }
 }
+let jumpSearchTimer=0;
 document.addEventListener('input',event=>{
-  if(event.target.id==='jump-search'){jumpState.query=event.target.value;jumpState.showLimit=50;refreshJumps();}
+  if(event.target.id==='jump-search'){
+    jumpState.query=event.target.value;jumpState.showLimit=50;
+    clearTimeout(jumpSearchTimer);
+    if(!jumpState.query.trim()){jumpSearchTimer=0;refreshJumps();}
+    else jumpSearchTimer=setTimeout(()=>{jumpSearchTimer=0;refreshJumps();},100);
+  }
 });
 document.addEventListener('change',event=>{
   if(event.target.dataset.field==='jumpAccount'){jumpState.account=event.target.value;jumpState.showLimit=50;refreshJumps();}
@@ -5448,6 +5624,7 @@ document.addEventListener('keydown',event=>{
   }
   if(event.target.id==='jump-search'&&event.key==='Enter'){
     event.preventDefault();
+    if(jumpSearchTimer){clearTimeout(jumpSearchTimer);jumpSearchTimer=0;refreshJumps();}
     $('#jump-results .jump-result, #jump-results .jump-card-btn')?.click();
   }
 });
@@ -5603,11 +5780,12 @@ function dayKey(m){
   if(!Number.isFinite(ts))return '';
   return new Date(ts+7*3600000).toISOString().slice(0,10);
 }
+const DAY_FMT={id:new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}),en:new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})};
 function dayLabel(iso){
   if(!iso)return 'Riwayat percakapan';
   const todayIso=new Date(Date.now()+7*3600000).toISOString().slice(0,10);
   if(iso===todayIso)return D.prefs.language==='id'?'Hari ini':'Today';
-  return new Intl.DateTimeFormat(D.prefs.language==='id'?'id-ID':'en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(iso+'T12:00:00Z'));
+  return (D.prefs.language==='id'?DAY_FMT.id:DAY_FMT.en).format(new Date(iso+'T12:00:00Z'));
 }
 function conversationTimeline(c){
   const rows=visibleMessages(c),last=rows.at(-1)?.id;
@@ -6601,100 +6779,79 @@ const localeData={
 const interfaceEnglish={
   'Akses cepat':'Quick access','Tampilan layar':'View','dari ruang kerja lokal ini?':'from this local workspace?','Akun chat':'Account','Ringkasan':'Overview','Pekerjaan':'Work','Demo lokal':'Local demo','Media & berkas · Alt J':'Media & files · Alt J','Media & berkas':'Media & files','Ruang kerja & akun':'Workspace & accounts','Akun terhubung':'Connected accounts','Preferensi cepat':'Quick preferences','Mode gelap':'Dark mode','Mode terang':'Light mode','Pengaturan ruang kerja':'Workspace settings','Hapus pencarian':'Clear search','Akun WhatsApp chat ini':'WhatsApp account for this chat','Pilih nomor WhatsApp pengirim':'Choose sending WhatsApp number','Tulis balasan… (ketik / untuk balasan cepat)':'Type a message… (type / for quick replies)','Tulis catatan untuk tim… (tidak dikirim ke pelanggan)':'Write a team note… (never sent to customer)','Hanya tim · Tidak dikirim ke pelanggan':'Team only · Never sent to customer','Pintasan balasan cepat':'Quick reply shortcuts','Aktifkan atau sembunyikan fitur WhatsApp':'Enable or hide WhatsApp features','Tambahkan akun WhatsApp':'Add WhatsApp account','Filter akun WhatsApp':'Filter WhatsApp accounts','Filter daftar percakapan':'Filter chat lists','Stiker WebP':'WebP sticker','Tindak lanjut':'Follow-up','Kotak masuk & daftar':'Inbox & lists','Pesan & keamanan':'Messaging & safety','Media & berbagi':'Media & sharing','Ikuti default (aktif)':'Follow default (on)','Ikuti default (mati)':'Follow default (off)','Resi belum terverifikasi':'Tracking unverified','Catatan & tugas':'Notes & tasks','Hapus percakapan':'Delete chat','Lepas tautan':'Unlink order','Tautan pesanan dilepas':'Order unlinked','Nomor pesanan (kosongkan untuk lepas tautan)':'Order number (leave blank to unlink)','Percakapan dihapus':'Chat deleted','Hapus kelompok':'Delete group','Kelompok pesan dihapus':'Message group deleted','Ketuk pilihan untuk memilih':'Tap an option to vote','Salin nomor':'Copy number','Buka chat':'Open chat','Hapus untuk semua orang':'Delete for everyone','Konfirmasi hapus untuk semua orang':'Confirm delete for everyone','Hanya menyembunyikan pesan di ruang kerja ini':'Only hides the message in this workspace','Menghapus pesan di sisi pelanggan juga (perlu konfirmasi)':'Removes the message for the customer too (requires confirmation)','Pesan ini akan ditarik untuk pelanggan dan tidak dapat dikembalikan.':'This message will be removed for the customer and cannot be undone.','Pesan dihapus untuk saya':'Message deleted for me','Pesan dihapus untuk semua orang':'Message deleted for everyone','Dibaca':'Mark read','Admin':'Assign','Arsip':'Archive','Sertakan arsip':'Include archived','Sembunyikan arsip':'Hide archived','Ulasan mutu dihapus':'Quality review deleted','Alat MCP (Demo lokal)':'MCP tools (Local demo)','Konteks dibatasi ke chat terpilih · Simulasi lokal.':'Context limited to selected chat · Local simulation.','Saat dimatikan, Enter membuat baris baru. Gunakan tombol Kirim atau Ctrl/⌘+Enter untuk mengirim.':'When off, Enter adds a new line. Use Send or Ctrl/⌘+Enter to send.','Semua perubahan lokal akan dikembalikan ke data contoh bawaan (tema dan bahasa tetap disimpan).':'All local changes will be restored to default demo data (theme and language are kept).','Buka Media & berkas (Lompat)':'Open Media & files (Jump)','Cari di percakapan ini':'Search in this chat','Kirim balasan':'Send','Enter / Ctrl Enter':'Enter / Ctrl+Enter','Balasan cepat otomatis':'Quick reply autocomplete','/ atau Tab':'/ or Tab','Pintasan keyboard':'Keyboard shortcuts','Pintasan keyboard · ?':'Keyboard shortcuts · ?','Cari, lompat, atau jalankan perintah…':'Search, jump, or run a command…','Mode demo lokal · tidak mengirim pesan WhatsApp asli':'Local demo mode · no real WhatsApp messages are sent','Fokus':'Focus','Akhiri fokus':'Exit focus','Fokus ke percakapan · F':'Focus mode · F','Akhiri fokus · Esc':'Exit focus · Esc','Toggle conversation details · ]':'Toggle details panel · ]','Chat di samping':'Split chat','Perluas':'Full view','Kembali ke kotak masuk':'Back to Inbox','Beralih mode fokus':'Toggle focus mode','Buka atau tutup panel detail':'Toggle details panel','Ganti balasan / catatan internal':'Switch reply / internal note','Pilih nomor WhatsApp pengirim untuk balasan berikutnya.':'Choose which WhatsApp number to send your next reply from.','Pengirim aktif':'Current sender','Pengirim aktif · Akun utama chat':'Current sender · Primary chat line','Kembalikan ke akun utama chat':'Switch back to primary chat line','Terhubung · Kirim balasan dari nomor ini':'Connected · Send replies from this number','Terputus · Aktifkan di Pengaturan':'Disconnected · Reconnect in Settings','Masukkan nama kontak':'Enter a contact name','Isi pekerjaan dan tenggat waktu':'Enter task description and due date','Masukkan minimal satu label':'Enter at least one label','Pilih percakapan terlebih dahulu':'Select a conversation first','Masukkan nama akun':'Enter an account name','Belum ada percakapan untuk disimulasikan':'No chats available to simulate','Masukkan nama grup':'Enter a group name','Masukkan nama kelompok':'Enter a group name','Belum ada serah terima':'No handovers yet','Tindakan pesan':'Message actions','Beri reaksi':'React','Menu kotak masuk':'Inbox menu','Semua fitur dan tindakan':'All features and actions','Layar penuh':'Fullscreen','Profil head admin':'Head admin profile','Modul ruang kerja':'Workspace modules','Navigasi utama':'Primary navigation','Alat lainnya':'More tools','Tampilan detail':'Detail views','Tab panel':'Inspector tabs','Panel percakapan':'Conversation panel','Daftar percakapan':'Chat list','Mode penulisan':'Composer mode','Buat percakapan baru terlebih dahulu untuk menjalankan simulasi.':'Create a new chat first to run a simulation.','Buat percakapan baru terlebih dahulu untuk menyiapkan serah terima.':'Create a new chat first to prepare a handover.','Buat percakapan baru terlebih dahulu untuk membuat kelompok otomatis.':'Create a new chat first to create a smart group.','Buat percakapan baru terlebih dahulu untuk menggunakan alat media.':'Create a new chat first to use media tools.','Belum ada percakapan untuk diuji':'No chats available to test','Buat tugas':'Create task','Balas cepat':'Quick reply','Chat pribadi':'Direct chat','Gudang':'Warehouse','Belum ada tugas terbuka.':'No open tasks.','Ke pesan terbaru':'Jump to latest message','Tautan disalin':'Link copied','Dijeda':'Paused','Hapus untuk saya':'Delete for me','Rincian tugas':'Task details','Keluarkan':'Remove','Bagikan lokasi':'Share location','Kanban kontak':'Contact board','Kanban percakapan':'Chat board','Alat MCP':'MCP tools','Ajukan serah terima':'Request handover','Sesi akun dijeda. Draf disimpan.':'Account disconnected. Draft saved.','Kotak masuk':'Inbox','Papan Kanban':'Kanban boards','Kontak':'Contacts','Daftar':'Lists','Daftar baru':'New list','Lompat':'Jump','Lompat ke':'Jump to','Tugas':'Tasks','Tugas & janji':'Tasks and reminders','Operasi':'Operations','Asisten':'Assistant','Asisten AI':'AI assistant','Detail':'Details','Otomasi':'Automations','Laporan':'Reports','Setelan':'Settings','Pengaturan':'Settings','Perintah':'Commands','Ruang privat':'Private workspace','Semua akun':'All accounts','Semua':'All','Belum dibaca':'Unread','Favorit':'Favorites','Grup':'Groups','Arsip':'Archived','Disematkan':'Pinned','Semua daftar':'All lists','Percakapan':'Chats','Serah terima':'Handover','Baru':'New','Ditangani':'In progress','Menunggu':'Waiting','Selesai':'Done','Pengiriman':'Shipping','Pesanan':'Orders','Langganan':'Returning customer','Pelanggan':'Customer','Prospek':'Lead','Belum ditugaskan':'Unassigned','Tampilan':'Appearance','Gelap':'Dark','Terang':'Light','Sistem':'System','Akun':'Accounts','Profil':'Profile','Fitur':'Features','Pintasan':'Shortcuts','Tindakan':'Actions','Balasan':'Message','Catatan internal':'Internal note','Catatan':'Notes','Bantu balas':'Draft with AI','Simpan catatan':'Save note','Tulis balasan…':'Type a message…','Tulis catatan untuk tim…':'Write a team note…','Riwayat percakapan':'Chat history','Janji':'Reminder','Referensi pesanan':'Order reference','Balas':'Reply','Teruskan':'Forward','Bintangi pesan':'Star message','Hapus bintang':'Unstar message','Hapus pesan':'Delete message','Edit pesan':'Edit message','Tanya AI':'Ask AI','Pin kutipan':'Pin quote','Lepas pin kutipan':'Unpin quote','Buat tugas dari pesan':'Create task from message','Cari atau jalankan perintah…':'Search or run a command…','Cari percakapan…':'Search chats…','Cari perintah, kontak, atau pesan…':'Search messages, files, groups or commands…','Perintah ruang kerja':'Jump to','Jalankan':'Open','Pilih':'Select','Tutup dialog':'Close dialog','Batal':'Cancel','Simpan':'Save','Tutup':'Close','Hanya tim':'Team only','Media dan dokumen':'Media and documents','Gambar':'Images','Berkas':'Files','Ke pesan':'Go to message','Unduh':'Download','Tautan':'Link','Buka PDF':'Open PDF','Diedit':'Edited','Simulasi lokal':'Local simulation','Pengaturan percakapan':'Chat settings','Aksi cepat':'Quick actions','Tindakan cepat':'Quick actions','Konteks aktif':'Current chat','Pesanan terkait':'Linked order','Belum ada':'None yet','Cari anggota…':'Search members…','Pengiriman hari ini':'Today’s shipments','Tim':'Team','Stok':'Stock','Terbuka':'Open','Notifikasi':'Notifications','SOP':'SOP','MCP':'MCP','Sela':'Sela','WhatsApp':'WhatsApp','Demo':'Demo','Inbox':'Inbox','Kanban':'Kanban','Shift':'Shift','PDF':'PDF','AI':'AI','WIB':'WIB','aktif':'active','hasil':'results','akun terhubung':'accounts connected','Grup WhatsApp':'WhatsApp group','Lainnya':'More','Tanya tentang chat ini…':'Ask about this chat…','Penjualan':'Sales','Retur':'Returns','Lihat semua':'View all','Daftar tersimpan':'Saved lists','Tugas dan janji':'Tasks and reminders','Mode AI':'AI mode','Hasil perintah':'Search results','Cari perintah, kontak, atau pesan':'Search commands, contacts or messages','Tugas & Janji':'Tasks and reminders','Ringkas percakapan':'Summarize chat','Siapkan draf balasan':'Draft a reply','Lihat tindak lanjut':'View follow-ups','Riwayat asisten':'Assistant history','Gunakan draf':'Use draft','Tampilkan lebih banyak':'Show more','Status':'Status','SLA':'SLA','Label':'Label','Mati':'Off','Bantu admin':'Assist admin','Hapus':'Delete','Hapus tugas':'Delete task','Ekspor CSV':'Export CSV','Unggah file CSV':'Upload CSV file','Unduh template CSV':'Download CSV template','Impor pesanan & kontak CSV':'Import orders & contacts (CSV)','Unggah file CSV atau tempel data. Mendukung kolom akun, kontak, pesanan, telepon, label, status, dan admin.':'Upload a CSV file or paste data. Supports account, contact, order, phone, label, status, and admin columns.','Data CSV (mendukung koma atau titik koma)':'CSV data (supports comma or semicolon)','Buat kontak/percakapan baru otomatis jika belum ada':'Automatically create new contact/chat if not found','Tidak ada baris baru untuk diterapkan.':'No new rows to apply.','Tidak ada baris valid untuk diterapkan':'No valid rows to apply','Template CSV diunduh':'CSV template downloaded','Masukkan header dan minimal satu baris data CSV':'Enter a header and minimal one CSV data row','Header wajib memuat akun/account, kontak/contact, dan pesanan/order (atau telepon/phone)':'Header must include account, contact, and order (or phone)','Gagal membaca file CSV':'Failed to read CSV file','Cadangan & data tim':'Team data & backup','Ekspor cadangan JSON':'Export JSON backup','Impor cadangan JSON':'Import JSON backup','Atur ulang demo':'Reset demo','Kosongkan data demo':'Start clean workspace','Konfirmasi atur ulang':'Confirm reset','Mulai ruang kerja kosong':'Start clean workspace','Atur ulang data demo':'Reset demo data','Semua perubahan lokal akan dikembalikan ke data contoh bawaan.':'All local changes will be restored to the default demo data.','Hapus semua percakapan, tugas, dan kasus contoh agar siap dipakai tim Anda (akun dan pengaturan tetap disimpan).':'Remove all sample chats, tasks, and cases so your team can start fresh (accounts and settings are kept).','Data demo dikembalikan':'Demo data restored','Ruang kerja siap digunakan tim':'Workspace cleared and ready for your team','Cadangan ruang kerja diunduh':'Workspace backup downloaded','Data ruang kerja berhasil diimpor':'Workspace data imported','Format file cadangan tidak valid':'Invalid backup file format','Gagal membaca file JSON':'Failed to read JSON file','Kontak diekspor ke CSV':'Contacts exported to CSV','Laporan diekspor ke CSV':'Report exported to CSV','Kontak baru':'New contact','Siap diperbarui':'Ready to update','Sudah cocok':'Already matched','Duplikat':'Duplicate','Akun tidak ditemukan':'Account not found','Nama kontak kosong':'Missing contact name','Kontak belum ada':'Contact not found','Kelola ruang kerja, data tim, dan preferensi.':'Manage workspace, team data, and preferences.','Ringkasan berdasarkan data yang tersimpan di ruang kerja ini.':'Summary based on the data stored in this workspace.','Anggota tim':'Team members','Kelola daftar admin untuk penugasan chat, tugas, dan impor CSV.':'Manage team members for chat assignments, tasks, and CSV imports.','Nama anggota tim baru':'New team member name','Tambah nama anggota tim…':'Add team member name…','Tambah anggota':'Add member','Anggota tim ditambahkan':'Team member added','Anggota tim dihapus':'Team member removed','Nama anggota sudah ada':'Team member already exists','Minimal satu anggota tim harus tersimpan':'At least one team member must remain','Urungkan':'Undo','Tindakan dibatalkan':'Action undone','Filter aktif':'Filters active','Atur ulang filter':'Reset filters','Hapus akun':'Delete account','Hapus aturan':'Delete rule','Konfirmasi hapus':'Confirm delete','Akun dihapus':'Account deleted','Aturan dihapus':'Rule deleted','Tugas dihapus':'Task deleted','Pintasan dihapus':'Shortcut deleted','Kasus dihapus':'Case deleted','Insiden dihapus':'Incident deleted','Agenda rutin dihapus':'Routine deleted','Tampilkan chat di samping':'Show chat beside','Perluas alat':'Expand tool','Belum ada kasus operasional':'No operational cases yet','Belum ada aktivitas':'No activity yet','Belum ada pintasan':'No shortcuts yet','Belum ada percakapan':'No chats yet','Buat percakapan baru untuk mulai menggunakan Asisten AI.':'Create a new chat to start using the AI Assistant.','Minimal satu akun harus tetap aktif':'At least one account must remain active','Tidak ada percakapan yang terpengaruh.':'No conversations are affected.'
 };
+let labelCache=new Map(),labelCacheLang='';
 function englishLabel(value){
   const raw=String(value??''),key=raw.trim();
-  if(!key)return raw;
-  if(D.prefs.language==='id')return idLabel(raw);
+  if(!key||/^[\d.,:/+\-\s•·()]+$/.test(key))return raw;
+  const lang=D?.prefs?.language||'en';
+  if(lang==='id')return idLabel(raw);
+  if(lang!==labelCacheLang){labelCache.clear();labelCacheLang=lang;}
+  if(raw.length<=180&&labelCache.has(raw))return labelCache.get(raw);
+  let res=raw;
   const words=Object.hasOwn(interfaceEnglish,key)?interfaceEnglish[key]:Object.hasOwn(localeData,key)?localeData[key]:null;
-  if(words)return raw.replace(key,()=>words);
-  const wsTitle=key.match(/^Ruang kerja & akun · (\d+\/\d+) akun terhubung$/);
-  if(wsTitle)return 'Workspace & accounts · '+wsTitle[1]+' connected';
-  const profTitle=key.match(/^(.+) · (\d+\/\d+) akun terhubung$/);
-  if(profTitle)return profTitle[1]+' · '+profTitle[2]+' accounts connected';
-  const delChatConfirm=key.match(/^Hapus percakapan (.+) dari ruang kerja lokal ini\?$/);
-  if(delChatConfirm)return 'Delete chat '+delChatConfirm[1]+' from this local workspace?';
-  const pollOpt=key.match(/^Pilihan (\d+)$/);
-  if(pollOpt)return 'Option '+pollOpt[1];
-  const senderNote=key.match(/^(.+) · (Pengirim aktif(?: · Akun utama chat)?|Kembalikan ke akun utama chat|Terhubung · Kirim balasan dari nomor ini|Terputus · Aktifkan di Pengaturan)$/);
-  if(senderNote)return senderNote[1]+' · '+(interfaceEnglish[senderNote[2]]||senderNote[2]);
-  const orderTitle=key.match(/^Pesanan #?(.+)$/);
-  if(orderTitle)return 'Order #'+orderTitle[1];
-  const orderDetail=key.match(/^Rincian pesanan #(.+)$/);
-  if(orderDetail)return 'Order details #'+orderDetail[1];
-  const statusEarly=key.match(/^Percakapan masuk ke (.+)$/);
-  if(statusEarly)return 'Chat moved to '+englishLabel(statusEarly[1][0].toUpperCase()+statusEarly[1].slice(1));
-  const newChatEarly=key.match(/^Percakapan baru dibuat untuk (.+)$/);
-  if(newChatEarly)return 'New chat created for '+newChatEarly[1];
-  const chatAria=key.match(/^Percakapan (.+)$/);
-  if(chatAria)return 'Conversation with '+chatAria[1];
-  const pickAria=key.length<32&&!/minimal|harus/.test(key)?key.match(/^Pilih (.+)$/):null;
-  if(pickAria)return 'Select '+pickAria[1];
-  const reactAria=key.match(/^Perubahan reaksi (.+)$/);
-  if(reactAria)return 'Change reaction '+reactAria[1];
-  const rowAct=key.match(/^Tindakan untuk (.+)$/);
-  if(rowAct)return 'Actions for '+rowAct[1];
-  const openChatAria=key.match(/^Buka chat (.+)$/);
-  if(openChatAria)return 'Open chat with '+openChatAria[1];
-  const replyAsToast=key.match(/^Balas sebagai (.+)$/);
-  if(replyAsToast)return 'Replying as '+replyAsToast[1];
-  const votesCount=key.match(/^(\d+) suara$/);
-  if(votesCount)return votesCount[1]+(votesCount[1]==='1'?' vote':' votes');
-  const openTasksCnt=key.match(/^(\d+) tugas terbuka$/);
-  if(openTasksCnt)return openTasksCnt[1]+' open tasks';
-  const notesCnt=key.match(/^(\d+) catatan tim$/);
-  if(notesCnt)return notesCnt[1]+' team notes';
-  const bulkRead=key.match(/^(\d+) percakapan ditandai sudah dibaca$/);
-  if(bulkRead)return bulkRead[1]+' chats marked as read';
-  const bulkArch=key.match(/^(\d+) percakapan diarsipkan$/);
-  if(bulkArch)return bulkArch[1]+' chats archived';
-  const bulkAssignTitle=key.match(/^Tugaskan (\d+) percakapan$/);
-  if(bulkAssignTitle)return 'Assign '+bulkAssignTitle[1]+' chats';
-  const bulkAssignDone=key.match(/^(\d+) percakapan ditugaskan ke (.+)$/);
-  if(bulkAssignDone)return bulkAssignDone[1]+' chats assigned to '+bulkAssignDone[2];
-  const bulkStatusTitle=key.match(/^Ubah status (\d+) percakapan$/);
-  if(bulkStatusTitle)return 'Change status for '+bulkStatusTitle[1]+' chats';
-  const bulkStatusDone=key.match(/^Status (\d+) percakapan diperbarui$/);
-  if(bulkStatusDone)return 'Status updated for '+bulkStatusDone[1]+' chats';
-  const copiedPhone=key.match(/^Nomor disalin: (.+)$/);
-  if(copiedPhone)return 'Number copied: '+copiedPhone[1];
-  const newChatContact=key.match(/^Percakapan baru dibuat untuk (.+)$/);
-  if(newChatContact)return 'New chat created for '+newChatContact[1];
-  const applyCsv=key.match(/^Terapkan (\d+) baris valid$/);
-  if(applyCsv)return 'Apply '+applyCsv[1]+' valid rows';
-  const csvDone=key.match(/^(\d+) diperbarui, (\d+) kontak baru ditambahkan$/);
-  if(csvDone)return csvDone[1]+' updated, '+csvDone[2]+' new contacts added';
-  const csvLoaded=key.match(/^File CSV dimuat: (.+)$/);
-  if(csvLoaded)return 'CSV file loaded: '+csvLoaded[1];
-  const movedChats=key.match(/^(\d+) percakapan akan dipindahkan ke (.+)\.$/);
-  if(movedChats)return movedChats[1]+' chats will be reassigned to '+movedChats[2]+'.';
-  const csvLog=key.match(/^Data diimpor dari CSV( · #\S+)?$/);
-  if(csvLog)return 'Data imported from CSV'+(csvLog[1]||'');
-  if(key==='Kontak diimpor dari CSV')return 'Contact imported from CSV';
-  const stopRule=key.match(/^Tindakan ini akan menghentikan aturan tersebut pada akun (.+)\.$/);
-  if(stopRule)return 'This will stop the rule for account '+stopRule[1]+'.';
-  if(key==='Hapus aturan otomasi')return raw.replace(key,'Delete automation rule');
-  const scoped=key.match(/^(.+) · (Chat pribadi|Grup)$/);
-  if(scoped)return scoped[1]+' · '+(scoped[2]==='Grup'?'Group':'Direct chat');
-  const status=key.match(/^Percakapan masuk ke (.+)$/);
-  if(status)return 'Chat moved to '+englishLabel(status[1][0].toUpperCase()+status[1].slice(1));
-  const member=key.match(/^(\d+) kontak · (\d+) grup$/);
-  if(member)return member[1]+' contacts · '+member[2]+' groups';
-  const scope=key.match(/^(\d+) (percakapan|aturan aktif|dipilih|percakapan terkait)$/);
-  if(scope)return scope[1]+' '+({percakapan:'chats','aturan aktif':'active rules',dipilih:'selected','percakapan terkait':'linked chats'})[scope[2]];
-  const count=key.match(/^(\d+(?:\/\d+)?) (akun terhubung|hasil)$/);
-  return count?count[1]+' '+interfaceEnglish[count[2]]:raw;
+  if(words)res=raw.replace(key,()=>words);
+  else{
+    let m;
+    if((m=key.match(/^Ruang kerja & akun · (\d+\/\d+) akun terhubung$/)))res='Workspace & accounts · '+m[1]+' connected';
+    else if((m=key.match(/^(.+) · (\d+\/\d+) akun terhubung$/)))res=m[1]+' · '+m[2]+' accounts connected';
+    else if((m=key.match(/^Hapus percakapan (.+) dari ruang kerja lokal ini\?$/)))res='Delete chat '+m[1]+' from this local workspace?';
+    else if((m=key.match(/^Pilihan (\d+)$/)))res='Option '+m[1];
+    else if((m=key.match(/^(.+) · (Pengirim aktif(?: · Akun utama chat)?|Kembalikan ke akun utama chat|Terhubung · Kirim balasan dari nomor ini|Terputus · Aktifkan di Pengaturan)$/)))res=m[1]+' · '+(interfaceEnglish[m[2]]||m[2]);
+    else if((m=key.match(/^Pesanan #?(.+)$/)))res='Order #'+m[1];
+    else if((m=key.match(/^Rincian pesanan #(.+)$/)))res='Order details #'+m[1];
+    else if((m=key.match(/^Percakapan masuk ke (.+)$/)))res='Chat moved to '+englishLabel(m[1][0].toUpperCase()+m[1].slice(1));
+    else if((m=key.match(/^Percakapan baru dibuat untuk (.+)$/)))res='New chat created for '+m[1];
+    else if((m=key.match(/^Percakapan (.+)$/)))res='Conversation with '+m[1];
+    else if(key.length<32&&!/minimal|harus/.test(key)&&(m=key.match(/^Pilih (.+)$/)))res='Select '+m[1];
+    else if((m=key.match(/^Perubahan reaksi (.+)$/)))res='Change reaction '+m[1];
+    else if((m=key.match(/^Tindakan untuk (.+)$/)))res='Actions for '+m[1];
+    else if((m=key.match(/^Buka chat (.+)$/)))res='Open chat with '+m[1];
+    else if((m=key.match(/^Balas sebagai (.+)$/)))res='Replying as '+m[1];
+    else if((m=key.match(/^(\d+) suara$/)))res=m[1]+(m[1]==='1'?' vote':' votes');
+    else if((m=key.match(/^(\d+) tugas terbuka$/)))res=m[1]+' open tasks';
+    else if((m=key.match(/^(\d+) catatan tim$/)))res=m[1]+' team notes';
+    else if((m=key.match(/^(\d+) percakapan ditandai sudah dibaca$/)))res=m[1]+' chats marked as read';
+    else if((m=key.match(/^(\d+) percakapan diarsipkan$/)))res=m[1]+' chats archived';
+    else if((m=key.match(/^Tugaskan (\d+) percakapan$/)))res='Assign '+m[1]+' chats';
+    else if((m=key.match(/^(\d+) percakapan ditugaskan ke (.+)$/)))res=m[1]+' chats assigned to '+m[2];
+    else if((m=key.match(/^Ubah status (\d+) percakapan$/)))res='Change status for '+m[1]+' chats';
+    else if((m=key.match(/^Status (\d+) percakapan diperbarui$/)))res='Status updated for '+m[1]+' chats';
+    else if((m=key.match(/^Nomor disalin: (.+)$/)))res='Number copied: '+m[1];
+    else if((m=key.match(/^Terapkan (\d+) baris valid$/)))res='Apply '+m[1]+' valid rows';
+    else if((m=key.match(/^(\d+) diperbarui, (\d+) kontak baru ditambahkan$/)))res=m[1]+' updated, '+m[2]+' new contacts added';
+    else if((m=key.match(/^File CSV dimuat: (.+)$/)))res='CSV file loaded: '+m[1];
+    else if((m=key.match(/^(\d+) percakapan akan dipindahkan ke (.+)\.$/)))res=m[1]+' chats will be reassigned to '+m[2]+'.';
+    else if((m=key.match(/^Data diimpor dari CSV( · #\S+)?$/)))res='Data imported from CSV'+(m[1]||'');
+    else if(key==='Kontak diimpor dari CSV')res='Contact imported from CSV';
+    else if((m=key.match(/^Tindakan ini akan menghentikan aturan tersebut pada akun (.+)\.$/)))res='This will stop the rule for account '+m[1]+'.';
+    else if(key==='Hapus aturan otomasi')res=raw.replace(key,'Delete automation rule');
+    else if((m=key.match(/^(.+) · (Chat pribadi|Grup)$/)))res=m[1]+' · '+(m[2]==='Grup'?'Group':'Direct chat');
+    else if((m=key.match(/^(\d+) kontak · (\d+) grup$/)))res=m[1]+' contacts · '+m[2]+' groups';
+    else if((m=key.match(/^(\d+) (percakapan|aturan aktif|dipilih|percakapan terkait)$/)))res=m[1]+' '+({percakapan:'chats','aturan aktif':'active rules',dipilih:'selected','percakapan terkait':'linked chats'})[m[2]];
+    else if((m=key.match(/^(\d+(?:\/\d+)?) (akun terhubung|hasil)$/)))res=m[1]+' '+interfaceEnglish[m[2]];
+  }
+  if(raw.length<=180){if(labelCache.size>2500)labelCache.clear();labelCache.set(raw,res);}
+  return res;
 }
+const LOCALIZE_SKIP='script,style,textarea,svg,use,#sela-tooltip,.msgtext,.preview,.message-quote,.quote-jump,.team-note p,.saved-set summary b,.switch-row b,.shelf-button[data-desk=source],.shelf-button[data-desk=record],.shelf-button[data-desk=media],.set-members span,.message-sender,.line1 b,.switch-name,.tenant,.pop-ws-name,.profile-ws,.identity h2,.identity h3,.order-file b,.pal-row[data-result-key^="bubble-"],.pal-row[data-result-key^="set-"],.pal-row[data-result-key^="note-"],.pal-row[data-result-key^="chat-"],.pal-row[data-result-key^="media-"],.acctag,.header-acc-pill,.sent-via-tag';
 function localizeUI(root){
   if(!root)return;
   if(root.nodeType===3){
-    const p=root.parentElement;
-    if(!p||p.closest('script,style,textarea,.msgtext,.preview,.message-quote,.quote-jump,.team-note p,.saved-set summary b,.switch-row b,.shelf-button[data-desk=source],.shelf-button[data-desk=record],.shelf-button[data-desk=media],.set-members span,.message-sender,.line1 b,.switch-name,.tenant,.pop-ws-name,.profile-ws,.identity h2,.identity h3,.order-file b,.pal-row[data-result-key^="bubble-"],.pal-row[data-result-key^="set-"],.pal-row[data-result-key^="note-"],.pal-row[data-result-key^="chat-"],.pal-row[data-result-key^="media-"],.acctag,.header-acc-pill,.sent-via-tag'))return;
     const rawTrim=root.nodeValue?.trim();
-    if(rawTrim&&(p.matches('.account-switch span,.feature-head h2,.switch-row small,.desk-popup button span,.ui-row-copy b,.ui-row-copy small,.acct-card-meta h2,.team-acc-pill span,.ui-acc-chip span')||(p.tagName==='OPTION'&&p.parentElement?.matches('[data-field="pageAcc"],[name="acc"],[name="account"]')))&&D.accounts.some(a=>a.name===rawTrim))return;
+    if(!rawTrim||/^[\d.,:/+\-\s•·()]+$/.test(rawTrim))return;
+    const p=root.parentElement;
+    if(!p||p.closest(LOCALIZE_SKIP))return;
+    if((p.matches('.account-switch span,.feature-head h2,.switch-row small,.desk-popup button span,.ui-row-copy b,.ui-row-copy small,.acct-card-meta h2,.team-acc-pill span,.ui-acc-chip span')||(p.tagName==='OPTION'&&p.parentElement?.matches('[data-field="pageAcc"],[name="acc"],[name="account"]')))&&D.accounts.some(a=>a.name===rawTrim))return;
     const en=englishLabel(root.nodeValue);if(root.nodeValue!==en)root.nodeValue=en;
     return;
   }
-  if(root.nodeType!==1||root.matches('svg,use,script,style,textarea:not([placeholder])'))return;
+  if(root.nodeType!==1)return;
+  if(root.tagName==='TEXTAREA'){
+    const ph=root.getAttribute('placeholder');
+    if(ph){const en=englishLabel(ph);if(en!==ph)root.setAttribute('placeholder',en);}
+    return;
+  }
+  if(root.matches(LOCALIZE_SKIP))return;
   for(const attr of ['placeholder','title','aria-label']){
     const value=root.getAttribute(attr);if(!value)continue;
     const en=englishLabel(value);if(en!==value)root.setAttribute(attr,en);
@@ -6930,6 +7087,32 @@ async function restoreMedia(){
     get.onsuccess=()=>{if(get.result)mediaUrls.set(key,URL.createObjectURL(get.result));resolve()};get.onerror=()=>reject(get.error);
   })));render();if(location.hash.startsWith('#media/'))followJumpHash()}catch{notify('Saved attachments could not be opened')}
 }
+async function cleanupUnusedMedia(){
+  const activeKeys=new Set();
+  for(const c of D.chats){
+    if(c.pendingFile?.blobKey)activeKeys.add(c.pendingFile.blobKey);
+    for(const j of queuedJobs(c))if(j.file?.blobKey)activeKeys.add(j.file.blobKey);
+    for(const m of c.messages)if(m.file?.blobKey)activeKeys.add(m.file.blobKey);
+  }
+  for(const [key,url] of mediaUrls){
+    if(!activeKeys.has(key)){
+      URL.revokeObjectURL?.(url);
+      mediaUrls.delete(key);
+    }
+  }
+  if(!window.indexedDB)return;
+  try{
+    const db=await mediaDB();
+    const tx=db.transaction('files','readwrite');
+    const store=tx.objectStore('files');
+    const req=store.getAllKeys();
+    req.onsuccess=()=>{
+      for(const key of req.result||[]){
+        if(!activeKeys.has(key))store.delete(key);
+      }
+    };
+  }catch{}
+}
 const indonesia=Object.assign(Object.fromEntries(Object.entries({...localeData,...interfaceEnglish}).map(([id,en])=>[en,id])),{
   'Interface language':'Bahasa antarmuka','Conversation details':'Detail percakapan','Group messages':'Kelompokkan pesan','Save group':'Simpan kelompok','Group name':'Nama kelompok','Smart group':'Kelompok otomatis','Smart groups':'Kelompok otomatis','New smart group':'Kelompok otomatis baru','Any keyword (comma separated)':'Kata kunci (pisahkan dengan koma)','File extensions':'Ekstensi berkas','Filename contains':'Nama berkas memuat','Attachment type':'Jenis lampiran','Direction':'Arah','Any':'Semua','Either':'Keduanya','Received':'Diterima','Sent':'Dikirim','Image':'Gambar','Document':'Dokumen','From (WIB)':'Mulai (WIB)','Through (WIB)':'Sampai (WIB)','Conversation':'Percakapan','Select messages':'Pilih pesan','Saved':'Tersimpan','Work':'Pekerjaan','Chat label':'Label percakapan','Switch chat':'Ganti percakapan','Message groups':'Kelompok pesan','Internal notes':'Catatan internal','Pinned quotes':'Kutipan tersemat','Nothing here yet':'Belum ada data','Filter files by name or extension':'Cari nama atau ekstensi berkas','Go to message':'Ke pesan','Previous image':'Gambar sebelumnya','Next image':'Gambar berikutnya','Internal note · Team only':'Catatan internal · Hanya tim','New list':'Daftar baru','Edit group':'Ubah kelompok','Images and documents':'Gambar dan dokumen',
   'Search this conversation':'Cari di percakapan ini','Today · 17:00':'Hari ini · 17.00','Tomorrow · 09:00':'Besok · 09.00','Next Monday · 09:30':'Senin depan · 09.30','New inbound message':'Pesan masuk baru','Original reply unavailable':'Pesan asli tidak tersedia','Sender changed':'Pengirim berubah','Media disabled':'Media dinonaktifkan','Sender disconnected':'Pengirim terputus','Missed delivery window':'Melewati jadwal kirim','Choose a future time':'Pilih waktu yang akan datang','Enter a message or attach a file':'Tulis pesan atau lampirkan berkas','Schedule is no longer editable':'Jadwal sudah tidak dapat diubah','Schedule canceled':'Jadwal dibatalkan','Favorite chat':'Chat favorit','Pinned chat':'Chat disematkan','Group created':'Grup dibuat','Unsupported file type or file too large':'Jenis berkas tidak didukung atau terlalu besar','Attachment could not be saved. Check browser storage.':'Lampiran gagal disimpan. Periksa penyimpanan browser.','Saved attachments could not be opened':'Lampiran tersimpan gagal dibuka','Original message unavailable':'Pesan asli tidak tersedia','Message':'Pesan'
@@ -7030,21 +7213,28 @@ function armDelivery(){
 }
 function processQueue(now){
   let changed=false;
-  for(const c of D.chats)for(const j of queuedJobs(c)){
-    if(j.state!=='queued')continue;
-    const received=c.messages.slice(j.startIndex).some(m=>m.kind==='in');
-    const quote=j.quoteId?selectedMessage(c,j.quoteId):null;
-    const reason=j.pauseInbound&&received?'New inbound message':j.quoteId&&(!quote||!can(c,'quotes'))?'Original reply unavailable':
-      !D.accounts.some(a=>a.id===j.account)?'Sender changed':j.file&&!can(c,'media')?'Media disabled':
-      j.due>now?'':!D.accounts.some(a=>a.id===j.account&&a.online)?'Sender disconnected':now-j.due>300000?'Missed delivery window':'';
-    if(reason){j.state='paused';j.reason=reason;D.noticesRead=false;changed=true;continue}
-    if(j.due>now)continue;
-    const id='scheduled-'+j.id;
-    if(!c.messages.some(m=>m.id===id)){
-      pushDemoMessage(c,{id,text:j.text,file:j.file,scheduledFor:j.due,...(j.account!==c.acc?{fromAcc:j.account}:{}),...(quote?{quote:{id:quote.id,who:ownerLabel(c,quote),text:quotedText(quote)}}:{})});
+  for(const c of D.chats){
+    const list=queuedJobs(c);
+    for(const j of list){
+      if(j.state!=='queued')continue;
+      const received=c.messages.slice(j.startIndex).some(m=>m.kind==='in');
+      const quote=j.quoteId?selectedMessage(c,j.quoteId):null;
+      const reason=j.pauseInbound&&received?'New inbound message':j.quoteId&&(!quote||!can(c,'quotes'))?'Original reply unavailable':
+        !D.accounts.some(a=>a.id===j.account)?'Sender changed':j.file&&!can(c,'media')?'Media disabled':
+        j.due>now?'':!D.accounts.some(a=>a.id===j.account&&a.online)?'Sender disconnected':now-j.due>300000?'Missed delivery window':'';
+      if(reason){j.state='paused';j.reason=reason;D.noticesRead=false;changed=true;continue}
+      if(j.due>now)continue;
+      const id='scheduled-'+j.id;
+      if(!c.messages.some(m=>m.id===id)){
+        pushDemoMessage(c,{id,text:j.text,file:j.file,scheduledFor:j.due,...(j.account!==c.acc?{fromAcc:j.account}:{}),...(quote?{quote:{id:quote.id,who:ownerLabel(c,quote),text:quotedText(quote)}}:{})});
+      }
+      j.state='sent';j.deliveredAt=now;delete j.file;j.text='';
+      log(c,'Scheduled message sent in demo');changed=true;
     }
-    j.state='sent';j.deliveredAt=now;delete j.file;j.text='';
-    log(c,'Scheduled message sent in demo');changed=true;
+    if(list.length>20){
+      let sentCount=0;
+      c.outbox=list.filter(j=>j.state!=='sent'||++sentCount<=20);
+    }
   }
   return changed;
 }

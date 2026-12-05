@@ -6,7 +6,7 @@
   color-scheme: light;
 }
 
-.studio,.worktop,.rail,.desk-status,.threadhead,.mobile-nav {
+.studio,.rail,.threadhead,.mobile-nav {
   background: var(--ui-chrome);
   border-color: var(--line);
 }
@@ -15,13 +15,13 @@
 .toolpane { background: var(--canvas); border-color: var(--line); }
 .statussep { background: var(--line); }
 .studio .statuslight { background: var(--accent); }
-.tenant,.desk-status button,.desk-status>span:not(.statussep),.rail-btn,.threadsub,.msgauthor,.acctag { color: var(--sub); }
+.rail-btn,.threadsub,.msgauthor,.acctag { color: var(--sub); }
 .mode-demo { background: var(--demo-bg); color: var(--demo-ink); border-radius: var(--r-pill); padding: 2px 8px; font-size: 11px; font-weight: 600; }
 .rail-btn.selected,.mobile-navitem.selected,.chatrow.sel { background: var(--selected); color: var(--ink); }
 .rail-btn.selected { box-shadow: none; color: var(--accent); font-weight: 600; }
 .rail-btn.selected:after,.chatrow.sel:before { display: none; }
 .filtertabs button.current:after,.inspect-tabs .active:after,.detailtabs .here:after { display: none; }
-.rail-btn:hover,.rail-profile:hover,.chatrow:hover,.iconbtn:hover,.wb-icon:hover,.command-open:hover,.tenant:hover,.smalllink:hover { background: var(--raised); color: var(--ink); }
+.rail-btn:hover,.rail-profile:hover,.chatrow:hover,.iconbtn:hover,.wb-icon:hover,.smalllink:hover { background: var(--raised); color: var(--ink); }
 .iconbtn,.wb-icon,.row-icons { color: var(--sub); }
 .chatrow, .chatrow.sel, .listhead,.threadchips,.detsection,.agent-context,.assist-action,.inspect-tabs { border-color: var(--line); }
 .chatitem:has(.sel) .rowmore,.counter,.lanehead .counter { background: var(--raised); color: var(--sub); }
@@ -29,7 +29,7 @@
 .filtertabs button,.filtertabs button span,.detailtabs button,.inspect-tabs>button:not(.wb-icon) { color: var(--sub); }
 .filtertabs button.current,.inspect-tabs .active,.detailtabs button.here { color: var(--accent) !important; background: var(--selected); }
 .unread { color: var(--primary-text); background: var(--primary-fill); }
-.searchfield,.account-switch,.command-open,.global-search,.threadchips button,.composer,.composer-quote,.agent-input,.daypill b,kbd {
+.searchfield,.account-switch,.global-search,.threadchips button,.composer,.composer-quote,.agent-input,.daypill b,kbd {
   background: var(--raised);
   border-color: var(--line);
   color: var(--ink);

@@ -390,10 +390,15 @@ function paneBounds(key, hostEl) {
   return { min: spec.min, max: spec.max };
 }
 
+function paneVarTarget(key) {
+  return key === 'listsCol' ? document.querySelector('.collection-layout') : document.querySelector('.panes');
+}
+
 function applyPaneWidths() {
   const root = document.documentElement;
   const saved = D?.prefs?.paneWidths || {};
   const panes = document.querySelector('.panes');
+  const listsLayout = document.querySelector('.collection-layout');
   const total = panes?.clientWidth || Math.max(0, window.innerWidth - 54);
   const hasTool = Boolean(panes?.classList.contains('has-tool'));
   const toolMax = Boolean(panes?.classList.contains('tool-max'));
@@ -402,6 +407,7 @@ function applyPaneWidths() {
 
   const resolved = {};
   for (const [key, spec] of Object.entries(PANE_SPECS)) {
+    root.style.removeProperty(spec.cssVar);
     const v = Number(saved[key]);
     if (Number.isFinite(v) && v >= spec.min) resolved[key] = Math.min(spec.max, Math.round(v));
   }
@@ -432,14 +438,16 @@ function applyPaneWidths() {
       }
     }
     if (resolved.listsCol != null) {
-      const layoutW = document.querySelector('.collection-layout')?.clientWidth || 720;
+      const layoutW = listsLayout?.clientWidth || 720;
       resolved.listsCol = Math.max(PANE_SPECS.listsCol.min, Math.min(resolved.listsCol, Math.max(PANE_SPECS.listsCol.min, Math.floor(layoutW * 0.45))));
     }
   }
 
   for (const [key, spec] of Object.entries(PANE_SPECS)) {
-    if (resolved[key] != null) root.style.setProperty(spec.cssVar, resolved[key] + 'px');
-    else root.style.removeProperty(spec.cssVar);
+    const targetEl = key === 'listsCol' ? listsLayout : panes;
+    if (!targetEl) continue;
+    if (resolved[key] != null) targetEl.style.setProperty(spec.cssVar, resolved[key] + 'px');
+    else targetEl.style.removeProperty(spec.cssVar);
   }
 }
 
@@ -475,19 +483,44 @@ function mountResizer(hostEl, key) {
     if (typeof hideHoverTip === 'function') hideHoverTip();
     const startX = e.clientX;
     const startW = hostEl.getBoundingClientRect().width;
+    const bounds = paneBounds(key, hostEl);
+    const isDrawer = key === 'inspector' && getComputedStyle(hostEl).position === 'absolute';
+    const targetEl = isDrawer ? hostEl : paneVarTarget(key);
+    const cols = (!isDrawer && targetEl) ? getComputedStyle(targetEl).gridTemplateColumns.trim().split(/\s+/) : [];
+    const flexIdx = (key === 'list' || key === 'listsCol') ? 1 : (cols.length >= 2 ? cols.length - 2 : -1);
+    const colIdx = (key === 'list' || key === 'listsCol') ? 0 : (cols.length - 1);
     const dir = spec.edge === 'right' ? 1 : -1;
     let currentW = startW;
+    let dragRaf = 0;
     handle.classList.add('is-dragging');
     document.body.classList.add('is-resizing-pane');
     handle.setPointerCapture?.(e.pointerId);
 
+    const flushDrag = () => {
+      dragRaf = 0;
+      const px = Math.round(currentW) + 'px';
+      if (isDrawer) {
+        hostEl.style.width = px;
+      } else if (targetEl && cols.length && colIdx >= 0) {
+        cols[colIdx] = px;
+        if (flexIdx >= 0 && cols[flexIdx]) cols[flexIdx] = 'minmax(0, 1fr)';
+        targetEl.style.gridTemplateColumns = cols.join(' ');
+      } else {
+        targetEl?.style.setProperty(spec.cssVar, px);
+      }
+    };
     const onMove = ev => {
-      const { min, max } = paneBounds(key, hostEl);
-      currentW = Math.max(min, Math.min(max, startW + (ev.clientX - startX) * dir));
-      document.documentElement.style.setProperty(spec.cssVar, Math.round(currentW) + 'px');
-      handle.setAttribute('aria-valuenow', String(Math.round(currentW)));
+      currentW = Math.max(bounds.min, Math.min(bounds.max, startW + (ev.clientX - startX) * dir));
+      if (!dragRaf) dragRaf = requestAnimationFrame(flushDrag);
     };
     const onUp = () => {
+      if (dragRaf) {
+        cancelAnimationFrame(dragRaf);
+        dragRaf = 0;
+      }
+      if (isDrawer) hostEl.style.removeProperty('width');
+      else targetEl?.style.removeProperty('grid-template-columns');
+      handle.setAttribute('aria-valuenow', String(Math.round(currentW)));
       handle.classList.remove('is-dragging');
       document.body.classList.remove('is-resizing-pane');
       window.removeEventListener('pointermove', onMove);

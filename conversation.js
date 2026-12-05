@@ -34,11 +34,12 @@ function dayKey(m){
   if(!Number.isFinite(ts))return '';
   return new Date(ts+7*3600000).toISOString().slice(0,10);
 }
+const DAY_FMT={id:new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}),en:new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})};
 function dayLabel(iso){
   if(!iso)return 'Riwayat percakapan';
   const todayIso=new Date(Date.now()+7*3600000).toISOString().slice(0,10);
   if(iso===todayIso)return D.prefs.language==='id'?'Hari ini':'Today';
-  return new Intl.DateTimeFormat(D.prefs.language==='id'?'id-ID':'en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(iso+'T12:00:00Z'));
+  return (D.prefs.language==='id'?DAY_FMT.id:DAY_FMT.en).format(new Date(iso+'T12:00:00Z'));
 }
 function conversationTimeline(c){
   const rows=visibleMessages(c),last=rows.at(-1)?.id;

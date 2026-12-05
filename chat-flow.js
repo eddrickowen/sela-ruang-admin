@@ -28,10 +28,36 @@ function scrollChat(smooth=false) {
 
 function autosizeComposer(input=$('#composer')) {
   if(!input||!('scrollHeight' in input))return;
-  const position=readThreadPosition();
-  input.style.height='0px';
-  input.style.height=Math.min(124,Math.max(37,input.scrollHeight))+'px';
-  restoreThreadPosition(position);
+  const val=input.value||'';
+  const prevLen=input._prevLen||0;
+  input._prevLen=val.length;
+  if(!val){
+    if(input.style.height){
+      const pos=readThreadPosition();
+      input.style.height='';
+      input._heightPx=0;
+      if(pos!==null)restoreThreadPosition(pos);
+    }
+    return;
+  }
+  const prevPx=input._heightPx||44;
+  const needsShrink=val.length<prevLen||val.includes('\n');
+  if(needsShrink){
+    const pos=readThreadPosition();
+    input.style.height='0px';
+    const nextPx=Math.min(124,Math.max(44,input.scrollHeight));
+    input.style.height=nextPx>44?nextPx+'px':'';
+    input._heightPx=nextPx;
+    if(nextPx!==prevPx)restoreThreadPosition(pos);
+  }else{
+    const nextPx=Math.min(124,Math.max(44,input.scrollHeight));
+    if(nextPx!==prevPx){
+      const pos=readThreadPosition();
+      input.style.height=nextPx>44?nextPx+'px':'';
+      input._heightPx=nextPx;
+      restoreThreadPosition(pos);
+    }
+  }
 }
 
 function syncReply(c) {
@@ -70,6 +96,7 @@ function paintConversation(c) {
   updateChatList(false);
   autosizeComposer();
   restoreThreadPosition(desk.scroll.get(c.id)??null);
+  if(typeof attachPaneResizers==='function')attachPaneResizers();
   restoreFocus();
 }
 

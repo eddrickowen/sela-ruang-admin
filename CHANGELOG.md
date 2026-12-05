@@ -4,6 +4,23 @@ All notable changes to **Sela Ruang Admin** are documented in this file.
 
 This project follows [Semantic Versioning](https://semver.org/) (`v0.x.y` during frontend prototype development prior to backend integration).
 
+## [v0.4.3] - 2026-12-05
+
+### Fixed
+- **Inspector resizer regression after switching chats**: `paintConversation()` in `chat-flow.js` now invokes `attachPaneResizers()` so the `.inspector > .ui-resizer` drag handle stays attached and draggable after switching threads without forcing a full `render()`.
+- **Dead-zone & modal DOM retention**: `closeModal()` (`dialogs.js`) and `closePalette()` (`commands.js`) now clear `#modal` HTML (`modal.innerHTML = ''`), clear pending palette timers, and release cached search arrays upon closing.
+
+### Performance
+- **Command Palette virtual cap & debouncing (`commands.js`)**: Pre-indexes localized/lowercase haystacks once per modal session, caps rendered DOM results at `PALETTE_MAX_RESULTS = 60` with a `.pal-more` narrowing notice, and debounces `#cmd-query` at `90ms` with instant flush on `Enter`. On a 152-chat / 5,250-message dataset, `"invoice"` search dropped from `12,858.4 ms` (`5,040` rows / `226,027` CDP nodes) to `247.4 ms` (`60` rows / `3,257` post-GC CDP nodes, **52x faster**).
+- **Direct grid-track pane resizing (`ui-components.js`, `ui-components.css`)**: Caches `paneBounds()` on `pointerdown`, throttles pointer moves to `requestAnimationFrame`, and updates `.panes` inline `gridTemplateColumns` (or mobile drawer width) directly during drag instead of mutating inherited `--pane-*` custom properties. Reduced 40-step resizer style recalculation from `987.81 ms` to `35.2 ms` (**28x faster**); replaced `transition: all` on `.team-acc-pill` with explicit color transitions and removed `body.is-resizing-pane *` wildcard overrides.
+- **Zero-thrash composer autosizing (`chat-flow.js`, `actions.js`)**: Tracks length and height via JS expandos (`_prevLen`, `_heightPx` aligned with CSS `min-height: 44px`), skips `height = '0px'` collapse and scroll-restore reads during single-line growth, and guards `closeSlashMenu()` when `#slash-popup` is already closed. Typing 40 single-line characters dropped from `125` layouts / `169` style recalcs to `44` layouts / `54` recalcs.
+- **Inbox pagination, search debouncing & hidden-pane skipping (`workspace.js`, `actions.js`, `core.js`, `jump.js`)**: Added progressive `chatListLimit = 60` batching with a `.list-more-btn` loader, debounced `#search-list`, `#contact-search`, and `#jump-search` at `100ms`, added early short-circuit `chatMatchesQuery()`, deduplicated `filtered()`/`filteredJumps()` passes per render, and skipped mounting hidden `.chatlist`/`.thread`/`.inspector` DOM on maximized tool views. Inbox 7-char search at 152 chats dropped from `912.7 ms` to `248.9 ms` (**3.7x faster**).
+- **Localization & media fast paths (`english.js`, `data.js`, `core.js`, `conversation.js`, `chat-features.js`)**: Added cached `labelCache` (bounded to 2,500 entries, reset on language change), numeric/punctuation fast-skip, `LOCALIZE_SKIP` subtree pruning, hoisted `Intl.DateTimeFormat` formatters (`CLOCK_FMT`, `DATE_FMT`, `DAY_FMT`), and `loading="lazy" decoding="async"` on avatar/chat images (`localizeNodes` during Inbox search dropped from `14,362` to `27`).
+
+### Memory & State Hygiene
+- **Orphan media & storage pruning (`workflow.js`, `actions.js`)**: Added `cleanupUnusedMedia()` to revoke unreferenced `blob:` URLs from `mediaUrls` and delete orphaned records from IndexedDB on reset, clear, import, and post-undo chat deletion.
+- **Bounded history & dead CSS removal (`core.js`, `workspace.js`, `delivery.js`, `whatsapp-theme.css`, `conversation.css`)**: Capped per-chat `log` at 60 entries, `D.aiHistory` at 30 turns per chat, and delivered `'sent'` outbox records at 20 per chat; removed dead top-header selectors (`.worktop`, `.desk-status`, `.tenant`, `.command-open`, `.rail-help`).
+
 ## [v0.4.2] - 2026-12-05
 
 ### Changed

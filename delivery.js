@@ -59,21 +59,28 @@ function armDelivery(){
 }
 function processQueue(now){
   let changed=false;
-  for(const c of D.chats)for(const j of queuedJobs(c)){
-    if(j.state!=='queued')continue;
-    const received=c.messages.slice(j.startIndex).some(m=>m.kind==='in');
-    const quote=j.quoteId?selectedMessage(c,j.quoteId):null;
-    const reason=j.pauseInbound&&received?'New inbound message':j.quoteId&&(!quote||!can(c,'quotes'))?'Original reply unavailable':
-      !D.accounts.some(a=>a.id===j.account)?'Sender changed':j.file&&!can(c,'media')?'Media disabled':
-      j.due>now?'':!D.accounts.some(a=>a.id===j.account&&a.online)?'Sender disconnected':now-j.due>300000?'Missed delivery window':'';
-    if(reason){j.state='paused';j.reason=reason;D.noticesRead=false;changed=true;continue}
-    if(j.due>now)continue;
-    const id='scheduled-'+j.id;
-    if(!c.messages.some(m=>m.id===id)){
-      pushDemoMessage(c,{id,text:j.text,file:j.file,scheduledFor:j.due,...(j.account!==c.acc?{fromAcc:j.account}:{}),...(quote?{quote:{id:quote.id,who:ownerLabel(c,quote),text:quotedText(quote)}}:{})});
+  for(const c of D.chats){
+    const list=queuedJobs(c);
+    for(const j of list){
+      if(j.state!=='queued')continue;
+      const received=c.messages.slice(j.startIndex).some(m=>m.kind==='in');
+      const quote=j.quoteId?selectedMessage(c,j.quoteId):null;
+      const reason=j.pauseInbound&&received?'New inbound message':j.quoteId&&(!quote||!can(c,'quotes'))?'Original reply unavailable':
+        !D.accounts.some(a=>a.id===j.account)?'Sender changed':j.file&&!can(c,'media')?'Media disabled':
+        j.due>now?'':!D.accounts.some(a=>a.id===j.account&&a.online)?'Sender disconnected':now-j.due>300000?'Missed delivery window':'';
+      if(reason){j.state='paused';j.reason=reason;D.noticesRead=false;changed=true;continue}
+      if(j.due>now)continue;
+      const id='scheduled-'+j.id;
+      if(!c.messages.some(m=>m.id===id)){
+        pushDemoMessage(c,{id,text:j.text,file:j.file,scheduledFor:j.due,...(j.account!==c.acc?{fromAcc:j.account}:{}),...(quote?{quote:{id:quote.id,who:ownerLabel(c,quote),text:quotedText(quote)}}:{})});
+      }
+      j.state='sent';j.deliveredAt=now;delete j.file;j.text='';
+      log(c,'Scheduled message sent in demo');changed=true;
     }
-    j.state='sent';j.deliveredAt=now;delete j.file;j.text='';
-    log(c,'Scheduled message sent in demo');changed=true;
+    if(list.length>20){
+      let sentCount=0;
+      c.outbox=list.filter(j=>j.state!=='sent'||++sentCount<=20);
+    }
   }
   return changed;
 }

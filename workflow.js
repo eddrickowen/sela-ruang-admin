@@ -207,6 +207,32 @@ async function restoreMedia(){
     get.onsuccess=()=>{if(get.result)mediaUrls.set(key,URL.createObjectURL(get.result));resolve()};get.onerror=()=>reject(get.error);
   })));render();if(location.hash.startsWith('#media/'))followJumpHash()}catch{notify('Saved attachments could not be opened')}
 }
+async function cleanupUnusedMedia(){
+  const activeKeys=new Set();
+  for(const c of D.chats){
+    if(c.pendingFile?.blobKey)activeKeys.add(c.pendingFile.blobKey);
+    for(const j of queuedJobs(c))if(j.file?.blobKey)activeKeys.add(j.file.blobKey);
+    for(const m of c.messages)if(m.file?.blobKey)activeKeys.add(m.file.blobKey);
+  }
+  for(const [key,url] of mediaUrls){
+    if(!activeKeys.has(key)){
+      URL.revokeObjectURL?.(url);
+      mediaUrls.delete(key);
+    }
+  }
+  if(!window.indexedDB)return;
+  try{
+    const db=await mediaDB();
+    const tx=db.transaction('files','readwrite');
+    const store=tx.objectStore('files');
+    const req=store.getAllKeys();
+    req.onsuccess=()=>{
+      for(const key of req.result||[]){
+        if(!activeKeys.has(key))store.delete(key);
+      }
+    };
+  }catch{}
+}
 const indonesia=Object.assign(Object.fromEntries(Object.entries({...localeData,...interfaceEnglish}).map(([id,en])=>[en,id])),{
   'Interface language':'Bahasa antarmuka','Conversation details':'Detail percakapan','Group messages':'Kelompokkan pesan','Save group':'Simpan kelompok','Group name':'Nama kelompok','Smart group':'Kelompok otomatis','Smart groups':'Kelompok otomatis','New smart group':'Kelompok otomatis baru','Any keyword (comma separated)':'Kata kunci (pisahkan dengan koma)','File extensions':'Ekstensi berkas','Filename contains':'Nama berkas memuat','Attachment type':'Jenis lampiran','Direction':'Arah','Any':'Semua','Either':'Keduanya','Received':'Diterima','Sent':'Dikirim','Image':'Gambar','Document':'Dokumen','From (WIB)':'Mulai (WIB)','Through (WIB)':'Sampai (WIB)','Conversation':'Percakapan','Select messages':'Pilih pesan','Saved':'Tersimpan','Work':'Pekerjaan','Chat label':'Label percakapan','Switch chat':'Ganti percakapan','Message groups':'Kelompok pesan','Internal notes':'Catatan internal','Pinned quotes':'Kutipan tersemat','Nothing here yet':'Belum ada data','Filter files by name or extension':'Cari nama atau ekstensi berkas','Go to message':'Ke pesan','Previous image':'Gambar sebelumnya','Next image':'Gambar berikutnya','Internal note · Team only':'Catatan internal · Hanya tim','New list':'Daftar baru','Edit group':'Ubah kelompok','Images and documents':'Gambar dan dokumen',
   'Search this conversation':'Cari di percakapan ini','Today · 17:00':'Hari ini · 17.00','Tomorrow · 09:00':'Besok · 09.00','Next Monday · 09:30':'Senin depan · 09.30','New inbound message':'Pesan masuk baru','Original reply unavailable':'Pesan asli tidak tersedia','Sender changed':'Pengirim berubah','Media disabled':'Media dinonaktifkan','Sender disconnected':'Pengirim terputus','Missed delivery window':'Melewati jadwal kirim','Choose a future time':'Pilih waktu yang akan datang','Enter a message or attach a file':'Tulis pesan atau lampirkan berkas','Schedule is no longer editable':'Jadwal sudah tidak dapat diubah','Schedule canceled':'Jadwal dibatalkan','Favorite chat':'Chat favorit','Pinned chat':'Chat disematkan','Group created':'Grup dibuat','Unsupported file type or file too large':'Jenis berkas tidak didukung atau terlalu besar','Attachment could not be saved. Check browser storage.':'Lampiran gagal disimpan. Periksa penyimpanan browser.','Saved attachments could not be opened':'Lampiran tersimpan gagal dibuka','Original message unavailable':'Pesan asli tidak tersedia','Message':'Pesan'

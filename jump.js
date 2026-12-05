@@ -130,8 +130,7 @@ function filteredJumps(){
   return jumpRecords().filter(r=>(jumpState.type==='Semua'||jumpState.type===r.type)&&
     (jumpState.account==='all'||jumpState.account===r.account)&&terms.every(t=>[r.title,r.description,r.type,englishLabel(r.type),...r.search].join(' ').toLowerCase().includes(t)));
 }
-function jumpResults(){
-  const rows=filteredJumps();
+function jumpResults(rows=filteredJumps()){
   return rows.length?rows.slice(0,jumpState.showLimit).map(jumpResult).join('')+
     (rows.length>jumpState.showLimit?btn('plus','Tampilkan lebih banyak','jumpMore'):''):
     empty('search-x','Tujuan tidak ditemukan','Coba nama kontak, nama berkas, atau nomor pesanan.');
@@ -139,13 +138,14 @@ function jumpResults(){
 function jumpPage(){
   const tabs=['Semua','Chat','Grup','Gambar','PDF','Video','Berkas'];
   const mode=D.prefs.mediaView||'row';
+  const rows=filteredJumps();
   return wrap(heading('Lompat ke','Temukan percakapan, grup, dan dokumen dari akun yang tersedia.'),
     `<section class="jump-surface"><div class="jump-controls">
     <label class="searchfield">${I('search',17)}<input id="jump-search" aria-label="Cari tujuan" placeholder="Cari nama, berkas atau nomor pesanan…" value="${E(jumpState.query)}"></label>
     ${accountSelect(jumpState.account,'jumpAccount')}</div>
     <div class="jump-toolbar"><div class="seg jump-tabs" aria-label="Jenis hasil">${tabs.map(t=>`<button type="button" class="${t===jumpState.type?'on':''}" aria-pressed="${t===jumpState.type}" ${wbAct('jumpType',t)}>${t}</button>`).join('')}</div><button type="button" class="wb-icon shelf-more" aria-haspopup="menu" aria-expanded="false" title="Display layout" aria-label="Display layout" ${wbAct('mediaViewMenu')}>${I('ellipsis',16)}</button></div>
-    <p class="jump-count" aria-live="polite">${filteredJumps().length} hasil</p>
-    <div id="jump-results" class="jump-results mode-${E(mode)}">${jumpResults()}</div></section>`);
+    <p class="jump-count" aria-live="polite">${rows.length} hasil</p>
+    <div id="jump-results" class="jump-results mode-${E(mode)}">${jumpResults(rows)}</div></section>`);
 }
 function openJump(type,query){
   if(type)jumpState.type=type;
@@ -155,8 +155,9 @@ function openJump(type,query){
 }
 function refreshJumps(){
   const list=$('#jump-results'),count=$('.jump-count');
-  if(list)list.innerHTML=jumpResults();
-  if(count)count.textContent=filteredJumps().length+' hasil';
+  const rows=filteredJumps();
+  if(list)list.innerHTML=jumpResults(rows);
+  if(count)count.textContent=rows.length+' hasil';
 }
 function jumpFromPayload(id,mode){
   const [cid,mid='']=id.split('|');
@@ -167,8 +168,14 @@ function jumpFromPayload(id,mode){
     notify('Tujuan tidak tersedia');
   }
 }
+let jumpSearchTimer=0;
 document.addEventListener('input',event=>{
-  if(event.target.id==='jump-search'){jumpState.query=event.target.value;jumpState.showLimit=50;refreshJumps();}
+  if(event.target.id==='jump-search'){
+    jumpState.query=event.target.value;jumpState.showLimit=50;
+    clearTimeout(jumpSearchTimer);
+    if(!jumpState.query.trim()){jumpSearchTimer=0;refreshJumps();}
+    else jumpSearchTimer=setTimeout(()=>{jumpSearchTimer=0;refreshJumps();},100);
+  }
 });
 document.addEventListener('change',event=>{
   if(event.target.dataset.field==='jumpAccount'){jumpState.account=event.target.value;jumpState.showLimit=50;refreshJumps();}
@@ -179,6 +186,7 @@ document.addEventListener('keydown',event=>{
   }
   if(event.target.id==='jump-search'&&event.key==='Enter'){
     event.preventDefault();
+    if(jumpSearchTimer){clearTimeout(jumpSearchTimer);jumpSearchTimer=0;refreshJumps();}
     $('#jump-results .jump-result, #jump-results .jump-card-btn')?.click();
   }
 });
