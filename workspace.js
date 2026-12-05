@@ -7,26 +7,48 @@ const NAV_LABELS = {
   inbox:'Inbox', boards:'Kanban', contacts:'Kontak', lists:'Daftar', jump:'Lompat', tasks:'Tugas', shift:'Shift',
   ops:'Operasi', ai:'Asisten', rules:'Otomasi', reports:'Laporan', settings:'Setelan'
 };
+function navCounts(key){
+  if(key==='inbox')return D.chats.filter(c=>!archived(c)&&c.unread).reduce((sum,c)=>sum+c.unread,0);
+  if(key==='tasks')return D.tasks.filter(t=>!t.done).length;
+  if(key==='shift')return D.handovers.filter(h=>!h.done).length;
+  if(key==='ops')return D.chats.reduce((n,c)=>n+(c.outbox||[]).filter(j=>j.state==='paused').length,0);
+  return 0;
+}
 function navBadge(key){
-  if(key==='inbox'){
-    const n=D.chats.filter(c=>!archived(c)&&c.unread).reduce((sum,c)=>sum+c.unread,0);
-    return n?`<i class="rail-badge" aria-hidden="true">${Math.min(n,99)}</i>`:'';
-  }
-  if(key==='tasks'&&D.tasks.some(t=>!t.done))return `<i class="rail-dot" aria-hidden="true"></i>`;
-  if(key==='shift'&&D.handovers.some(h=>!h.done))return `<i class="rail-dot" aria-hidden="true"></i>`;
-  return '';
+  const n=navCounts(key);
+  if(!n)return '';
+  if(key==='inbox')return `<i class="rail-badge" aria-hidden="true">${Math.min(n,99)}</i>`;
+  if(key==='ops')return `<i class="rail-dot amber" aria-hidden="true"></i>`;
+  return `<i class="rail-dot" aria-hidden="true"></i>`;
+}
+function navTip(key, title){
+  const en=D.prefs.lang!=='id';
+  const base=en?englishLabel(title):title;
+  const n=navCounts(key);
+  if(!n)return base;
+  if(key==='inbox')return `${base} · ${n} ${en?'unread':'belum dibaca'}`;
+  if(key==='tasks')return `${base} · ${n} ${en?'open':'terbuka'}`;
+  if(key==='shift')return `${base} · ${n} ${en?'pending':'menunggu'}`;
+  if(key==='ops')return `${base} · ${n} ${en?'paused':'dijeda'}`;
+  return base;
 }
 function navButton(key, className) {
   const [title,icon]=PAGES[key];
   const active=U.page===key;
   const isRail=className.includes('rail-btn');
-  return `<button type="button" class="${className}${active?' selected':''}" ${action('nav',key)} title="${E(title)}" aria-label="${E(title)}" ${isRail?'data-tip-pos="right"':''} ${active?'aria-current="page"':''}>${I(icon,isRail?19:18)}<span>${NAV_LABELS[key]}</span>${isRail?navBadge(key):''}</button>`;
+  const tip=isRail?navTip(key,title):title;
+  return `<button type="button" class="${className}${active?' selected':''}" ${action('nav',key)} title="${E(tip)}" aria-label="${E(tip)}" ${isRail?'data-tip-pos="right"':''} ${active?'aria-current="page"':''}>${I(icon,isRail?19:18)}<span>${NAV_LABELS[key]}</span>${isRail?navBadge(key):''}</button>`;
 }
 function rail() {
   const group=keys=>keys.map(key=>navButton(key,'rail-btn')).join('');
   const onlineCount=D.accounts.filter(a=>a.online).length;
-  return `<nav class="rail" aria-label="Modul ruang kerja"><div class="railnav">${group(['inbox','boards','contacts','lists'])}<hr>${group(['tasks','shift','ops'])}<hr>${group(['ai','rules','reports'])}</div>
-  <div class="railtail">${group(['settings'])}<button type="button" class="rail-help" data-tip-pos="right" ${wbAct('shortcuts')} title="Pintasan keyboard · ?" aria-label="Pintasan keyboard · ?">${I('circle-help',19)}</button><button type="button" class="rail-profile" data-tip-pos="right" ${action('settingsTab','Profil')} title="${E(D.prefs.name)} · ${onlineCount}/${D.accounts.length} akun terhubung" aria-label="${E(D.prefs.name)} · ${onlineCount}/${D.accounts.length} akun terhubung">${who({img:'initial',name:D.prefs.name},28)}<i class="profile-status ${onlineCount?'on':''}" aria-hidden="true"></i></button></div></nav>`;
+  const expanded=Boolean(D.prefs.railExpanded);
+  const en=D.prefs.lang!=='id';
+  const toggleLabel=expanded?(en?'Collapse sidebar':'Ringkas sidebar'):(en?'Expand sidebar':'Perluas sidebar');
+  const helpLabel=en?'Keyboard shortcuts · ?':'Pintasan keyboard · ?';
+  const profileLabel=`${D.prefs.name} · ${onlineCount}/${D.accounts.length} ${en?'accounts connected':'akun terhubung'}`;
+  return `<nav class="rail ${expanded?'expanded':''}" aria-label="Modul ruang kerja"><div class="railnav">${group(['inbox','boards','contacts','lists'])}<hr>${group(['tasks','shift','ops'])}<hr>${group(['ai','rules','reports'])}</div>
+  <div class="railtail"><hr><button type="button" class="rail-expand" data-tip-pos="right" ${wbAct('toggleRail')} title="${E(toggleLabel)}" aria-label="${E(toggleLabel)}" aria-expanded="${expanded}">${I('panel-left',18)}<span>${expanded?(en?'Collapse':'Ringkas'):(en?'Expand':'Perluas')}</span></button><button type="button" class="rail-help" data-tip-pos="right" ${wbAct('shortcuts')} title="${E(helpLabel)}" aria-label="${E(helpLabel)}">${I('circle-help',19)}<span>${en?'Shortcuts':'Pintasan'}</span></button>${group(['settings'])}<button type="button" class="rail-profile" data-tip-pos="right" ${action('settingsTab','Profil')} title="${E(profileLabel)}" aria-label="${E(profileLabel)}">${who({img:'initial',name:D.prefs.name},28)}<i class="profile-status ${onlineCount?'on':''}" aria-hidden="true"></i><span class="profile-label"><b>${E(D.prefs.name.split(' ')[0])}</b><small>${onlineCount}/${D.accounts.length} ${en?'online':'aktif'}</small></span></button></div></nav>`;
 }
 function mobileNavigation() {
  return `<nav class="mobile-nav" aria-label="Navigasi utama">${['inbox','boards','tasks'].map(key=>navButton(key,'mobile-navitem')).join('')}
@@ -198,7 +220,7 @@ function updateChatList(resetScroll=true) {
 
 /* Floating WhatsApp-style hover overlay tooltips for all icon buttons */
 let hoverTipEl=null,hoverTipTarget=null,hoverTipTimer=0;
-const TIP_SELECTOR='.rail-btn, .rail-help, .rail-profile, .inspect-tab, .wb-icon, .iconbtn, .thread-pill-btn, .header-order-pill, .mode-demo, .search-clear, .latest-message, .agent-input button[type="submit"]';
+const TIP_SELECTOR='.rail-btn, .rail-expand, .rail-help, .rail-profile, .inspect-tab, .wb-icon, .iconbtn, .thread-pill-btn, .header-order-pill, .mode-demo, .search-clear, .latest-message, .agent-input button[type="submit"]';
 function ensureHoverTip(){
   if(hoverTipEl&&hoverTipEl.isConnected)return hoverTipEl;
   hoverTipEl=document.createElement('div');
@@ -219,6 +241,7 @@ function readTipText(el){
   return el.dataset.tipText||el.getAttribute('aria-label')||'';
 }
 function positionHoverTip(el){
+  if(el.closest('.rail.expanded')){hideHoverTip();return;}
   const tip=ensureHoverTip();
   const text=readTipText(el);
   if(!text){hideHoverTip();return;}
@@ -266,6 +289,7 @@ if(!window.__selaTipInit){
     const el=e.target.closest?.(TIP_SELECTOR);
     if(!el||el===hoverTipTarget)return;
     if(el.getAttribute('title')){el.dataset.tipText=el.getAttribute('title');el.removeAttribute('title');}
+    if(el.closest('.rail.expanded')){hideHoverTip();return;}
     scheduleHoverTip(el,Boolean(hoverTipEl?.classList.contains('show')));
   });
   document.addEventListener('pointerout',e=>{

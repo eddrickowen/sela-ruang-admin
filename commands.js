@@ -186,6 +186,7 @@ function workspaceAction(el){const key=el.dataset.w,id=el.dataset.id;
  if(key==='workspaceMenu'){openWorkspaceMenu(el);return}
  if(key==='focus'){toggleFocus();return}
  if(key==='shortcuts'){showKeys();return}
+ if(key==='toggleRail'){D.prefs.railExpanded=!D.prefs.railExpanded;save();render();return}
  if(key==='jumpType'){jumpState.type=id;jumpState.showLimit=50;render();return}
  if(key==='jumpOpen'||key==='jumpMessage'||key==='jumpCopy'){jumpFromPayload(id,key==='jumpOpen'?'open':key==='jumpCopy'?'copy':'message');return}
  if(key.startsWith('wa:')){whatsCommand(key.slice(3),id);return}

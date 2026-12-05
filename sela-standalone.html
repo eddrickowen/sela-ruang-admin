@@ -892,24 +892,39 @@ button, .chatrow, .kanban-card, .rail-btn, .poll-option, .choice, .mini-stat, .o
   border-bottom-color: color-mix(in srgb, var(--accent) 55%, var(--line));
 }
 
-/* WhatsApp-style slim icon-only rail with circular buttons, badges & hover overlay tooltips */
-.rail { width: 60px; padding: 10px 0; }
+/* WhatsApp-style slim icon-only rail with circular buttons, badges, live tooltips & optional expand mode */
+.rail { width: 60px; padding: 10px 0; transition: width .16s ease; }
 .railnav, .railtail { gap: 4px; }
-.railnav hr { width: 24px; margin: 5px 0; }
-.rail .rail-btn { position: relative; display: grid; place-items: center; grid-template-columns: 1fr; grid-template-rows: 1fr; width: 40px; height: 40px; padding: 0; border-radius: 50%; color: var(--sub); }
-.rail .rail-btn > .ic { grid-column: 1; grid-row: 1; width: 19px; height: 19px; }
-.rail .rail-btn > span { display: none; }
-.rail .rail-btn:hover { background: var(--raised); color: var(--ink); }
+.railnav hr, .railtail hr { width: 24px; height: 1px; border: 0; background: var(--line); margin: 5px 0; opacity: 1; }
+.rail .rail-btn, .rail-expand, .rail-help { position: relative; display: grid; place-items: center; grid-template-columns: 1fr; grid-template-rows: 1fr; width: 40px; height: 40px; padding: 0; border-radius: 50%; color: var(--sub); }
+.rail .rail-btn > .ic, .rail-expand > .ic, .rail-help > .ic { grid-column: 1; grid-row: 1; width: 19px; height: 19px; flex: none; }
+.rail .rail-btn > span, .rail-expand > span, .rail-help > span, .rail-profile > .profile-label { display: none; }
+.rail .rail-btn:hover, .rail-expand:hover, .rail-help:hover { background: var(--raised); color: var(--ink); }
 .rail .rail-btn.selected { box-shadow: none; background: var(--selected); color: var(--accent); }
 .rail-badge { position: absolute; top: 1px; right: 1px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: var(--r-pill); background: var(--accent); color: #0b1410; font-style: normal; font-size: 10px; font-weight: 700; display: grid; place-items: center; line-height: 1; border: 2px solid var(--ui-chrome); pointer-events: none; }
 :root[data-theme="light"] .rail-badge { color: #ffffff; }
 .rail-dot { position: absolute; top: 5px; right: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); border: 2px solid var(--ui-chrome); pointer-events: none; }
-.rail-help { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--sub); }
-.rail-help:hover { background: var(--raised); color: var(--ink); }
+.rail-dot.amber { background: var(--amber); }
 .rail-profile { position: relative; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; }
 .rail-profile:hover { background: var(--raised); }
+.rail-profile .avatar { box-shadow: 0 0 0 1px var(--line-strong); }
 .profile-status { position: absolute; right: 4px; bottom: 4px; width: 9px; height: 9px; border-radius: 50%; background: var(--muted); border: 2px solid var(--ui-chrome); }
 .profile-status.on { background: var(--accent); }
+
+/* Expanded sidebar mode (Antigravity / Linear style toggle) */
+.rail.expanded { width: 196px; padding: 10px 0; }
+.rail.expanded .railnav, .rail.expanded .railtail { align-items: stretch; padding: 0 8px; gap: 2px; }
+.rail.expanded .railnav hr, .rail.expanded .railtail hr { width: calc(100% - 12px); margin: 6px auto; }
+.rail.expanded .rail-btn, .rail.expanded .rail-expand, .rail.expanded .rail-help, .rail.expanded .rail-profile { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; height: 36px; padding: 0 10px; border-radius: var(--r-md); text-align: left; }
+.rail.expanded .rail-btn > span, .rail.expanded .rail-expand > span, .rail.expanded .rail-help > span { display: inline; font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rail.expanded .rail-btn.selected > span { font-weight: 600; }
+.rail.expanded .rail-badge { position: static; margin-left: auto; border: 0; }
+.rail.expanded .rail-dot { position: static; margin-left: auto; border: 0; width: 7px; height: 7px; }
+.rail.expanded .rail-profile { height: 42px; padding: 0 8px; }
+.rail.expanded .rail-profile > .profile-label { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.rail.expanded .rail-profile > .profile-label b { font-size: 12px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rail.expanded .rail-profile > .profile-label small { font-size: 11px; color: var(--sub); }
+.rail.expanded .profile-status { left: 27px; right: auto; bottom: 6px; }
 
 /* Antigravity + WhatsApp clean chatlist & symmetrical filter buttons */
 .listhead { padding: 12px 12px 10px; border-bottom: 1px solid var(--line); }
@@ -2113,26 +2128,48 @@ const NAV_LABELS = {
   inbox:'Inbox', boards:'Kanban', contacts:'Kontak', lists:'Daftar', jump:'Lompat', tasks:'Tugas', shift:'Shift',
   ops:'Operasi', ai:'Asisten', rules:'Otomasi', reports:'Laporan', settings:'Setelan'
 };
+function navCounts(key){
+  if(key==='inbox')return D.chats.filter(c=>!archived(c)&&c.unread).reduce((sum,c)=>sum+c.unread,0);
+  if(key==='tasks')return D.tasks.filter(t=>!t.done).length;
+  if(key==='shift')return D.handovers.filter(h=>!h.done).length;
+  if(key==='ops')return D.chats.reduce((n,c)=>n+(c.outbox||[]).filter(j=>j.state==='paused').length,0);
+  return 0;
+}
 function navBadge(key){
-  if(key==='inbox'){
-    const n=D.chats.filter(c=>!archived(c)&&c.unread).reduce((sum,c)=>sum+c.unread,0);
-    return n?`<i class="rail-badge" aria-hidden="true">${Math.min(n,99)}</i>`:'';
-  }
-  if(key==='tasks'&&D.tasks.some(t=>!t.done))return `<i class="rail-dot" aria-hidden="true"></i>`;
-  if(key==='shift'&&D.handovers.some(h=>!h.done))return `<i class="rail-dot" aria-hidden="true"></i>`;
-  return '';
+  const n=navCounts(key);
+  if(!n)return '';
+  if(key==='inbox')return `<i class="rail-badge" aria-hidden="true">${Math.min(n,99)}</i>`;
+  if(key==='ops')return `<i class="rail-dot amber" aria-hidden="true"></i>`;
+  return `<i class="rail-dot" aria-hidden="true"></i>`;
+}
+function navTip(key, title){
+  const en=D.prefs.lang!=='id';
+  const base=en?englishLabel(title):title;
+  const n=navCounts(key);
+  if(!n)return base;
+  if(key==='inbox')return `${base} · ${n} ${en?'unread':'belum dibaca'}`;
+  if(key==='tasks')return `${base} · ${n} ${en?'open':'terbuka'}`;
+  if(key==='shift')return `${base} · ${n} ${en?'pending':'menunggu'}`;
+  if(key==='ops')return `${base} · ${n} ${en?'paused':'dijeda'}`;
+  return base;
 }
 function navButton(key, className) {
   const [title,icon]=PAGES[key];
   const active=U.page===key;
   const isRail=className.includes('rail-btn');
-  return `<button type="button" class="${className}${active?' selected':''}" ${action('nav',key)} title="${E(title)}" aria-label="${E(title)}" ${isRail?'data-tip-pos="right"':''} ${active?'aria-current="page"':''}>${I(icon,isRail?19:18)}<span>${NAV_LABELS[key]}</span>${isRail?navBadge(key):''}</button>`;
+  const tip=isRail?navTip(key,title):title;
+  return `<button type="button" class="${className}${active?' selected':''}" ${action('nav',key)} title="${E(tip)}" aria-label="${E(tip)}" ${isRail?'data-tip-pos="right"':''} ${active?'aria-current="page"':''}>${I(icon,isRail?19:18)}<span>${NAV_LABELS[key]}</span>${isRail?navBadge(key):''}</button>`;
 }
 function rail() {
   const group=keys=>keys.map(key=>navButton(key,'rail-btn')).join('');
   const onlineCount=D.accounts.filter(a=>a.online).length;
-  return `<nav class="rail" aria-label="Modul ruang kerja"><div class="railnav">${group(['inbox','boards','contacts','lists'])}<hr>${group(['tasks','shift','ops'])}<hr>${group(['ai','rules','reports'])}</div>
-  <div class="railtail">${group(['settings'])}<button type="button" class="rail-help" data-tip-pos="right" ${wbAct('shortcuts')} title="Pintasan keyboard · ?" aria-label="Pintasan keyboard · ?">${I('circle-help',19)}</button><button type="button" class="rail-profile" data-tip-pos="right" ${action('settingsTab','Profil')} title="${E(D.prefs.name)} · ${onlineCount}/${D.accounts.length} akun terhubung" aria-label="${E(D.prefs.name)} · ${onlineCount}/${D.accounts.length} akun terhubung">${who({img:'initial',name:D.prefs.name},28)}<i class="profile-status ${onlineCount?'on':''}" aria-hidden="true"></i></button></div></nav>`;
+  const expanded=Boolean(D.prefs.railExpanded);
+  const en=D.prefs.lang!=='id';
+  const toggleLabel=expanded?(en?'Collapse sidebar':'Ringkas sidebar'):(en?'Expand sidebar':'Perluas sidebar');
+  const helpLabel=en?'Keyboard shortcuts · ?':'Pintasan keyboard · ?';
+  const profileLabel=`${D.prefs.name} · ${onlineCount}/${D.accounts.length} ${en?'accounts connected':'akun terhubung'}`;
+  return `<nav class="rail ${expanded?'expanded':''}" aria-label="Modul ruang kerja"><div class="railnav">${group(['inbox','boards','contacts','lists'])}<hr>${group(['tasks','shift','ops'])}<hr>${group(['ai','rules','reports'])}</div>
+  <div class="railtail"><hr><button type="button" class="rail-expand" data-tip-pos="right" ${wbAct('toggleRail')} title="${E(toggleLabel)}" aria-label="${E(toggleLabel)}" aria-expanded="${expanded}">${I('panel-left',18)}<span>${expanded?(en?'Collapse':'Ringkas'):(en?'Expand':'Perluas')}</span></button><button type="button" class="rail-help" data-tip-pos="right" ${wbAct('shortcuts')} title="${E(helpLabel)}" aria-label="${E(helpLabel)}">${I('circle-help',19)}<span>${en?'Shortcuts':'Pintasan'}</span></button>${group(['settings'])}<button type="button" class="rail-profile" data-tip-pos="right" ${action('settingsTab','Profil')} title="${E(profileLabel)}" aria-label="${E(profileLabel)}">${who({img:'initial',name:D.prefs.name},28)}<i class="profile-status ${onlineCount?'on':''}" aria-hidden="true"></i><span class="profile-label"><b>${E(D.prefs.name.split(' ')[0])}</b><small>${onlineCount}/${D.accounts.length} ${en?'online':'aktif'}</small></span></button></div></nav>`;
 }
 function mobileNavigation() {
  return `<nav class="mobile-nav" aria-label="Navigasi utama">${['inbox','boards','tasks'].map(key=>navButton(key,'mobile-navitem')).join('')}
@@ -2304,7 +2341,7 @@ function updateChatList(resetScroll=true) {
 
 /* Floating WhatsApp-style hover overlay tooltips for all icon buttons */
 let hoverTipEl=null,hoverTipTarget=null,hoverTipTimer=0;
-const TIP_SELECTOR='.rail-btn, .rail-help, .rail-profile, .inspect-tab, .wb-icon, .iconbtn, .thread-pill-btn, .header-order-pill, .mode-demo, .search-clear, .latest-message, .agent-input button[type="submit"]';
+const TIP_SELECTOR='.rail-btn, .rail-expand, .rail-help, .rail-profile, .inspect-tab, .wb-icon, .iconbtn, .thread-pill-btn, .header-order-pill, .mode-demo, .search-clear, .latest-message, .agent-input button[type="submit"]';
 function ensureHoverTip(){
   if(hoverTipEl&&hoverTipEl.isConnected)return hoverTipEl;
   hoverTipEl=document.createElement('div');
@@ -2325,6 +2362,7 @@ function readTipText(el){
   return el.dataset.tipText||el.getAttribute('aria-label')||'';
 }
 function positionHoverTip(el){
+  if(el.closest('.rail.expanded')){hideHoverTip();return;}
   const tip=ensureHoverTip();
   const text=readTipText(el);
   if(!text){hideHoverTip();return;}
@@ -2372,6 +2410,7 @@ if(!window.__selaTipInit){
     const el=e.target.closest?.(TIP_SELECTOR);
     if(!el||el===hoverTipTarget)return;
     if(el.getAttribute('title')){el.dataset.tipText=el.getAttribute('title');el.removeAttribute('title');}
+    if(el.closest('.rail.expanded')){hideHoverTip();return;}
     scheduleHoverTip(el,Boolean(hoverTipEl?.classList.contains('show')));
   });
   document.addEventListener('pointerout',e=>{
@@ -2581,6 +2620,7 @@ function workspaceAction(el){const key=el.dataset.w,id=el.dataset.id;
  if(key==='workspaceMenu'){openWorkspaceMenu(el);return}
  if(key==='focus'){toggleFocus();return}
  if(key==='shortcuts'){showKeys();return}
+ if(key==='toggleRail'){D.prefs.railExpanded=!D.prefs.railExpanded;save();render();return}
  if(key==='jumpType'){jumpState.type=id;jumpState.showLimit=50;render();return}
  if(key==='jumpOpen'||key==='jumpMessage'||key==='jumpCopy'){jumpFromPayload(id,key==='jumpOpen'?'open':key==='jumpCopy'?'copy':'message');return}
  if(key.startsWith('wa:')){whatsCommand(key.slice(3),id);return}

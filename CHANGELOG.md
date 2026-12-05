@@ -4,6 +4,15 @@ All notable changes to **Sela Ruang Admin** are documented in this file.
 
 This project follows [Semantic Versioning](https://semver.org/) (`v0.x.y` during frontend prototype development prior to backend integration).
 
+## [v0.3.3] - 2026-12-04
+
+### Added
+- **1-click Expand / Collapse Sidebar toggle**: Keep the slim `60px` WhatsApp icon-only rail by default, or click the sidebar toggle (`panel-left`) to expand to a `196px` labeled navigation rail with inline counts/dots and user profile summary (persisted across sessions; redundant right-side tooltips auto-hide when expanded).
+- **Live context in sidebar hover tooltips**: Collapsed rail tooltips now display real-time counts (`Inbox · 10 unread`, `Tasks and reminders · 3 open`, `Handover · N pending`, `Team operations · N paused`), plus a subtle amber indicator dot on `Operations` when scheduled messages are paused.
+
+### Changed
+- **Standardized sidebar utility footer**: Reorganized the bottom utility group with a hairline divider into `Expand/Collapse` → `Shortcuts (?)` → `Settings` → `Profile (AR)` pinned at the bottom, and added a crisp hairline ring around the `AR` avatar.
+
 ## [v0.3.2] - 2026-12-04
 
 ### Changed
