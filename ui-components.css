@@ -206,3 +206,111 @@
 .ui-or-group { margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
 .reply-identity.is-blocked { color: var(--amber); border-color: color-mix(in srgb, var(--amber) 40%, var(--line)); background: var(--note-bg); }
 
+/* ==========================================================================
+   Resizable Sidebar & Split-Pane Tracks + Drag Handles (Desktop > 640px)
+   ========================================================================== */
+body.is-resizing-pane, body.is-resizing-pane * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+.chatlist, .toolpane, .collection-tabs, .inspector { position: relative; }
+
+@media (min-width: 641px) {
+  .panes:not(.focus-thread):not(.has-tool) {
+    grid-template-columns: var(--pane-list, clamp(245px, 22vw, 320px)) minmax(290px, 1fr) var(--pane-inspector, clamp(260px, 22vw, 315px));
+  }
+  .panes.no-inspector:not(.focus-thread):not(.has-tool),
+  .panes:not(.focus-thread):not(.has-tool):has(>.thread:last-child) {
+    grid-template-columns: var(--pane-list, clamp(245px, 22vw, 320px)) minmax(0, 1fr);
+  }
+  .panes.has-tool:not(.tool-max) {
+    grid-template-columns: minmax(280px, 1fr) var(--pane-tool, minmax(410px, 1.35fr));
+  }
+  .collection-layout {
+    grid-template-columns: var(--pane-lists, minmax(170px, 220px)) minmax(0, 1fr);
+  }
+  .has-tool > .inspector.drawer-open {
+    position: absolute;
+    width: min(var(--pane-inspector, 340px), 95%);
+  }
+}
+@media (min-width: 1180px) {
+  .panes.has-tool:not(.tool-max) {
+    grid-template-columns: var(--pane-list, clamp(220px, 19vw, 300px)) minmax(320px, 1fr) var(--pane-tool, minmax(380px, 1.15fr));
+  }
+}
+@media (min-width: 641px) and (max-width: 1050px) {
+  .panes:not(.focus-thread):not(.has-tool) {
+    grid-template-columns: var(--pane-list, 245px) minmax(0, 1fr);
+  }
+  .inspector.drawer-open {
+    position: absolute;
+    width: min(var(--pane-inspector, 315px), 95%);
+  }
+}
+@media (max-width: 820px) {
+  .panes.has-tool:not(.tool-max) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Crisp invisible-until-hovered Antigravity/VS Code edge resizer */
+.ui-resizer {
+  position: absolute; top: 0; bottom: 0; width: 8px; z-index: 12;
+  cursor: col-resize; touch-action: none;
+  display: flex; align-items: center;
+  outline: none;
+}
+.ui-resizer.is-right { right: 0; justify-content: flex-end; }
+.ui-resizer.is-left { left: 0; justify-content: flex-start; }
+.collection-tabs > .ui-resizer.is-right { right: -9px; width: 9px; justify-content: center; }
+.ui-resizer-bar {
+  display: block; width: 2px; height: 100%; background: transparent;
+  position: relative; transition: background .14s ease;
+}
+.ui-resizer-bar::after {
+  content: ''; position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 4px; height: 32px; border-radius: 99px;
+  background: transparent; transition: background .14s ease, height .14s ease;
+}
+.ui-resizer.is-right .ui-resizer-bar::after { left: 0; transform: translate(-25%, -50%); }
+.ui-resizer.is-left .ui-resizer-bar::after { left: 100%; transform: translate(-75%, -50%); }
+.collection-tabs > .ui-resizer.is-right .ui-resizer-bar::after { left: 50%; transform: translate(-50%, -50%); }
+.ui-resizer:hover .ui-resizer-bar,
+.ui-resizer:focus-visible .ui-resizer-bar,
+.ui-resizer.is-dragging .ui-resizer-bar {
+  background: color-mix(in srgb, var(--accent) 80%, transparent);
+}
+.ui-resizer:hover .ui-resizer-bar::after,
+.ui-resizer:focus-visible .ui-resizer-bar::after,
+.ui-resizer.is-dragging .ui-resizer-bar::after {
+  background: var(--accent);
+}
+.ui-resizer.is-dragging .ui-resizer-bar::after { height: 48px; }
+
+/* Auto-adapt Media thumbnail grid columns smoothly as Inspector widens */
+.shelf-media-grid { grid-template-columns: repeat(auto-fill, minmax(126px, 1fr)); }
+
+/* Container-responsive thread header so dragging sidebars wider never squishes contact title */
+.thread { container-type: inline-size; container-name: thread; }
+.threadhead .grow { min-width: 0; overflow: hidden; }
+.thread-title .switch-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.threadhead .threadsub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-wrap: nowrap; }
+@container thread (max-width: 600px) {
+  .threadhead { padding: 0 10px; gap: 5px; }
+  .threadhead .header-acc-pill { display: none; }
+  .threadhead .thread-pill-btn { width: 30px; padding: 0; }
+  .threadhead .thread-pill-btn span { display: none; }
+}
+@container thread (max-width: 440px) {
+  .threadhead .header-order-pill,
+  .threadhead .header-ai { display: none; }
+}
+
+@media (max-width: 640px) {
+  .ui-resizer { display: none !important; }
+}
+
+
+

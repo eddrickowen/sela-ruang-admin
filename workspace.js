@@ -189,6 +189,7 @@ function render(){
  if(c&&$('.agent-scroll'))$('.agent-scroll').scrollTop=desk.assistantScroll[c.id]||0;
  if(opened&&$('.toolpane .page-scroll'))$('.toolpane .page-scroll').scrollTop=desk.toolScroll[U.page]||0;
  document.title=englishLabel(PAGES[U.page][0])+' · Sela';
+ if(typeof attachPaneResizers==='function')attachPaneResizers();
  restoreFocus();
 }
 function openInspector(t){if(!active())return;U.mobile='thread';desk.inspector=t==='Saved'?'Work':t;desk.hidden=false;desk.focus=false;U.side=true;if(t!=='Search'){D.prefs.inspectorTab=desk.inspector;D.prefs.inspectorHidden=false;save()}render()}

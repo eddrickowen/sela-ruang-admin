@@ -348,3 +348,213 @@ const UI = {
     showModal(uiT('Delete WhatsApp account', 'Hapus akun WhatsApp'), html);
   }
 };
+
+/* ==========================================================================
+   Reusable Resizable Sidebar / Split-Pane Controller (v0.4.1)
+   Supports Inbox list, Right Inspector (all tabs & drawer), Split Toolpane,
+   and Lists sidebar. Excludes far-left navigation rail per user preference.
+   ========================================================================== */
+const PANE_SPECS = {
+  list:      { cssVar: '--pane-list',      min: 220, max: 480, def: 310, edge: 'right', labelEn: 'Resize inbox list',       labelId: 'Ubah lebar daftar inbox' },
+  inspector: { cssVar: '--pane-inspector', min: 260, max: 540, def: 315, edge: 'left',  labelEn: 'Resize conversation panel', labelId: 'Ubah lebar panel percakapan' },
+  tool:      { cssVar: '--pane-tool',      min: 360, max: 960, def: 540, edge: 'left',  labelEn: 'Resize tool panel',       labelId: 'Ubah lebar panel alat' },
+  listsCol:  { cssVar: '--pane-lists',     min: 160, max: 380, def: 220, edge: 'right', labelEn: 'Resize saved lists',      labelId: 'Ubah lebar daftar tersimpan' }
+};
+
+function paneBounds(key, hostEl) {
+  const spec = PANE_SPECS[key];
+  const panes = document.querySelector('.panes');
+  const total = panes?.clientWidth || window.innerWidth;
+  if (key === 'list') {
+    const inspEl = (!desk.hidden && !panes?.classList.contains('has-tool')) ? document.querySelector('.inspector') : null;
+    const inspW = (inspEl && getComputedStyle(inspEl).position !== 'absolute') ? (inspEl.offsetWidth || 0) : 0;
+    const toolW = (panes?.classList.contains('has-tool') && !panes.classList.contains('tool-max')) ? (document.querySelector('.toolpane')?.offsetWidth || 0) : 0;
+    const maxSafe = Math.max(spec.min, Math.min(spec.max, total - inspW - toolW - 320));
+    return { min: spec.min, max: maxSafe };
+  }
+  if (key === 'inspector') {
+    const isDrawer = hostEl?.classList.contains('drawer-open') && getComputedStyle(hostEl).position === 'absolute';
+    const listW = isDrawer ? 0 : (document.querySelector('.chatlist')?.offsetWidth || 0);
+    const maxSafe = Math.max(spec.min, Math.min(spec.max, isDrawer ? Math.floor(total * 0.9) : (total - listW - 320)));
+    return { min: spec.min, max: maxSafe };
+  }
+  if (key === 'tool') {
+    const listW = (window.innerWidth >= 1180) ? (document.querySelector('.chatlist')?.offsetWidth || 0) : 0;
+    const maxSafe = Math.max(spec.min, Math.min(spec.max, total - listW - 320));
+    return { min: spec.min, max: maxSafe };
+  }
+  if (key === 'listsCol') {
+    const layoutW = hostEl?.parentElement?.clientWidth || 720;
+    return { min: spec.min, max: Math.max(spec.min, Math.min(spec.max, Math.floor(layoutW * 0.45))) };
+  }
+  return { min: spec.min, max: spec.max };
+}
+
+function applyPaneWidths() {
+  const root = document.documentElement;
+  const saved = D?.prefs?.paneWidths || {};
+  const panes = document.querySelector('.panes');
+  const total = panes?.clientWidth || Math.max(0, window.innerWidth - 54);
+  const hasTool = Boolean(panes?.classList.contains('has-tool'));
+  const toolMax = Boolean(panes?.classList.contains('tool-max'));
+  const dockedInsp = Boolean(panes && !hasTool && !panes.classList.contains('no-inspector') && !panes.classList.contains('focus-thread') && window.innerWidth > 1050 && panes.querySelector(':scope > .inspector'));
+  const dockedList = Boolean(panes && !panes.classList.contains('focus-thread') && (!hasTool || (!toolMax && window.innerWidth >= 1180)));
+
+  const resolved = {};
+  for (const [key, spec] of Object.entries(PANE_SPECS)) {
+    const v = Number(saved[key]);
+    if (Number.isFinite(v) && v >= spec.min) resolved[key] = Math.min(spec.max, Math.round(v));
+  }
+
+  // Clamp applied desktop pane widths safely to current viewport without overwriting saved prefs
+  if (window.innerWidth > 640 && total > 0) {
+    if (!hasTool && dockedList && dockedInsp) {
+      const budget = Math.max(PANE_SPECS.list.min + PANE_SPECS.inspector.min, total - 320);
+      const l = resolved.list ?? PANE_SPECS.list.def;
+      const r = resolved.inspector ?? PANE_SPECS.inspector.def;
+      if (l + r > budget) {
+        const excess = l + r - budget;
+        if (resolved.list != null) resolved.list = Math.max(PANE_SPECS.list.min, Math.round(l - excess * (l / (l + r))));
+        if (resolved.inspector != null) resolved.inspector = Math.max(PANE_SPECS.inspector.min, Math.round(r - excess * (r / (l + r))));
+      }
+    } else if (!hasTool && dockedList && resolved.list != null) {
+      resolved.list = Math.max(PANE_SPECS.list.min, Math.min(resolved.list, Math.max(PANE_SPECS.list.min, total - 320)));
+    }
+    if (hasTool && !toolMax && window.innerWidth > 820) {
+      const l = (window.innerWidth >= 1180) ? (resolved.list ?? 260) : 0;
+      const minThread = window.innerWidth >= 1180 ? 320 : 280;
+      if (resolved.tool != null) {
+        resolved.tool = Math.max(PANE_SPECS.tool.min, Math.min(resolved.tool, Math.max(PANE_SPECS.tool.min, total - l - minThread)));
+      }
+      if (window.innerWidth >= 1180 && resolved.list != null) {
+        const t = resolved.tool ?? PANE_SPECS.tool.def;
+        resolved.list = Math.max(PANE_SPECS.list.min, Math.min(resolved.list, Math.max(PANE_SPECS.list.min, total - t - 320)));
+      }
+    }
+    if (resolved.listsCol != null) {
+      const layoutW = document.querySelector('.collection-layout')?.clientWidth || 720;
+      resolved.listsCol = Math.max(PANE_SPECS.listsCol.min, Math.min(resolved.listsCol, Math.max(PANE_SPECS.listsCol.min, Math.floor(layoutW * 0.45))));
+    }
+  }
+
+  for (const [key, spec] of Object.entries(PANE_SPECS)) {
+    if (resolved[key] != null) root.style.setProperty(spec.cssVar, resolved[key] + 'px');
+    else root.style.removeProperty(spec.cssVar);
+  }
+}
+
+function savePaneWidth(key, px) {
+  D.prefs ||= {};
+  D.prefs.paneWidths ||= {};
+  if (px === null) delete D.prefs.paneWidths[key];
+  else D.prefs.paneWidths[key] = Math.round(px);
+  applyPaneWidths();
+  save();
+}
+
+function mountResizer(hostEl, key) {
+  if (!hostEl || hostEl.querySelector(`:scope > .ui-resizer[data-pane="${key}"]`)) return;
+  const spec = PANE_SPECS[key];
+  const handle = document.createElement('div');
+  handle.className = `ui-resizer is-${spec.edge}`;
+  handle.dataset.pane = key;
+  handle.setAttribute('role', 'separator');
+  handle.setAttribute('aria-orientation', 'vertical');
+  handle.setAttribute('aria-valuemin', String(spec.min));
+  handle.setAttribute('aria-valuemax', String(spec.max));
+  handle.setAttribute('tabindex', '0');
+  const label = uiEn() ? spec.labelEn : spec.labelId;
+  const hint = uiT('Drag to resize · Double-click to reset', 'Seret untuk ubah ukuran · Klik ganda untuk reset');
+  handle.setAttribute('aria-label', label);
+  handle.setAttribute('title', `${label} · ${hint}`);
+  handle.innerHTML = '<i class="ui-resizer-bar" aria-hidden="true"></i>';
+
+  handle.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || window.innerWidth <= 640) return;
+    e.preventDefault();
+    if (typeof hideHoverTip === 'function') hideHoverTip();
+    const startX = e.clientX;
+    const startW = hostEl.getBoundingClientRect().width;
+    const dir = spec.edge === 'right' ? 1 : -1;
+    let currentW = startW;
+    handle.classList.add('is-dragging');
+    document.body.classList.add('is-resizing-pane');
+    handle.setPointerCapture?.(e.pointerId);
+
+    const onMove = ev => {
+      const { min, max } = paneBounds(key, hostEl);
+      currentW = Math.max(min, Math.min(max, startW + (ev.clientX - startX) * dir));
+      document.documentElement.style.setProperty(spec.cssVar, Math.round(currentW) + 'px');
+      handle.setAttribute('aria-valuenow', String(Math.round(currentW)));
+    };
+    const onUp = () => {
+      handle.classList.remove('is-dragging');
+      document.body.classList.remove('is-resizing-pane');
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+      if (Math.abs(currentW - startW) >= 2) savePaneWidth(key, currentW);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+  });
+
+  handle.addEventListener('dblclick', e => {
+    e.preventDefault();
+    savePaneWidth(key, null);
+    notify(uiT('Panel width reset to default', 'Lebar panel dikembalikan ke bawaan'));
+  });
+
+  handle.addEventListener('keydown', e => {
+    if (window.innerWidth <= 640) return;
+    const dir = spec.edge === 'right' ? 1 : -1;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      e.preventDefault();
+      const step = (e.key === 'ArrowRight' ? 16 : -16) * dir;
+      const { min, max } = paneBounds(key, hostEl);
+      const next = Math.max(min, Math.min(max, hostEl.getBoundingClientRect().width + step));
+      savePaneWidth(key, next);
+      handle.setAttribute('aria-valuenow', String(Math.round(next)));
+    } else if (e.key === 'Home' || e.key === 'Enter') {
+      e.preventDefault();
+      savePaneWidth(key, null);
+      notify(uiT('Panel width reset to default', 'Lebar panel dikembalikan ke bawaan'));
+    }
+  });
+
+  hostEl.appendChild(handle);
+}
+
+function attachPaneResizers() {
+  applyPaneWidths();
+  if (window.innerWidth <= 640) return;
+  const panes = document.querySelector('.panes');
+  if (!panes) return;
+  const isFocus = panes.classList.contains('focus-thread');
+  const hasTool = panes.classList.contains('has-tool');
+  const toolMax = panes.classList.contains('tool-max');
+  if (!isFocus && (!hasTool || (!toolMax && window.innerWidth >= 1180))) {
+    mountResizer(panes.querySelector(':scope > .chatlist'), 'list');
+  }
+  const insp = panes.querySelector(':scope > .inspector');
+  if (insp && getComputedStyle(insp).display !== 'none') {
+    mountResizer(insp, 'inspector');
+  }
+  if (hasTool && !toolMax && window.innerWidth > 820) {
+    mountResizer(panes.querySelector(':scope > .toolpane'), 'tool');
+  }
+  const listsCol = document.querySelector('.collection-layout > .collection-tabs');
+  if (listsCol) mountResizer(listsCol, 'listsCol');
+}
+
+let paneResizeRaf = 0;
+window.addEventListener('resize', () => {
+  if (paneResizeRaf) return;
+  paneResizeRaf = requestAnimationFrame(() => {
+    paneResizeRaf = 0;
+    attachPaneResizers();
+  });
+});
+
+

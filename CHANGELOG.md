@@ -4,6 +4,17 @@ All notable changes to **Sela Ruang Admin** are documented in this file.
 
 This project follows [Semantic Versioning](https://semver.org/) (`v0.x.y` during frontend prototype development prior to backend integration).
 
+## [v0.4.1] - 2026-12-05
+
+### Added
+- **Reusable Drag-Resizable Workspace Sidebars & Split Panes (`ui-components.js` + `ui-components.css`)**: Added a unified vertical edge-resizer controller (`.ui-resizer`) with invisible-until-hovered emerald seam highlight and grip pill across every workspace sidebar section — intentionally keeping the far-left navigation rail (`.rail`) fixed/toggleable:
+  - **Inbox chat list** (`.chatlist`, right edge, `220px–480px`)
+  - **Right Conversation Inspector** (`.inspector`, left edge, `260px–540px` — works across `Assistant`, `Details`, `Media`, `Work`, `Search messages`, and tablet/tool overlay drawer mode)
+  - **Split-chat Toolpane** (`.toolpane`, left edge, `360px–960px` when `Split chat` is active)
+  - **Saved Lists column** (`.collection-tabs`, right edge, `160px–380px` on the `Lists` page)
+- **Persistence, Safe Viewport Clamping & Reset**: Saved widths persist in `D.prefs.paneWidths`, dynamically clamp on drag and browser window resize so the center chat thread stays readable (`≥ 320px`) with zero horizontal overflow, support **double-click** to reset to default width, and include keyboard accessibility (`ArrowLeft` / `ArrowRight` in `16px` steps, `Home` / `Enter` to reset, `role="separator"`).
+- **Container-Responsive Thread Header & Adaptive Media Grid**: Added CSS container queries (`@container thread`) so widening sidebars or split panes smoothly collapses thread header pills/labels without squishing or overlapping the contact name, and upgraded `.shelf-media-grid` to `auto-fill` so Inspector `Media` thumbnails expand naturally from 2 to 3 columns as the Inspector widens.
+
 ## [v0.4.0] - 2026-12-05
 
 ### Added
