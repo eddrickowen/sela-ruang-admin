@@ -2,7 +2,7 @@ const ACCENTS=['fern','blue','violet','amber','rose'];
 const STATUS=['Baru','Ditangani','Menunggu','Selesai'];
 const REL=['Prospek','Pelanggan','Langganan'];
 const STAFF=['Alya Ramadhan','Rani Wulandari','Dimas Prasetyo','Belum ditugaskan'];
-const PAGES={inbox:['Kotak masuk','messages-square'],boards:['Papan Kanban','columns-3'],contacts:['Kontak','users-round'],lists:['Daftar','folder'],jump:['Lompat ke','compass'],tasks:['Tugas & janji','calendar-check-2'],shift:['Serah terima','repeat-2'],ai:['Asisten AI','sparkles'],rules:['Otomasi','workflow'],reports:['Laporan','chart-no-axes-column-increasing'],settings:['Pengaturan','settings-2']};
+const PAGES={inbox:['Kotak masuk','messages-square'],boards:['Papan Kanban','columns-3'],contacts:['Kontak','users-round'],lists:['Daftar','folder'],jump:['Lompat ke','compass'],tasks:['Tugas & janji','calendar-check-2'],shift:['Serah terima','repeat-2'],ops:['Operasi tim','clipboard-list'],ai:['Asisten AI','sparkles'],rules:['Otomasi','workflow'],reports:['Laporan','chart-no-axes-column-increasing'],settings:['Pengaturan','settings-2']};
 const pad=v=>String(v).padStart(2,'0');
 const demoDate='2026-11-19';
 const clockNow=()=>new Intl.DateTimeFormat('id-ID',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Jakarta'}).format(new Date()).replace(':','.');

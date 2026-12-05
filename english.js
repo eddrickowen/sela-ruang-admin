@@ -28,7 +28,7 @@ function englishLabel(value){
   if(newChatEarly)return 'New chat created for '+newChatEarly[1];
   const chatAria=key.match(/^Percakapan (.+)$/);
   if(chatAria)return 'Conversation with '+chatAria[1];
-  const pickAria=key.match(/^Pilih (.+)$/);
+  const pickAria=key.length<32&&!/minimal|harus/.test(key)?key.match(/^Pilih (.+)$/):null;
   if(pickAria)return 'Select '+pickAria[1];
   const reactAria=key.match(/^Perubahan reaksi (.+)$/);
   if(reactAria)return 'Change reaction '+reactAria[1];
@@ -91,7 +91,7 @@ function localizeUI(root){
     const p=root.parentElement;
     if(!p||p.closest('script,style,textarea,.msgtext,.preview,.message-quote,.quote-jump,.team-note p,.saved-set summary b,.switch-row b,.shelf-button[data-desk=source],.shelf-button[data-desk=record],.shelf-button[data-desk=media],.set-members span,.message-sender,.line1 b,.switch-name,.tenant,.identity h2,.identity h3,.order-file b,.pal-row[data-result-key^="bubble-"],.pal-row[data-result-key^="set-"],.pal-row[data-result-key^="note-"],.pal-row[data-result-key^="chat-"],.pal-row[data-result-key^="media-"],.acctag,.header-acc-pill,.sent-via-tag'))return;
     const rawTrim=root.nodeValue?.trim();
-    if(rawTrim&&(p.matches('.account-switch span,.feature-head h2,.switch-row small,.desk-popup button span')||(p.tagName==='OPTION'&&p.parentElement?.matches('[data-field="pageAcc"],[name="acc"],[name="account"]')))&&D.accounts.some(a=>a.name===rawTrim))return;
+    if(rawTrim&&(p.matches('.account-switch span,.feature-head h2,.switch-row small,.desk-popup button span,.ui-row-copy b,.ui-row-copy small,.acct-card-meta h2,.team-acc-pill span,.ui-acc-chip span')||(p.tagName==='OPTION'&&p.parentElement?.matches('[data-field="pageAcc"],[name="acc"],[name="account"]')))&&D.accounts.some(a=>a.name===rawTrim))return;
     const en=englishLabel(root.nodeValue);if(root.nodeValue!==en)root.nodeValue=en;
     return;
   }

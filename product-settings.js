@@ -17,12 +17,16 @@ function appearanceSettings(){
   const tiles=Object.entries(APPEARANCE_THEMES).map(([key,label])=>`<button type="button" class="theme-item ${key===value?'chosen':''}" aria-pressed="${key===value}" ${wbAct('theme',key)}>
     <span class="theme-sample ${key}" aria-hidden="true"><i></i><i></i></span><b>${label}</b>${key===value?I('check',15):''}</button>`).join('');
   return `<section class="record feature-panel">${languageSelect()}<h2>Tema</h2><div class="theme-grid">${tiles}</div>
-    <label class="field">Accent color<select id="theme-accent">${[['green','Green'],['blue','Blue'],['violet','Violet']].map(([id,label])=>opt(id,label,D.prefs.accent||'green')).join('')}</select></label><h2>Penulisan pesan</h2>
+    <label class="field">${uiT('Accent color','Warna aksen')}<select id="theme-accent">${[['green',uiT('Green','Hijau')],['blue',uiT('Blue','Biru')],['violet',uiT('Violet','Ungu')]].map(([id,label])=>opt(id,label,D.prefs.accent||'green')).join('')}</select></label><h2>Penulisan pesan</h2>
     <div class="feature-row"><div><b>Enter untuk mengirim</b><small>Saat dimatikan, Enter membuat baris baru. Gunakan tombol Kirim atau Ctrl/⌘+Enter untuk mengirim.</small></div>
-    <button role="switch" type="button" class="switch ${D.prefs.enterSend!==false?'on':''}" aria-checked="${D.prefs.enterSend!==false}" aria-label="Enter untuk mengirim" ${wbAct('toggleEnterSend')}><i></i></button></div>
-    <h2>Cadangan & data tim</h2>
+    <button role="switch" type="button" class="switch ${D.prefs.enterSend!==false?'on':''}" aria-checked="${D.prefs.enterSend!==false}" aria-label="Enter untuk mengirim" ${wbAct('toggleEnterSend')}><i></i></button></div></section>`;
+}
+function dataBackupSettings(){
+  return `<section class="record feature-panel">
+    ${cardTitle('download',uiT('Workspace backup & reset','Cadangan & reset ruang kerja'),uiT('Export, import, or reset local prototype data.','Ekspor, impor, atau atur ulang data prototipe lokal.'))}
     ${storageMeta()}
-    <div class="tools-line wrap">${btn('download','Ekspor cadangan JSON','exportWorkspace')}${btn('upload','Impor cadangan JSON','importWorkspace')}${btn('rotate-ccw','Atur ulang demo','resetDemo')}${btn('trash-2','Kosongkan data demo','clearWorkspace','','danger')}</div></section>`;
+    <div class="tools-line wrap">${btn('download','Ekspor cadangan JSON','exportWorkspace')}${btn('upload','Impor cadangan JSON','importWorkspace')}${btn('rotate-ccw','Atur ulang demo','resetDemo')}${btn('trash-2','Kosongkan data demo','clearWorkspace','','danger')}</div>
+  </section>`;
 }
 function setTheme(id){
   if(!Object.hasOwn(APPEARANCE_THEMES,id))return;
@@ -31,10 +35,7 @@ function setTheme(id){
 function editAccount(id){
   const a=D.accounts.find(item=>item.id===id);
   if(!a)return;
-  showModal('Ubah akun',form('accountEdit',field('Nama tampilan','name',a.name)+
-    selField('Jenis akun','icon',[['headset','Layanan pelanggan'],['warehouse','Gudang'],['shopping-bag','Penjualan']],a.icon)+
-    selField('Warna penanda','tone',[['fern','Hijau'],['blue','Biru'],['violet','Ungu'],['amber','Kuning'],['rose','Merah muda']],a.tone),
-    'Simpan akun',a.id));
+  UI.accountFormModal(a);
 }
 function editTask(id){
   const t=D.tasks.find(task=>task.id===id);
@@ -48,28 +49,48 @@ function editContact(id){
   const c=chat(id);
   if(!c||c.group)return;
   showModal('Ubah kontak',form('contactEdit',field('Nama kontak','name',c.name)+field('Nomor WhatsApp','phone',c.phone,'tel',false)+
-    selField('Tahap hubungan','rel',REL,c.rel),'Simpan kontak',c.id));
+    selField('Tahap hubungan','rel',REL,c.rel)+
+    `<label class="ui-inline-toggle"><input type="checkbox" name="vip" ${c.vip?'checked':''}><span><b>${uiT('VIP customer','Pelanggan VIP')}</b><small>${uiT('Highlight this contact with an amber VIP badge in Details and Contacts.','Tandai kontak ini dengan lencana VIP di Detail dan Kontak.')}</small></span></label>`,'Simpan kontak',c.id));
 }
-function saveProductSettings(kind,id,data){
-  if(kind==='accountEdit'){
-    const a=D.accounts.find(item=>item.id===id);
-    if(!a||!data.name)return;
+function saveProductSettings(kind,id,data,formEl){
+  if(kind==='accountEdit'||kind==='accountCreate'){
+    ensureGovernance();
+    if(!data.name){modalError(uiT('Enter an account display name','Masukkan nama tampilan akun'));return;}
     if(D.accounts.some(item=>item.id!==id&&item.name.toLowerCase()===data.name.toLowerCase())){
       modalError('Nama akun sudah digunakan');return;
     }
-    Object.assign(a,{name:data.name,icon:data.icon,tone:data.tone});
-    done('Akun diperbarui');return;
+    const fd=formEl?new FormData(formEl):null;
+    const picked=fd?fd.getAll('allowedStaff'):[];
+    const heads=D.team.filter(m=>m.role==='head_admin').map(m=>m.name);
+    const allowedStaff=[...new Set([...heads,...picked])];
+    const allowCrossReply=Boolean(formEl?.querySelector('[name="allowCrossReply"]')?.checked);
+    const provider=data.provider==='cloud'?'cloud':'qr';
+    const phone=(data.phone||'').trim()||'+62 812-0000-0199';
+    if(kind==='accountCreate'){
+      const newAcc={id:makeId(),name:data.name,phone,icon:data.icon||'headset',tone:data.tone||'fern',provider,online:false,authState:'pending',lastSync:'Pending authorization',allowedStaff,allowCrossReply};
+      D.accounts.push(newAcc);
+      save();render();
+      UI.connectAccountModal(newAcc,true);
+      return;
+    }
+    const a=D.accounts.find(item=>item.id===id);
+    if(!a)return;
+    Object.assign(a,{name:data.name,phone,icon:data.icon,tone:data.tone,provider,allowedStaff,allowCrossReply});
+    done(uiT('Account & access updated','Akun & akses diperbarui'));return;
   }
   if(kind==='taskEdit'){
     const t=D.tasks.find(item=>item.id===id);
-    if(!t||!data.text||!data.due)return;
+    if(!t)return;
+    if(!data.text||!data.due){modalError(uiT('Fill in task title and due time','Isi pekerjaan dan tenggat waktu'));return;}
     Object.assign(t,{text:data.text,chat:data.chat,owner:data.owner,due:data.due});
     done('Tugas diperbarui');return;
   }
   if(kind==='contactEdit'){
     const c=chat(id);
-    if(!c||c.group||!data.name||!REL.includes(data.rel))return;
-    Object.assign(c,{name:data.name,phone:data.phone,rel:data.rel});
+    if(!c||c.group||!REL.includes(data.rel))return;
+    if(!data.name){modalError(uiT('Enter contact name','Masukkan nama kontak'));return;}
+    const vip=Boolean(formEl?.querySelector('[name="vip"]')?.checked);
+    Object.assign(c,{name:data.name,phone:data.phone,rel:data.rel,vip});
     done('Kontak diperbarui');
   }
 }

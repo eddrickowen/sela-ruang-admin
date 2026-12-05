@@ -11,10 +11,16 @@ function navCounts(key){
   if(key==='inbox')return D.chats.filter(c=>!archived(c)&&c.unread).reduce((sum,c)=>sum+c.unread,0);
   if(key==='tasks')return D.tasks.filter(t=>!t.done).length;
   if(key==='shift')return D.handovers.filter(h=>!h.done).length;
-  if(key==='ops')return D.chats.reduce((n,c)=>n+(c.outbox||[]).filter(j=>j.state==='paused').length,0);
+  if(key==='pausedJobs')return D.chats.reduce((n,c)=>n+(c.outbox||[]).filter(j=>j.state==='paused').length,0);
+  if(key==='ops')return D.ops?.cases?.filter(k=>k.status==='Perlu persetujuan').length||0;
   return 0;
 }
 function navBadge(key){
+  if(key==='tasks'){
+    const paused=navCounts('pausedJobs');
+    if(paused)return `<i class="rail-dot amber" aria-hidden="true"></i>`;
+    return navCounts('tasks')?`<i class="rail-dot" aria-hidden="true"></i>`:'';
+  }
   const n=navCounts(key);
   if(!n)return '';
   if(key==='inbox')return `<i class="rail-badge" aria-hidden="true">${Math.min(n,99)}</i>`;
@@ -22,14 +28,20 @@ function navBadge(key){
   return `<i class="rail-dot" aria-hidden="true"></i>`;
 }
 function navTip(key, title){
-  const en=D.prefs.lang!=='id';
+  const en=uiEn();
   const base=en?englishLabel(title):title;
+  if(key==='tasks'){
+    const open=navCounts('tasks'), paused=navCounts('pausedJobs');
+    const parts=[];
+    if(open)parts.push(`${open} ${en?'open':'terbuka'}`);
+    if(paused)parts.push(`${paused} ${en?'paused':'dijeda'}`);
+    return parts.length?`${base} · ${parts.join(', ')}`:base;
+  }
   const n=navCounts(key);
   if(!n)return base;
   if(key==='inbox')return `${base} · ${n} ${en?'unread':'belum dibaca'}`;
-  if(key==='tasks')return `${base} · ${n} ${en?'open':'terbuka'}`;
   if(key==='shift')return `${base} · ${n} ${en?'pending':'menunggu'}`;
-  if(key==='ops')return `${base} · ${n} ${en?'paused':'dijeda'}`;
+  if(key==='ops')return `${base} · ${n} ${en?'needs approval':'perlu persetujuan'}`;
   return base;
 }
 function navButton(key, className) {
@@ -43,12 +55,14 @@ function rail() {
   const group=keys=>keys.map(key=>navButton(key,'rail-btn')).join('');
   const onlineCount=D.accounts.filter(a=>a.online).length;
   const expanded=Boolean(D.prefs.railExpanded);
-  const en=D.prefs.lang!=='id';
+  const en=uiEn();
+  const adminName=currentAdmin();
+  const adminRole=roleLabel(currentRole());
   const toggleLabel=expanded?(en?'Collapse sidebar':'Ringkas sidebar'):(en?'Expand sidebar':'Perluas sidebar');
   const helpLabel=en?'Keyboard shortcuts · ?':'Pintasan keyboard · ?';
-  const profileLabel=`${D.prefs.name} · ${onlineCount}/${D.accounts.length} ${en?'accounts connected':'akun terhubung'}`;
+  const profileLabel=`${adminName} (${adminRole}) · ${onlineCount}/${D.accounts.length} ${en?'accounts connected':'akun terhubung'}`;
   return `<nav class="rail ${expanded?'expanded':''}" aria-label="Modul ruang kerja"><div class="railnav">${group(['inbox','boards','contacts','lists'])}<hr>${group(['tasks','shift','ops'])}<hr>${group(['ai','rules','reports'])}</div>
-  <div class="railtail"><hr><button type="button" class="rail-expand" data-tip-pos="right" ${wbAct('toggleRail')} title="${E(toggleLabel)}" aria-label="${E(toggleLabel)}" aria-expanded="${expanded}">${I('panel-left',18)}<span>${expanded?(en?'Collapse':'Ringkas'):(en?'Expand':'Perluas')}</span></button><button type="button" class="rail-help" data-tip-pos="right" ${wbAct('shortcuts')} title="${E(helpLabel)}" aria-label="${E(helpLabel)}">${I('circle-help',19)}<span>${en?'Shortcuts':'Pintasan'}</span></button>${group(['settings'])}<button type="button" class="rail-profile" data-tip-pos="right" ${action('settingsTab','Profil')} title="${E(profileLabel)}" aria-label="${E(profileLabel)}">${who({img:'initial',name:D.prefs.name},28)}<i class="profile-status ${onlineCount?'on':''}" aria-hidden="true"></i><span class="profile-label"><b>${E(D.prefs.name.split(' ')[0])}</b><small>${onlineCount}/${D.accounts.length} ${en?'online':'aktif'}</small></span></button></div></nav>`;
+  <div class="railtail"><hr><button type="button" class="rail-expand" data-tip-pos="right" ${wbAct('toggleRail')} title="${E(toggleLabel)}" aria-label="${E(toggleLabel)}" aria-expanded="${expanded}">${I('panel-left',18)}<span>${expanded?(en?'Collapse':'Ringkas'):(en?'Expand':'Perluas')}</span></button><button type="button" class="rail-help" data-tip-pos="right" ${wbAct('shortcuts')} title="${E(helpLabel)}" aria-label="${E(helpLabel)}">${I('circle-help',19)}<span>${en?'Shortcuts':'Pintasan'}</span></button>${group(['settings'])}<button type="button" class="rail-profile" data-tip-pos="right" ${action('settingsTab','Profil')} title="${E(profileLabel)}" aria-label="${E(profileLabel)}">${who({img:'initial',name:adminName},28)}<i class="profile-status ${onlineCount?'on':''}" aria-hidden="true"></i><span class="profile-label"><b>${E(adminName.split(' ')[0])}</b><small>${E(adminRole)}</small></span></button></div></nav>`;
 }
 function mobileNavigation() {
  return `<nav class="mobile-nav" aria-label="Navigasi utama">${['inbox','boards','tasks'].map(key=>navButton(key,'mobile-navitem')).join('')}
@@ -124,9 +138,10 @@ ${pickFor(c)?selectionFooter(c):composer(c,note,sender)}</section>`;
 }
 function composer(c,note,sender){
  const edit=currentMessageEdit(c);
+ const sendCheck=canSendAs(sender,c);
  if(edit){
    return `<div class="composer-wrap"><div class="composer is-editing"><div class="composerline"><span>${I('pen-line',14)} Edit pesan</span>${wbBtn('x','Batalkan edit','cancelMessageEdit')}</div>
-   <textarea id="composer" aria-label="Edit pesan">${E(edit.text)}</textarea><div class="composebottom"><span></span><button type="button" class="sendbtn" ${action('send')} ${sender.online?'':'disabled'}>Simpan edit ${I('check',14)}</button></div></div></div>`;
+   <textarea id="composer" aria-label="Edit pesan">${E(edit.text)}</textarea><div class="composebottom"><span></span><button type="button" class="sendbtn" ${action('send')} ${sendCheck.ok?'':'disabled'}>Simpan edit ${I('check',14)}</button></div></div></div>`;
  }
  const pendingSrc=c.pendingFile&&!note&&can(c,'media')?attachmentSource(c.pendingFile):null;
  const pendingThumb=pendingSrc?.type?.startsWith('image/')?`<img class="attach-thumb" src="${E(pendingSrc.src)}" alt="">`:I('paperclip',12);
@@ -134,13 +149,14 @@ function composer(c,note,sender){
    (can(c,'media')||can(c,'shares')||can(c,'polls')?wbBtn('plus','Lampirkan atau bagikan','attachmentDropdown'):'')+
    iconBtn('smile','Sisipkan emoji','emoji')+'<span class="tool-divider"></span>'+iconBtn('zap','Balasan cepat','quick')+
    `<button type="button" class="aidraft" ${action('aiDraft')}>${I('sparkles',13)} Bantu balas</button>`;
- return `<div class="composer-wrap"><div class="composer ${note?'isnote':'iscustomer'}"><div id="slash-popup" class="slash-popup" role="listbox" aria-label="Pintasan balasan cepat" hidden></div><div class="composerline"><div class="composetabs" role="tablist" aria-label="Mode penulisan"><button type="button" role="tab" aria-selected="${!note}" class="${!note?'here is-customer-tab':''}" ${action('composeTab','Balasan')}>${I('message-circle',13)}<span>Balasan</span></button><button type="button" role="tab" aria-selected="${note}" class="${note?'here is-note-tab':''}" ${action('composeTab','Catatan')}>${I('lock-keyhole',13)}<span>Catatan internal</span></button></div>${!note?`<button type="button" class="reply-identity" data-desk="identity" title="Pilih nomor WhatsApp pengirim"><i class="tiny-dot ${E(sender.tone)}"></i><span>Reply as ${E(sender.name)}</span>${I('chevron-down',12)}</button>`:''}</div>
- ${!note&&!sender.online?`<p class="composer-warning">${I('unplug',14)} Akun dijeda · draf tersimpan</p>`:''}
+ const warnBar=!note&&!sendCheck.ok?`<p class="composer-warning">${I(sender.online?'lock-keyhole':'unplug',14)} <span>${E(sendCheck.reason)}</span> · <button type="button" class="smalllink" data-desk="identity">${uiT('Switch sender','Ganti pengirim')}</button></p>`:'';
+ return `<div class="composer-wrap"><div class="composer ${note?'isnote':'iscustomer'}"><div id="slash-popup" class="slash-popup" role="listbox" aria-label="Pintasan balasan cepat" hidden></div><div class="composerline"><div class="composetabs" role="tablist" aria-label="Mode penulisan"><button type="button" role="tab" aria-selected="${!note}" class="${!note?'here is-customer-tab':''}" ${action('composeTab','Balasan')}>${I('message-circle',13)}<span>Balasan</span></button><button type="button" role="tab" aria-selected="${note}" class="${note?'here is-note-tab':''}" ${action('composeTab','Catatan')}>${I('lock-keyhole',13)}<span>Catatan internal</span></button></div>${!note?`<button type="button" class="reply-identity ${!sendCheck.ok?'is-blocked':''}" data-desk="identity" title="${E(uiT('Choose sender WhatsApp number & access','Pilih nomor WhatsApp pengirim & akses'))}"><i class="tiny-dot ${E(sender.tone)}"></i><span>${uiT('Reply as','Balas sebagai')} ${E(sender.name)}</span>${!sendCheck.ok?I('lock-keyhole',12):I('chevron-down',12)}</button>`:''}</div>
+ ${warnBar}
  <div class="reply-slot ${c.replyTo&&!note&&can(c,'quotes')?'has-reply':''}" data-chat="${E(c.id)}">${replyStrip(c)}</div>
  <textarea id="composer" aria-label="${note?'Tulis catatan internal':'Tulis balasan'}" placeholder="${note?'Tulis catatan untuk tim… (tidak dikirim ke pelanggan)':'Tulis balasan… (ketik / untuk balasan cepat)'}">${E(c.draft)}</textarea>
  ${c.pendingFile&&!note&&can(c,'media')?`<button type="button" class="attachchip" ${action('removeFile')}>${pendingThumb}<span>${E(c.pendingFile.name)}</span> ${I('x',12)}</button>`:''}
  <div class="composebottom"><div class="compose-tools">${tools}</div><div class="send-controls">
- ${note?'':wbBtn('calendar-clock','Schedule message','scheduleMessage','schedule-split')}<button type="button" class="sendbtn" ${action('send')} ${!note&&!sender.online?'disabled':''}>${note?'Simpan catatan':'Kirim balasan'}${I(note?'check':'send-horizontal',14)}</button></div></div>
+ ${note?'':wbBtn('calendar-clock',uiT('Schedule message','Jadwalkan pesan'),'scheduleMessage','','schedule-split')}<button type="button" class="sendbtn" ${action('send')} ${!note&&!sendCheck.ok?'disabled':''}>${note?'Simpan catatan':'Kirim balasan'}${I(note?'check':'send-horizontal',14)}</button></div></div>
  </div></div>`;
 }
 function agentPanel(c){

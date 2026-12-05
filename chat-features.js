@@ -125,8 +125,7 @@ function chatFeatureCommands(c, add) {
   if(visibleMessages(c).some(m=>m.starred&&!m.revoked)) include('reactions','starred','Pesan berbintang','star',c.id);
 }
 function chatChoice(icon,label,key,id='',description='',cls='') {
-  return '<button type="button" class="choice '+cls+'" '+wbAct('wa:'+key,id)+'>'+I(icon,17)+
-    '<span class="grow"><b>'+E(label)+'</b>'+(description?'<small>'+E(description)+'</small>':'')+'</span></button>';
+  return UI.pickerRow({leading:I(icon,17),title:label,subtitle:description,attrs:wbAct('wa:'+key,id),cls});
 }
 function quoteContent(c,m){
  return '<b>'+E(ownerLabel(c,m))+'</b><span>'+E(quotedText(m))+'</span>';

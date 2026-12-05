@@ -110,7 +110,7 @@ function sendFromComposer(c) {
   if(currentMessageEdit(c)){saveMessageEdit(c,text);return}
   if(U.compose==='Catatan'){
     if(!text){notify('Isi catatan terlebih dahulu');return}
-    c.notes.unshift({id:makeId(),createdAt:Date.now(),after:visibleMessages(c).at(-1)?.id,text,who:D.prefs.name,time:clockNow()});
+    c.notes.unshift({id:makeId(),createdAt:Date.now(),after:visibleMessages(c).at(-1)?.id,text,who:currentAdmin(),time:clockNow()});
     c.draft='';
     log(c,'Catatan tim ditambahkan');
     refresh('Catatan internal disimpan');
@@ -120,7 +120,8 @@ function sendFromComposer(c) {
   const file=can(c,'media')?c.pendingFile:null;
   if(!text&&!file){input.focus({preventScroll:true});return}
   const sender=replyAccount(c);
-  if(!sender.online){notify('Sesi akun dijeda. Draf disimpan.');return}
+  const check=canSendAs(sender,c);
+  if(!check.ok){notify(check.reason);return}
   const payload={text,file,...(sender.id!==c.acc?{fromAcc:sender.id}:{})};
   const m=sendQuoted(c,payload);scheduleExpiry();
   c.draft='';

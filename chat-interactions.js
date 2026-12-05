@@ -40,7 +40,7 @@ function showAttachmentMenu(c,anchor=$('[data-w="attachmentDropdown"]')){
   ];
   actionMenu(anchor,'attachments','Lampirkan atau bagikan',[['',options.filter(([flag])=>can(c,flag)).map(([,icon,text,key,id])=>[
     key+(id||''),icon,text,()=>whatsCommand(key,id,c)
-  ]).concat([['schedule','calendar-clock','Schedule message',()=>scheduleEditor(c)]])]],'attachment-popup');
+  ]).concat([['schedule','calendar-clock',uiT('Schedule message','Jadwalkan pesan'),()=>scheduleEditor(c)]])]],'attachment-popup');
 }
 
 function msgMenu(c,id,anchor){

@@ -4,6 +4,22 @@ All notable changes to **Sela Ruang Admin** are documented in this file.
 
 This project follows [Semantic Versioning](https://semver.org/) (`v0.x.y` during frontend prototype development prior to backend integration).
 
+## [v0.4.0] - 2026-12-05
+
+### Added
+- **Canonical Reusable UI Component Library (`ui-components.js` + `ui-components.css`)**: Extracted shared `UI.pickerRow`, `UI.pickerList`, `UI.confirmDialog`, `UI.callout`, `UI.kvList`, `UI.searchBox`, `UI.accountIconBox`, `UI.accountBadge`, `UI.emptyBox`, `UI.sectionHead`, `UI.dialogFooter`, and unified account lifecycle modals (`UI.accountFormModal`, `UI.connectAccountModal`, `UI.deleteAccountModal`) so modals, pickers, confirmations, and account rows never duplicate divergent markup or styles.
+- **End-to-End WhatsApp Account Onboarding & Authorization (`Settings → Accounts`)**: Unified Add/Edit Account modal with phone number, account type, accent color, connection method (`WhatsApp Web QR` vs `Business Cloud API`), authorized senders (`Reply as` per team member), and cross-account reply lock; interactive QR/Cloud API pairing & authorization flow; and safe account deletion with an explicit target-account migration chooser (migrating chats, rules, `replyAcc`, and queued schedules with zero orphans).
+- **Team Roles, Account Access Matrix & Acting Admin Preview (`Settings → Team & access` & Workspace menu)**: Added 4 roles (`Head Admin`, `Supervisor`, `Agent`, `Viewer`), 1-click inline WhatsApp account access pills per staff member, and an interactive **"Acting as (role preview)"** switcher so admins can immediately test `Reply as` permissions, lockouts, and role restrictions live.
+- **Direct Order Tracking Verification & Chat → Handover Flow**: Added 1-click `Verify tracking` directly inside the Order details modal (plus prefilled `Create tracking task`), added `Handover` directly into the thread `…` menu, Command Palette, and interactive Work shelf, and added a `VIP customer` toggle in Contact Details & Edit Contact.
+
+### Fixed
+- **Broken `Reply as` & `Switch chat` modals**: Eliminated `.switch-row span { flex: 1 }` specificity collision that stretched `.sender-dot` to 50% width in `Reply as` and distorted customer photos into wide ovals in `Switch chat`. `Reply as` now enforces per-admin authorization, group line-locks, and cross-account policy with a direct `Manage accounts & access` link.
+- **Full-workspace UI & UX bug sweep**:
+  - Restored circular reaction picker buttons (`.reaction-popup button`) and right-aligned checkmarks across all popup menus; fixed `placePopup()` so left-edge menus anchor flush with their trigger.
+  - Fixed `D.prefs.lang` → `D.prefs.language` in the left rail so Indonesian mode translates tooltips and expanded labels; fixed `wbBtn` argument order on Composer schedule button; routed paused-schedule amber indicator to `Tasks` (where scheduled messages live) and added an authorized sender selector to `Schedule message`.
+  - Fixed `Operations` reload tab persistence, unwrapped stretched `Turn quote into task` button, fixed `+7 days` routine math, prevented duplicate incident notes, and replaced ghost staff name in CSV template.
+  - Added confirmation dialog before `Import JSON` overwrites workspace data, moved `Data & backup` into its own Settings tab, standardized red `.btn.danger` across all destructive confirmations, grouped `Work notifications` by category (and re-armed unread badge on new events), fixed `Enter` key in `Jump to` Grid mode, fixed `newChat` inbox sorting (`sentAt`), cleaned up referential integrity on Chat/Account/Staff deletion, and fixed `english.js`/`locale-data.js` mistranslations (`Settings scope`, `Accent color`, `Pilih` regex).
+
 ## [v0.3.5] - 2026-12-04
 
 ### Added

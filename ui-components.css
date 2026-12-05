@@ -1,0 +1,208 @@
+/* ==========================================================================
+   Sela Reusable UI Components & Governance Styles (v0.4.0)
+   Loaded last in index.html so shared components always win cleanly.
+   ========================================================================== */
+
+/* 1. Canonical Picker Row & Picker List (replaces broken .switch-row & ad-hoc .choice) */
+.ui-picker-list { display: flex; flex-direction: column; gap: 4px; }
+.ui-picker-list.is-scrollable { max-height: 52vh; overflow-y: auto; padding-right: 2px; }
+.ui-picker-row {
+  display: flex; align-items: center; gap: 11px; width: 100%;
+  padding: 9px 11px; border-radius: var(--r-md);
+  border: 1px solid transparent; background: transparent;
+  color: var(--ink); text-align: left;
+  transition: background .14s ease, border-color .14s ease;
+}
+.ui-picker-row:hover:not(:disabled) { background: var(--raised); border-color: var(--line); }
+.ui-picker-row.is-selected { background: var(--selected); border-color: color-mix(in srgb, var(--accent) 42%, var(--line)); }
+.ui-picker-row:disabled, .ui-picker-row.is-disabled { opacity: .58; cursor: not-allowed; }
+.ui-row-lead { flex: none; display: inline-flex; align-items: center; justify-content: center; }
+.ui-row-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ui-row-copy b { font-size: 13px; font-weight: 600; color: var(--ink); line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ui-row-copy small { font-size: 11.5px; color: var(--sub); line-height: 1.35; overflow-wrap: anywhere; }
+.ui-row-trail { flex: none; display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+.ui-row-check { color: var(--accent); display: inline-flex; align-items: center; }
+.ui-row-lock { color: var(--muted); display: inline-flex; align-items: center; }
+
+/* Fixed-size Account Icon Box (never stretches!) */
+.ui-acc-box {
+  position: relative; width: 34px; height: 34px; border-radius: var(--r-md);
+  background: var(--raised); border: 1px solid var(--line);
+  display: inline-grid; place-items: center; color: var(--ink); flex: none;
+}
+.ui-acc-box .tiny-dot {
+  position: absolute; top: -2px; right: -2px; width: 9px; height: 9px;
+  border: 2px solid var(--surface); box-sizing: content-box;
+}
+.ui-acc-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink); }
+.ui-acc-chip small { color: var(--sub); font-size: 11.5px; }
+
+/* 2. Callout Banner */
+.ui-callout {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 10px 12px; border-radius: var(--r-md);
+  border: 1px solid var(--line); background: var(--raised);
+  font-size: 12.5px; line-height: 1.45;
+}
+.ui-callout.tone-amber { background: var(--note-bg); border-color: color-mix(in srgb, var(--amber) 42%, var(--line)); }
+.ui-callout.tone-amber .ui-callout-ic { color: var(--amber); }
+.ui-callout.tone-danger { background: color-mix(in srgb, var(--rose) 10%, var(--surface)); border-color: color-mix(in srgb, var(--rose) 42%, var(--line)); }
+.ui-callout.tone-danger .ui-callout-ic { color: var(--rose); }
+.ui-callout.tone-fern { background: var(--selected); border-color: color-mix(in srgb, var(--accent) 42%, var(--line)); }
+.ui-callout.tone-fern .ui-callout-ic { color: var(--accent); }
+.ui-callout-ic { flex: none; margin-top: 1px; color: var(--sub); display: inline-flex; }
+.ui-callout-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ui-callout-copy b { font-size: 12.5px; font-weight: 600; color: var(--ink); }
+.ui-callout-copy p { margin: 0; color: var(--sub); font-size: 12px; }
+.ui-callout-act { flex: none; align-self: center; }
+
+/* 3. Structured Key-Value Card (Order, Task, Account Details) */
+.ui-kv-list {
+  margin: 0; padding: 10px 12px; border-radius: var(--r-md);
+  border: 1px solid var(--line); background: var(--raised);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.ui-kv-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 12.5px; }
+.ui-kv-row dt { display: inline-flex; align-items: center; gap: 6px; color: var(--sub); flex: none; }
+.ui-kv-row dd { margin: 0; color: var(--ink); font-weight: 550; text-align: right; min-width: 0; overflow-wrap: anywhere; }
+
+/* 4. Standardized Dialog Footer & Confirm Body */
+.ui-dialog-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding-top: 12px; margin-top: 4px; border-top: 1px solid var(--line);
+}
+.ui-foot-left, .ui-foot-right { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ui-foot-right { margin-left: auto; }
+.ui-confirm-body { display: flex; flex-direction: column; gap: 8px; }
+.ui-confirm-body p { margin: 0; font-size: 13.5px; color: var(--ink); line-height: 1.5; }
+.ui-confirm-detail { font-size: 12px; color: var(--sub); line-height: 1.45; }
+
+/* 5. Unified Empty Box & Section Head */
+.ui-empty-box {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 5px; padding: 22px 14px; border-radius: var(--r-md);
+  border: 1px dashed var(--line); color: var(--sub); text-align: center;
+}
+.ui-empty-box b { font-size: 13px; color: var(--ink); font-weight: 600; }
+.ui-empty-box small { font-size: 12px; color: var(--sub); }
+.ui-sec-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ui-sec-head h3 { margin: 0; display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+
+/* 6. Account Form, Authorized Senders Matrix & QR Pairing Modal */
+.ui-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 520px) { .ui-form-grid { grid-template-columns: 1fr; } }
+.ui-access-box {
+  margin: 0; padding: 10px 12px; border-radius: var(--r-md);
+  border: 1px solid var(--line); background: var(--raised);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.ui-access-box legend { padding: 0 4px; font-size: 12px; font-weight: 600; color: var(--ink); }
+.ui-field-hint { margin: 0; font-size: 11.5px; color: var(--sub); line-height: 1.45; }
+.ui-member-checks { display: flex; flex-direction: column; gap: 4px; }
+.ui-check-row {
+  display: flex; align-items: center; gap: 9px; padding: 6px 8px;
+  border-radius: var(--r-sm); cursor: pointer;
+}
+.ui-check-row:hover { background: var(--surface); }
+.ui-check-row.is-locked { opacity: .82; cursor: default; }
+.ui-check-row input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); flex: none; }
+.ui-check-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.ui-check-copy b { font-size: 12.5px; color: var(--ink); font-weight: 550; }
+.ui-check-copy small { font-size: 11px; color: var(--sub); }
+
+.ui-inline-toggle {
+  display: flex; align-items: flex-start; gap: 9px; padding: 9px 11px;
+  border-radius: var(--r-md); border: 1px solid var(--line); background: var(--raised); cursor: pointer;
+}
+.ui-inline-toggle input[type="checkbox"] { width: 16px; height: 16px; margin-top: 2px; accent-color: var(--accent); flex: none; }
+.ui-inline-toggle span { display: flex; flex-direction: column; gap: 2px; }
+.ui-inline-toggle b { font-size: 12.5px; font-weight: 600; color: var(--ink); }
+.ui-inline-toggle small { font-size: 11.5px; color: var(--sub); line-height: 1.4; }
+
+.ui-connect-head {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+  border-radius: var(--r-md); border: 1px solid var(--line); background: var(--raised);
+}
+.ui-connect-head > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ui-connect-head b { font-size: 13.5px; color: var(--ink); }
+.ui-connect-head small { font-size: 11.5px; color: var(--sub); }
+.ui-connect-box { display: flex; flex-direction: column; gap: 10px; }
+.ui-qr-stage {
+  display: flex; align-items: center; gap: 16px; padding: 14px;
+  border-radius: var(--r-md); border: 1px solid var(--line); background: var(--raised);
+}
+@media (max-width: 520px) { .ui-qr-stage { flex-direction: column; text-align: left; } }
+.ui-qr-svg { flex: none; border-radius: var(--r-md); box-shadow: 0 2px 10px var(--popup-shadow); }
+.ui-qr-steps { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 7px; font-size: 12.5px; color: var(--sub); line-height: 1.45; }
+.ui-qr-steps b { color: var(--ink); }
+
+/* 7. Settings -> Accounts & Team Access Matrix Cards */
+.acct-card-head { display: flex; align-items: center; gap: 11px; flex: 1; min-width: 0; }
+.acct-card-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.acct-card-meta h2 { margin: 0; font-size: 15px; font-weight: 600; color: var(--ink); display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.acct-card-meta small { font-size: 12px; color: var(--sub); }
+.acct-access-strip {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding: 8px 10px; border-radius: var(--r-sm); background: var(--raised); border: 1px solid var(--line);
+  font-size: 12px; color: var(--sub);
+}
+.acct-sender-chips { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.acct-sender-chip {
+  display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px 2px 4px;
+  border-radius: var(--r-pill); background: var(--surface); border: 1px solid var(--line);
+  font-size: 11.5px; color: var(--ink); font-weight: 500;
+}
+
+.team-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 11px 12px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--raised);
+}
+.team-person { display: flex; align-items: center; gap: 10px; min-width: 180px; }
+.team-person > div { display: flex; flex-direction: column; gap: 2px; }
+.team-person b { font-size: 13px; font-weight: 600; color: var(--ink); display: inline-flex; align-items: center; gap: 6px; }
+.team-person small { font-size: 11.5px; color: var(--sub); }
+.team-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.team-acc-toggles { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.team-acc-pill {
+  display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 9px;
+  border-radius: var(--r-pill); border: 1px solid var(--line); background: var(--surface);
+  font-size: 11.5px; font-weight: 500; color: var(--sub); transition: all .14s ease;
+}
+.team-acc-pill:hover:not(:disabled) { border-color: var(--line-strong); color: var(--ink); }
+.team-acc-pill.is-on { background: var(--selected); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); color: var(--ink); font-weight: 600; }
+.team-acc-pill:disabled { opacity: .65; cursor: default; }
+.team-role-sel { min-height: 28px !important; height: 28px; padding: 0 26px 0 9px !important; font-size: 12px !important; width: auto !important; }
+
+/* 8. Fix Cascading CSS Bugs Caught in Audit */
+/* Reaction picker circular buttons restored over .desk-popup button */
+.desk-popup.reaction-popup button { border-radius: 50% !important; width: 34px; height: 34px; padding: 0; justify-content: center; }
+/* Right-align checkmarks in ALL popup menus (not just .account-popup) */
+.desk-popup [role="menuitem"] > span:first-of-type { flex: 1; text-align: left; }
+/* Schedule modal context header */
+.schedule-context {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin: 0; padding: 8px 10px; border-radius: var(--r-sm);
+  background: var(--raised); border: 1px solid var(--line);
+  font-size: 12.5px; font-weight: 550; color: var(--ink);
+}
+/* Searchbox inside modal */
+.ui-search { margin: 0 0 8px; padding: 0 11px; height: 36px; }
+.ui-search.is-pill { border-radius: var(--r-pill); }
+.ui-search input { height: 100%; }
+/* WhatsApp feature select wide enough for "Follow default (on)" */
+.feature-row > .select { max-width: 175px !important; }
+/* Notice group header inside modal */
+.notice-group-title { margin: 8px 0 4px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.notice-group-title:first-child { margin-top: 0; }
+/* Active admin role banner in workspace menu */
+.pop-admin-card {
+  display: flex; align-items: center; gap: 8px; padding: 8px 10px; margin-bottom: 4px;
+  border-radius: var(--r-sm); background: var(--raised); border: 1px solid var(--line);
+}
+.pop-admin-card > div { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.pop-admin-card b { font-size: 12px; color: var(--ink); }
+.pop-admin-card small { font-size: 11px; color: var(--sub); }
+.modal-subtitle { margin: 0 0 2px; font-size: 15px; font-weight: 600; color: var(--ink); line-height: 1.35; }
+.ui-or-group { margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
+.reply-identity.is-blocked { color: var(--amber); border-color: color-mix(in srgb, var(--amber) 40%, var(--line)); background: var(--note-bg); }
+

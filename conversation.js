@@ -63,7 +63,7 @@ function contextShelf(c){
     const isImg=m=>attachmentSource(m.file)?.type?.startsWith('image/')||/\.(png|jpe?g|webp|gif|svg)$/i.test(m.file.name||'');
     let body='';
     if(!files.length){
-      body=`<div class="shelf-empty">${I('image',18)}<span>No shared media or files yet</span></div>`;
+      body=UI.emptyBox('image',uiT('No shared media or files yet','Belum ada media atau berkas bersama'));
     }else if(mode==='text'){
       body=`<div class="shelf-list">${files.map(m=>`<button type="button" class="shelf-item-card is-compact" data-desk="media" data-id="${E(m.id)}"><span class="shelf-ic">${I(isImg(m)?'image':'file-text',14)}</span><span class="shelf-copy"><b>${E(m.file.name)}</b><small>${E(sourceTime(m))}</small></span>${I('chevron-right',14)}</button>`).join('')}</div>`;
     }else if(mode==='row'){
@@ -81,13 +81,13 @@ function contextShelf(c){
       const docList=docs.length?`<div class="shelf-list">${docs.map(m=>`<button type="button" class="shelf-item-card" data-desk="media" data-id="${E(m.id)}"><span class="shelf-ic">${I('file-text',15)}</span><span class="shelf-copy"><b>${E(m.file.name)}</b><small>${E(sourceTime(m))}</small></span>${I('chevron-right',14)}</button>`).join('')}</div>`:'';
       body=imgGrid+docList;
     }
-    const extra=`<div class="shelf-head-acts"><button type="button" class="shelf-link" data-desk="library" data-id="">All files ${I('chevron-right',12)}</button><button type="button" class="wb-icon shelf-more" aria-haspopup="menu" aria-expanded="false" title="Display layout" aria-label="Display layout" ${wbAct('mediaViewMenu')}>${I('ellipsis',15)}</button></div>`;
+    const extra=`<div class="shelf-head-acts"><button type="button" class="shelf-link" data-desk="library" data-id="">${uiT('All files','Semua berkas')} ${I('chevron-right',12)}</button><button type="button" class="wb-icon shelf-more" aria-haspopup="menu" aria-expanded="false" title="${E(uiT('Display layout','Tampilan media'))}" aria-label="${E(uiT('Display layout','Tampilan media'))}" ${wbAct('mediaViewMenu')}>${I('ellipsis',15)}</button></div>`;
     return `<div class="context-shelf">
       <div class="shelf-top">
-        <label class="searchfield shelf-search">${I('search',14)}<input id="media-filter" aria-label="Filter files by name or extension" placeholder="Filter files…"></label>
+        ${UI.searchBox({id:'media-filter',placeholder:uiT('Filter files…','Saring berkas…'),ariaLabel:uiT('Filter files by name or extension','Saring berkas menurut nama'),cls:'shelf-search'})}
       </div>
       <section class="shelf-section">
-        ${head('Shared media and files',files.length,extra)}
+        ${head(uiT('Shared media and files','Media dan berkas bersama'),files.length,extra)}
         ${body}
       </section>
     </div>`;
@@ -102,42 +102,42 @@ function contextShelf(c){
     const pins=(c.pins||[]).filter(p=>selectedMessage(c,p.mid));
     const sections=[];
     if(tasks.length){
-      sections.push(`<section class="shelf-section">${head('Tasks',tasks.length)}<div class="shelf-list">${tasks.map(t=>`<button type="button" class="shelf-item-card" ${action('taskView',t.id)}><span class="shelf-ic accent">${I('calendar-clock',15)}</span><span class="shelf-copy"><b>${E(t.text)}</b><small>${E(t.due?formatDate(t.due):'Open task')}</small></span>${I('chevron-right',14)}</button>`).join('')}</div></section>`);
+      sections.push(`<section class="shelf-section">${head(uiT('Tasks','Tugas'),tasks.length)}<div class="shelf-list">${tasks.map(t=>`<button type="button" class="shelf-item-card" ${action('taskView',t.id)}><span class="shelf-ic accent">${I('calendar-clock',15)}</span><span class="shelf-copy"><b>${E(t.text)}</b><small>${E(t.due?formatDate(t.due):uiT('Open task','Tugas terbuka'))}</small></span>${I('chevron-right',14)}</button>`).join('')}</div></section>`);
     }
     if(queued){
-      sections.push(`<section class="shelf-section">${head('Scheduled messages')}<div class="shelf-list">${queued}</div></section>`);
+      sections.push(`<section class="shelf-section">${head(uiT('Scheduled messages','Pesan terjadwal'))}<div class="shelf-list">${queued}</div></section>`);
     }
     if(notes.length){
-      sections.push(`<section class="shelf-section">${head('Internal notes',notes.length)}<div class="shelf-list">${notes.map(n=>`<button type="button" class="shelf-item-card is-note" data-desk="record" data-id="${E(n.id)}"><span class="shelf-ic amber">${I('lock-keyhole',14)}</span><span class="shelf-copy"><b>${E(n.text)}</b><small>${E(n.createdAt?whenText(n.createdAt):n.time)}</small></span>${I('chevron-right',14)}</button>`).join('')}</div></section>`);
+      sections.push(`<section class="shelf-section">${head(uiT('Internal notes','Catatan internal'),notes.length)}<div class="shelf-list">${notes.map(n=>`<button type="button" class="shelf-item-card is-note" data-desk="record" data-id="${E(n.id)}"><span class="shelf-ic amber">${I('lock-keyhole',14)}</span><span class="shelf-copy"><b>${E(n.text)}</b><small>${E(n.createdAt?whenText(n.createdAt):n.time)}</small></span>${I('chevron-right',14)}</button>`).join('')}</div></section>`);
     }
     if(handovers.length){
-      sections.push(`<section class="shelf-section">${head('Handover',handovers.length)}<div class="shelf-list">${handovers.map(h=>`<div class="shelf-item-card is-static"><span class="shelf-ic">${I('repeat-2',14)}</span><span class="shelf-copy"><b>${E(h.text)}</b></span></div>`).join('')}</div></section>`);
+      sections.push(`<section class="shelf-section">${head(uiT('Handover','Serah terima'),handovers.length)}<div class="shelf-list">${handovers.map(h=>`<button type="button" class="shelf-item-card" ${h.done?action('nav','shift'):action('acceptShift',h.id)}><span class="shelf-ic ${h.done?'accent':'amber'}">${I('repeat-2',14)}</span><span class="shelf-copy"><b>${E(h.text)}</b><small>${E(h.from)} → ${E(h.to)} · ${h.done?uiT('Accepted','Diterima'):uiT('Click to accept','Klik untuk terima')}</small></span>${I('chevron-right',14)}</button>`).join('')}</div></section>`);
     }
     if(groups.length){
-      sections.push(`<section class="shelf-section">${head('Message groups',groups.length)}<div class="shelf-list">${groups.map(s=>`<div class="shelf-row"><button type="button" class="shelf-item-card" data-desk="record" data-id="${E(s.id)}"><span class="shelf-ic">${I('folder',14)}</span><span class="shelf-copy"><b>${E(s.name)}</b><small>Created · ${E(whenText(s.createdAt))}</small></span></button>${deskButton('deleteSet','Hapus',s.id,'danger-link compact-del')}</div>`).join('')}</div></section>`);
+      sections.push(`<section class="shelf-section">${head(uiT('Message groups','Kelompok pesan'),groups.length)}<div class="shelf-list">${groups.map(s=>`<div class="shelf-row"><button type="button" class="shelf-item-card" data-desk="record" data-id="${E(s.id)}"><span class="shelf-ic">${I('folder',14)}</span><span class="shelf-copy"><b>${E(s.name)}</b><small>${uiT('Created','Dibuat')} · ${E(whenText(s.createdAt))}</small></span></button>${deskButton('deleteSet',uiT('Delete','Hapus'),s.id,'danger-link compact-del')}</div>`).join('')}</div></section>`);
     }
     if(starred.length){
-      sections.push(`<section class="shelf-section">${head('Starred messages',starred.length)}<div class="shelf-list">${starred.map(m=>`<button type="button" class="shelf-item-card" data-desk="source" data-id="${E(m.id)}"><span class="shelf-ic amber">${I('star',14)}</span><span class="shelf-copy"><b>${E(m.file?.name||m.text)}</b><small>${E(sourceTime(m))}</small></span>${I('chevron-right',14)}</button>`).join('')}</div></section>`);
+      sections.push(`<section class="shelf-section">${head(uiT('Starred messages','Pesan berbintang'),starred.length)}<div class="shelf-list">${starred.map(m=>`<button type="button" class="shelf-item-card" data-desk="source" data-id="${E(m.id)}"><span class="shelf-ic amber">${I('star',14)}</span><span class="shelf-copy"><b>${E(m.file?.name||m.text)}</b><small>${E(sourceTime(m))}</small></span>${I('chevron-right',14)}</button>`).join('')}</div></section>`);
     }
     if(pins.length){
-      sections.push(`<section class="shelf-section">${head('Pinned quotes',pins.length)}<div class="shelf-list">${pins.map(p=>`<button type="button" class="shelf-item-card" data-desk="source" data-id="${E(p.mid)}"><span class="shelf-ic">${I('pin',14)}</span><span class="shelf-copy"><b>${E(p.text)}</b><small>Pinned · ${E(whenText(p.savedAt))}</small></span>${I('chevron-right',14)}</button>`).join('')}</div></section>`);
+      sections.push(`<section class="shelf-section">${head(uiT('Pinned quotes','Kutipan dipin'),pins.length)}<div class="shelf-list">${pins.map(p=>`<button type="button" class="shelf-item-card" data-desk="source" data-id="${E(p.mid)}"><span class="shelf-ic">${I('pin',14)}</span><span class="shelf-copy"><b>${E(p.text)}</b><small>${uiT('Pinned','Dipin')} · ${E(whenText(p.savedAt))}</small></span>${I('chevron-right',14)}</button>`).join('')}</div></section>`);
     }
     const emptyBuckets=[];
-    if(!tasks.length)emptyBuckets.push('Tasks');
-    if(!queued)emptyBuckets.push('Scheduled');
-    if(!handovers.length)emptyBuckets.push('Handover');
-    if(!notes.length)emptyBuckets.push('Notes');
-    if(!groups.length)emptyBuckets.push('Groups');
-    if(!starred.length)emptyBuckets.push('Starred');
-    if(!pins.length)emptyBuckets.push('Pins');
+    if(!tasks.length)emptyBuckets.push(uiT('Tasks','Tugas'));
+    if(!queued)emptyBuckets.push(uiT('Scheduled','Terjadwal'));
+    if(!handovers.length)emptyBuckets.push(uiT('Handover','Serah terima'));
+    if(!notes.length)emptyBuckets.push(uiT('Notes','Catatan'));
+    if(!groups.length)emptyBuckets.push(uiT('Groups','Kelompok'));
+    if(!starred.length)emptyBuckets.push(uiT('Starred','Berbintang'));
+    if(!pins.length)emptyBuckets.push(uiT('Pins','Pin'));
     return `<div class="context-shelf">
       <div class="shelf-actions">
-        <button type="button" class="btn secondary" ${action('addTask',c.id)}>${I('plus',14)}<span>Task</span></button>
-        <button type="button" class="btn secondary" data-desk="newSchedule" data-id="${E(c.id)}">${I('calendar-clock',14)}<span>Schedule</span></button>
-        <button type="button" class="btn secondary" data-desk="smart" data-id="">${I('sparkles',14)}<span>Group</span></button>
+        <button type="button" class="btn secondary" ${action('addTask',c.id)}>${I('plus',14)}<span>${uiT('Task','Tugas')}</span></button>
+        <button type="button" class="btn secondary" data-desk="newSchedule" data-id="${E(c.id)}">${I('calendar-clock',14)}<span>${uiT('Schedule','Jadwal')}</span></button>
+        <button type="button" class="btn secondary" ${action('newShift',c.id)}>${I('repeat-2',14)}<span>${uiT('Handover','Alihkan')}</span></button>
       </div>
-      ${sections.length?sections.join(''):`<div class="shelf-empty">${I('briefcase-business',18)}<span>No tasks, notes, or saved items yet</span></div>`}
-      ${emptyBuckets.length?`<div class="shelf-quiet"><span>Empty: ${E(emptyBuckets.join(' · '))}</span></div>`:''}
+      ${sections.length?sections.join(''):UI.emptyBox('briefcase-business',uiT('No tasks, notes, or saved items yet','Belum ada tugas, catatan, atau item tersimpan'))}
+      ${emptyBuckets.length?`<div class="shelf-quiet"><span>${uiT('Empty','Kosong')}: ${E(emptyBuckets.join(' · '))}</span></div>`:''}
     </div>`;
   }
   return '<div class="context-shelf"></div>';
@@ -161,24 +161,91 @@ function addTimelineResults(add){
 }
 function switchWithinWorkspace(id){
   const page=U.page;
+  const target=chat(id);
+  if(target&&archived(target))U.tab='Arsip';
   openChat(id);
   if(page!=='inbox')go(page);
 }
 function switchChatPicker(){
-  showModal('Switch chat','<label class="searchfield">'+I('search',16)+'<input id="switch-filter" aria-label="Find a chat or contact" placeholder="Find a chat or contact"></label><div class="switch-results">'+D.chats.map(c=>'<button type="button" class="switch-row" data-desk="chooseChat" data-id="'+E(c.id)+'">'+who(c,32)+'<span><b>'+E(c.name)+'</b><small>'+E(account(c.acc).name)+'</small></span>'+(active()?.id===c.id?I('check',15):'')+'</button>').join('')+'</div>');
-  $('#switch-filter').focus();
+  const curId=active()?.id;
+  const rows=D.chats.map(c=>{
+    const acct=account(c.acc);
+    const badge=`${archived(c)?pill(uiT('Archived','Arsip'),'neutral'):''}${c.unread?`<i class="unread">${c.unread}</i>`:''}`;
+    return UI.pickerRow({
+      leading:who(c,32),
+      title:c.name,
+      subtitle:`${acct.name}${c.order?' · #'+c.order:''}`,
+      badge,
+      selected:curId===c.id,
+      attrs:`data-desk="chooseChat" data-id="${E(c.id)}"`
+    });
+  });
+  showModal(uiT('Switch chat','Pindah percakapan'),
+    UI.searchBox({id:'switch-filter',placeholder:uiT('Find a chat or contact…','Cari chat atau kontak…')})+
+    UI.pickerList(rows,{id:'switch-results-list'})+
+    `<div id="switch-empty" hidden>${UI.emptyBox('search-x',uiT('No matching chats','Percakapan tidak ditemukan'),uiT('Try another contact name or account','Coba nama kontak atau akun lain'))}</div>`
+  );
+  $('#switch-filter')?.focus();
 }
-document.addEventListener('input',e=>{if(e.target.id==='switch-filter')for(const row of modal.querySelectorAll('.switch-row'))row.hidden=!row.textContent.toLowerCase().includes(e.target.value.toLowerCase())});
+document.addEventListener('input',e=>{
+  if(e.target.id!=='switch-filter')return;
+  const q=e.target.value.trim().toLowerCase();
+  let visible=0;
+  for(const row of modal.querySelectorAll('#switch-results-list .ui-picker-row')){
+    const match=!q||row.textContent.toLowerCase().includes(q);
+    row.hidden=!match;
+    if(match)visible++;
+  }
+  const emp=$('#switch-empty');
+  if(emp)emp.hidden=visible>0;
+});
 function senderPicker(c){
   if(!c)return;
+  ensureGovernance();
   const currentAcc=replyAccount(c);
-  showModal('Reply as','<p class="identity-context">'+E(c.name)+' · Pilih nomor WhatsApp pengirim untuk balasan berikutnya.</p>'+D.accounts.map(a=>{
+  const primaryAcc=account(c.acc);
+  const admin=currentAdmin();
+  const role=roleLabel(currentRole());
+  const rows=D.accounts.map(a=>{
     const isCurrent=a.id===currentAcc.id;
-    const isDefault=a.id===c.acc;
-    const phone=a.phone||({cs:'+62 •••• 0101',gd:'+62 •••• 0102',pj:'+62 •••• 0103'})[a.id]||'+62 •••• 0199';
-    const note=!a.online?'Terputus · Aktifkan di Pengaturan':isCurrent?'Pengirim aktif'+(isDefault?' · Akun utama chat':''):isDefault?'Kembalikan ke akun utama chat':'Terhubung · Kirim balasan dari nomor ini';
-    return '<button type="button" class="switch-row '+(isCurrent?'is-current':'')+'" data-desk="senderAcc" data-id="'+E(a.id)+'" '+(a.online?'':'disabled')+'><span class="sender-dot"><i class="tiny-dot '+E(a.tone)+'"></i>'+I(a.icon,17)+'</span><span><b>'+E(a.name)+'</b><small>'+E(phone)+' · '+E(note)+'</small></span>'+(isCurrent?I('check',16):'')+'</button>';
-  }).join(''));
+    const isPrimary=a.id===c.acc;
+    const check=canSendAs(a,c,admin);
+    const st=accountStatusMeta(a);
+    let sub=`${a.phone || ''}`;
+    if(!check.ok)sub+=` · ${check.reason}`;
+    else if(isCurrent&&isPrimary)sub+=` · ${uiT('Active sender · Primary chat line','Pengirim aktif · Akun utama chat')}`;
+    else if(isCurrent)sub+=` · ${uiT('Active alternate sender','Pengirim alternatif aktif')}`;
+    else if(isPrimary)sub+=` · ${uiT('Return to primary chat line','Kembali ke akun utama chat')}`;
+    else sub+=` · ${uiT('Authorized · Sends via this line','Diizinkan · Kirim dari nomor ini')}`;
+    const badge=isCurrent
+      ? pill(uiT('Current','Aktif'),'fern')
+      : !check.ok
+        ? pill(a.online?uiT('Locked','Terkunci'):st.label, a.online?'neutral':st.tone)
+        : isPrimary ? pill(uiT('Primary','Utama'),'neutral') : '';
+    return UI.pickerRow({
+      leading:UI.accountIconBox(a),
+      title:a.name,
+      subtitle:sub,
+      badge,
+      selected:isCurrent,
+      disabled:!check.ok,
+      locked:!check.ok,
+      attrs:`data-desk="senderAcc" data-id="${E(a.id)}"`
+    });
+  });
+  const intro=UI.callout({
+    tone:c.group?'amber':'info',
+    icon:c.group?'users-round':'user-round',
+    title:uiT(`Sending as ${admin} (${role})`,`Mengirim sebagai ${admin} (${role})`),
+    text:c.group
+      ? uiT(`Group replies stay locked to ${primaryAcc.name} because only that line is in this WhatsApp group.`,`Balasan grup dikunci ke ${primaryAcc.name} karena hanya nomor tersebut yang tergabung di grup WhatsApp ini.`)
+      : uiT(`Choose which authorized WhatsApp number sends your next reply to ${c.name}. Switching away from ${primaryAcc.name} stamps "via Account".`,`Pilih nomor WhatsApp terotorisasi untuk balasan berikutnya ke ${c.name}. Mengganti dari ${primaryAcc.name} akan menandai "via Akun".`)
+  });
+  const foot=UI.dialogFooter(
+    canManageWorkspace()?`<button type="button" class="btn secondary" ${action('settingsTab','Akun')}>${I('settings-2',14)}${uiT('Manage accounts & access','Kelola akun & akses')}</button>`:'',
+    btn('',uiT('Done','Tutup'),'close')
+  );
+  showModal(uiT('Reply as','Balas sebagai'), intro + UI.pickerList(rows,{scroll:true}) + foot);
 }
 let photoSession=null;
 function showImageViewer(c,m){
@@ -209,11 +276,12 @@ document.addEventListener('click',e=>{
     case 'sender':closeModal();if(id!==c?.id)openChat(id);break;
     case 'senderAcc':{
       if(!c)return;
-      const acct=D.accounts.find(a=>a.id===id&&a.online);
-      if(!acct)return;
+      const acct=D.accounts.find(a=>a.id===id);
+      const check=canSendAs(acct,c);
+      if(!check.ok){notify(check.reason);return;}
       c.replyAcc=acct.id===c.acc?undefined:acct.id;
       closeModal();save();refreshComposer(c);
-      notify('Balas sebagai '+acct.name);
+      notify(uiT('Replying as ','Balas sebagai ')+acct.name);
       break;
     }
     case 'source':navigateToChat(c.id,id);break;

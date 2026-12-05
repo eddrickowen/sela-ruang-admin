@@ -179,7 +179,7 @@ document.addEventListener('keydown',event=>{
   }
   if(event.target.id==='jump-search'&&event.key==='Enter'){
     event.preventDefault();
-    $('#jump-results .jump-result')?.click();
+    $('#jump-results .jump-result, #jump-results .jump-card-btn')?.click();
   }
 });
 window.addEventListener('hashchange',followJumpHash);

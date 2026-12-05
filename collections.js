@@ -213,7 +213,7 @@ function runCollection(key,id,anchor){
     }
     case 'confirmDelete': {
       const list=savedList(id);
-      if(list)showModal('Hapus daftar',form('collectionDelete',`<p>Hapus daftar ${E(list.name)}? Percakapan dan kontak tetap tersedia.</p>`,'Hapus daftar',id));
+      if(list)showModal(uiT('Delete list','Hapus daftar'),`<form id="workspace-form" data-kind="collectionDelete" data-id="${E(id)}"><p>${uiT(`Delete list <b>${E(list.name)}</b>? Conversations and contacts inside will not be deleted.`,`Hapus daftar <b>${E(list.name)}</b>? Percakapan dan kontak tetap tersedia.`)}</p><div class="formfoot">${btn('',uiT('Cancel','Batal'),'close')}<button class="btn danger" type="submit">${I('trash-2',15)}${uiT('Delete list','Hapus daftar')}</button></div></form>`);
       break;
     }
   }

@@ -11,31 +11,37 @@ function schedulePreset(kind,now=Date.now()){
 }
 function scheduleEditor(c,quoteId='',job=null){
   if(!c)return;
-  const sender=replyAccount(c);
+  ensureGovernance();
+  const sender=job?account(job.account):replyAccount(c);
+  const authorizedAccounts=D.accounts.filter(a=>canSendAs(a,c).ok);
   const isMessage=active()?.id===c.id&&U.compose!=='Catatan'&&!currentMessageEdit(c);
   const mid=job?job.quoteId:(quoteId||(isMessage&&c.replyTo)||'');
   const quote=mid?selectedMessage(c,mid):null, file=job?job.file:isMessage?c.pendingFile:null;
   const text=job?job.text:isMessage?c.draft:'';
   const when=job&&job.due>Date.now()?job.due:schedulePreset('tomorrow');
-  showModal(mid?'Schedule reply':'Schedule message','<form id="schedule-form" data-chat="'+E(c.id)+'" data-job="'+E(job?.id||'')+'" data-quote="'+E(mid)+'">'+
-    '<p class="schedule-context">'+E(sender.name)+' · '+E(c.name)+'</p>'+
+  const senderOptions=authorizedAccounts.length
+    ? selField(uiT('Send from WhatsApp account','Kirim dari akun WhatsApp'),'senderAcc',authorizedAccounts.map(a=>[a.id,`${a.name} (${a.phone||''})`]),authorizedAccounts.some(a=>a.id===sender.id)?sender.id:authorizedAccounts[0].id)
+    : UI.callout({tone:'amber',icon:'lock-keyhole',title:uiT('No authorized connected account','Tidak ada akun terotorisasi yang aktif'),text:uiT('Connect an account or request sender access in Settings → Accounts before scheduling.','Hubungkan akun atau minta akses pengirim di Pengaturan → Akun sebelum menjadwalkan.')});
+  showModal(mid?uiT('Schedule reply','Jadwalkan balasan'):uiT('Schedule message','Jadwalkan pesan'),'<form id="schedule-form" data-chat="'+E(c.id)+'" data-job="'+E(job?.id||'')+'" data-quote="'+E(mid)+'">'+
+    '<p class="schedule-context"><span>'+E(c.name)+'</span>'+UI.accountBadge(sender,{showStatus:true})+'</p>'+
+    senderOptions+
     (mid?'<blockquote>'+E(quote?quotedText(quote):'Original message unavailable')+'</blockquote>':'')+
-    field('Message','body',text,'area',!file)+(file?'<p>'+I('paperclip',14)+' '+E(file.name)+'</p>':'')+
-    '<div class="time-presets">'+['today','tomorrow','monday'].filter(k=>schedulePreset(k)>Date.now()).map(k=>deskButton('preset',({today:'Today · 17:00',tomorrow:'Tomorrow · 09:00',monday:'Next Monday · 09:30'})[k],k)).join('')+'</div>'+
-    field('Send at · WIB','due',localInput(when),'datetime-local')+
-    '<label class="schedule-condition"><input type="checkbox" name="pauseInbound" '+(!job||job.pauseInbound?'checked':'')+'>Pause if a new message arrives</label>'+
-    '<p class="schedule-help">Local demo. Keep the workspace open for on-time delivery.</p><div class="formfoot">'+btn('','Batal','close')+'<button class="btn primary" type="submit">Save schedule</button></div></form>');
+    field(uiT('Message','Pesan'),'body',text,'area',!file)+(file?'<p>'+I('paperclip',14)+' '+E(file.name)+'</p>':'')+
+    '<div class="time-presets">'+['today','tomorrow','monday'].filter(k=>schedulePreset(k)>Date.now()).map(k=>deskButton('preset',({today:uiT('Today · 17:00','Hari ini · 17:00'),tomorrow:uiT('Tomorrow · 09:00','Besok · 09:00'),monday:uiT('Next Monday · 09:30','Senin depan · 09:30')})[k],k)).join('')+'</div>'+
+    field(uiT('Send at · WIB','Kirim pada · WIB'),'due',localInput(when),'datetime-local')+
+    '<label class="schedule-condition"><input type="checkbox" name="pauseInbound" '+(!job||job.pauseInbound?'checked':'')+'>'+uiT('Pause if a new message arrives','Jeda jika pesan baru masuk')+'</label>'+
+    '<p class="schedule-help">'+uiT('Local demo. Keep the workspace open for on-time delivery.','Demo lokal. Biarkan ruang kerja terbuka agar pengiriman tepat waktu.')+'</p><div class="formfoot">'+btn('',uiT('Cancel','Batal'),'close')+'<button class="btn primary" type="submit" '+(authorizedAccounts.length?'':'disabled')+'>'+uiT('Save schedule','Simpan jadwal')+'</button></div></form>');
   const formNode=$('#schedule-form');
   formNode.attachment=file;formNode.originalDraft=isMessage&&!job?c.draft:null;
   formNode.querySelector('textarea').focus();
 }
 function scheduleCards(c){
   return queuedJobs(c).filter(j=>j.state!=='sent').sort((a,b)=>a.due-b.due).map(j=>
-    '<article class="scheduled-card"><header>'+I('clock-3',15)+'<b>'+E(j.state==='paused'?'Paused':'Scheduled')+'</b><time>'+E(whenText(j.due))+'</time></header>'+
+    '<article class="scheduled-card"><header>'+I('clock-3',15)+'<b>'+E(j.state==='paused'?uiT('Paused','Dijeda'):uiT('Scheduled','Terjadwal'))+'</b><time>'+E(whenText(j.due))+'</time></header>'+
     '<small>'+E(account(j.account).name)+' · '+E(c.name)+'</small>'+
     (j.quoteId?'<blockquote>'+E(quotedText(selectedMessage(c,j.quoteId)||{text:'Original message unavailable'}))+'</blockquote>':'')+
     '<p>'+E(j.text||j.file?.name||'Attachment')+'</p>'+(j.reason?'<small>'+E(j.reason)+'</small>':'')+
-    '<footer>'+deskButton('editSchedule',j.state==='paused'?'Review and reschedule':'Edit',c.id+'|'+j.id)+deskButton('cancelSchedule','Cancel schedule',c.id+'|'+j.id)+'</footer></article>').join('');
+    '<footer>'+deskButton('editSchedule',j.state==='paused'?uiT('Review & reschedule','Tinjau & jadwalkan ulang'):uiT('Edit','Ubah'),c.id+'|'+j.id)+deskButton('cancelSchedule',uiT('Cancel schedule','Batalkan jadwal'),c.id+'|'+j.id)+'</footer></article>').join('');
 }
 function outboxPanel(c){
   return '<section class="queue-section"><h3>Scheduled messages</h3>'+deskButton('newSchedule','Schedule message',c.id)+(scheduleCards(c)||'<small>No messages queued</small>')+'</section>';
@@ -60,7 +66,7 @@ function processQueue(now){
     const reason=j.pauseInbound&&received?'New inbound message':j.quoteId&&(!quote||!can(c,'quotes'))?'Original reply unavailable':
       !D.accounts.some(a=>a.id===j.account)?'Sender changed':j.file&&!can(c,'media')?'Media disabled':
       j.due>now?'':!D.accounts.some(a=>a.id===j.account&&a.online)?'Sender disconnected':now-j.due>300000?'Missed delivery window':'';
-    if(reason){j.state='paused';j.reason=reason;changed=true;continue}
+    if(reason){j.state='paused';j.reason=reason;D.noticesRead=false;changed=true;continue}
     if(j.due>now)continue;
     const id='scheduled-'+j.id;
     if(!c.messages.some(m=>m.id===id)){
@@ -81,6 +87,9 @@ document.addEventListener('submit',e=>{
   const f=e.target;if(f.id!=='schedule-form')return;e.preventDefault();
   clearModalError();
   const c=chat(f.dataset.chat),text=f.querySelector('[name="body"]').value.trim(),due=Date.parse(f.querySelector('[name="due"]').value+':00+07:00');
+  const chosenAccId=f.querySelector('[name="senderAcc"]')?.value||replyAccount(c)?.id;
+  const senderCheck=canSendAs(account(chosenAccId),c);
+  if(!senderCheck.ok){modalError(senderCheck.reason);return}
   if(!c||!Number.isFinite(due)||due<=Date.now()){modalError('Choose a future time');return}
   if(!text&&!f.attachment){modalError('Enter a message or attach a file');return}
   if(f.dataset.quote&&(!selectedMessage(c,f.dataset.quote)||!can(c,'quotes'))){modalError('Original reply unavailable');return}
@@ -89,8 +98,8 @@ document.addEventListener('submit',e=>{
   const old=c.outbox.find(j=>j.id===f.dataset.job);
   if(f.dataset.job&&(!old||old.state==='sent')){modalError('Schedule is no longer editable');return}
   const oldJob=old?{...old}:null,previousDraft=c.draft,previousFile=c.pendingFile,previousQuote=c.replyTo;
-  const job=old||{id:makeId(),createdAt:Date.now(),account:replyAccount(c).id};
-  Object.assign(job,{text,due,file:f.attachment,quoteId:f.dataset.quote,state:'queued',reason:'',updatedAt:Date.now(),startIndex:c.messages.length,pauseInbound:f.querySelector('[name="pauseInbound"]').checked});
+  const job=old||{id:makeId(),createdAt:Date.now(),account:chosenAccId};
+  Object.assign(job,{account:chosenAccId,text,due,file:f.attachment,quoteId:f.dataset.quote,state:'queued',reason:'',updatedAt:Date.now(),startIndex:c.messages.length,pauseInbound:f.querySelector('[name="pauseInbound"]').checked});
   if(!old)c.outbox.push(job);
   if(!old&&f.originalDraft!==null&&f.originalDraft===c.draft){
     c.draft='';if(c.pendingFile===f.attachment)delete c.pendingFile;if(c.replyTo===job.quoteId)delete c.replyTo;
