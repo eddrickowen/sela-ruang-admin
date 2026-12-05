@@ -7,16 +7,26 @@ const NAV_LABELS = {
   inbox:'Inbox', boards:'Kanban', contacts:'Kontak', lists:'Daftar', jump:'Lompat', tasks:'Tugas', shift:'Shift',
   ops:'Operasi', ai:'Asisten', rules:'Otomasi', reports:'Laporan', settings:'Setelan'
 };
+function navBadge(key){
+  if(key==='inbox'){
+    const n=D.chats.filter(c=>!archived(c)&&c.unread).reduce((sum,c)=>sum+c.unread,0);
+    return n?`<i class="rail-badge" aria-hidden="true">${Math.min(n,99)}</i>`:'';
+  }
+  if(key==='tasks'&&D.tasks.some(t=>!t.done))return `<i class="rail-dot" aria-hidden="true"></i>`;
+  if(key==='shift'&&D.handovers.some(h=>!h.done))return `<i class="rail-dot" aria-hidden="true"></i>`;
+  return '';
+}
 function navButton(key, className) {
   const [title,icon]=PAGES[key];
   const active=U.page===key;
-  return `<button type="button" class="${className}${active?' selected':''}" ${action('nav',key)} title="${E(title)}" aria-label="${E(title)}" ${active?'aria-current="page"':''}>${I(icon,18)}<span>${NAV_LABELS[key]}</span></button>`;
+  const isRail=className.includes('rail-btn');
+  return `<button type="button" class="${className}${active?' selected':''}" ${action('nav',key)} title="${E(title)}" aria-label="${E(title)}" ${isRail?'data-tip-pos="right"':''} ${active?'aria-current="page"':''}>${I(icon,isRail?19:18)}<span>${NAV_LABELS[key]}</span>${isRail?navBadge(key):''}</button>`;
 }
 function rail() {
   const group=keys=>keys.map(key=>navButton(key,'rail-btn')).join('');
   const onlineCount=D.accounts.filter(a=>a.online).length;
   return `<nav class="rail" aria-label="Modul ruang kerja"><div class="railnav">${group(['inbox','boards','contacts','lists'])}<hr>${group(['tasks','shift','ops'])}<hr>${group(['ai','rules','reports'])}</div>
-  <div class="railtail">${group(['settings'])}<button type="button" class="rail-help" ${wbAct('shortcuts')} title="Pintasan keyboard · ?" aria-label="Pintasan keyboard">${I('circle-help',17)}</button><button type="button" class="rail-profile" ${action('settingsTab','Profil')} title="${E(D.prefs.name)} · ${onlineCount}/${D.accounts.length} akun terhubung" aria-label="Profil head admin">${who({img:'initial',name:D.prefs.name},27)}<i class="profile-status ${onlineCount?'on':''}" aria-hidden="true"></i></button></div></nav>`;
+  <div class="railtail">${group(['settings'])}<button type="button" class="rail-help" data-tip-pos="right" ${wbAct('shortcuts')} title="Pintasan keyboard · ?" aria-label="Pintasan keyboard · ?">${I('circle-help',19)}</button><button type="button" class="rail-profile" data-tip-pos="right" ${action('settingsTab','Profil')} title="${E(D.prefs.name)} · ${onlineCount}/${D.accounts.length} akun terhubung" aria-label="${E(D.prefs.name)} · ${onlineCount}/${D.accounts.length} akun terhubung">${who({img:'initial',name:D.prefs.name},28)}<i class="profile-status ${onlineCount?'on':''}" aria-hidden="true"></i></button></div></nav>`;
 }
 function mobileNavigation() {
  return `<nav class="mobile-nav" aria-label="Navigasi utama">${['inbox','boards','tasks'].map(key=>navButton(key,'mobile-navitem')).join('')}
@@ -124,9 +134,10 @@ function agentPanel(c){
 ${h.length?`<div class="assist-label">Riwayat asisten</div>${h.map((pair,i)=>`<div class="agent-response"><b>${E(pair.q)}</b><p>${E(pair.answer)}</p>${/balas|draf|reply|draft/i.test(pair.q)?`<button type="button" class="smalllink" ${wbAct('draftFromAI',i)}>Gunakan draf</button>`:''}</div>`).join('')}`:''}`}</div>
 <form id="desk-ask" class="agent-input"><label for="desk-prompt" class="visually-hidden">Pertanyaan untuk asisten</label><textarea id="desk-prompt" rows="2" placeholder="Tanya tentang chat ini…" ${off?'disabled':''}>${E(desk.prompt[c.id]||'')}</textarea><div><span>${I('circle-dot',11)} Simulasi lokal</span><button type="submit" ${off?'disabled':''} aria-label="Tanya asisten">${I('send',14)}</button></div></form></div>`;
 }
-function inspector(c){if(desk.inspector==='Search'&&inChatSearch?.cid===c.id)return threadSearchPanel(c);const activeTab=desk.inspector==='Saved'?'Work':desk.inspector;return `<aside class="inspector ${U.side?'drawer-open':''}" aria-label="Panel percakapan"><div class="inspect-tabs"><div class="inspect-tabtrack" role="tablist" aria-label="Tab panel">${[['Detail','Detail'],['Work','Pekerjaan'],['Media','Media'],['Asisten','Asisten']].map(([key,label])=>`<button type="button" role="tab" aria-selected="${activeTab===key}" class="${activeTab===key?'active':''}" ${wbAct('inspector',key)}><span>${label}</span></button>`).join('')}</div>${wbBtn('x','Tutup panel','inspectorClose')}</div>${activeTab==='Asisten'?agentPanel(c):activeTab==='Detail'?detail(c):contextShelf(c)}</aside>`}
+function inspector(c){if(desk.inspector==='Search'&&inChatSearch?.cid===c.id)return threadSearchPanel(c);const activeTab=desk.inspector==='Saved'?'Work':desk.inspector;return `<aside class="inspector ${U.side?'drawer-open':''}" aria-label="Panel percakapan"><div class="inspect-tabs" role="tablist" aria-label="Tab panel">${[['Asisten','Asisten','sparkles'],['Detail','Detail','contact'],['Media','Media','image'],['Work','Pekerjaan','briefcase-business']].map(([key,label,icon])=>`<button type="button" role="tab" aria-selected="${activeTab===key}" class="inspect-tab ${activeTab===key?'active':''}" title="${E(label)}" aria-label="${E(label)}" data-tip-pos="bottom" ${wbAct('inspector',key)}>${I(icon,18)}</button>`).join('')}${wbBtn('x','Tutup panel','inspectorClose')}</div>${activeTab==='Asisten'?agentPanel(c):activeTab==='Detail'?detail(c):contextShelf(c)}</aside>`}
 function toolPane(){const pages={lists:collectionPage,jump:jumpPage,boards:boardsPage,contacts:contactsPage,tasks:tasksPage,shift:shiftPage,ops:opsPage,ai:aiPage,rules:rulesPage,reports:reportsPage,settings:settingsPage};return `<section class="toolpane page-${E(U.page)}" aria-label="${E(PAGES[U.page][0])}">${pages[U.page]()}</section>`}
 function render(){
+ hideHoverTip();
  pruneExpired();scheduleExpiry();if(processQueue(Date.now()))save();armDelivery();
  if(popupSource)closePopup(true);
  const restoreFocus=appFocus();
@@ -184,3 +195,92 @@ function updateChatList(resetScroll=true) {
  }
  if(slot)slot.innerHTML=hasActiveInboxFilter()?`<div class="filter-reset-bar"><span>Filter aktif</span><button type="button" ${action('resetInboxFilters')}>Atur ulang filter</button></div>`:'';
 }
+
+/* Floating WhatsApp-style hover overlay tooltips for all icon buttons */
+let hoverTipEl=null,hoverTipTarget=null,hoverTipTimer=0;
+const TIP_SELECTOR='.rail-btn, .rail-help, .rail-profile, .inspect-tab, .wb-icon, .iconbtn, .thread-pill-btn, .header-order-pill, .mode-demo, .search-clear, .latest-message, .agent-input button[type="submit"]';
+function ensureHoverTip(){
+  if(hoverTipEl&&hoverTipEl.isConnected)return hoverTipEl;
+  hoverTipEl=document.createElement('div');
+  hoverTipEl.id='sela-tooltip';
+  hoverTipEl.className='sela-tooltip';
+  hoverTipEl.setAttribute('role','tooltip');
+  document.body.appendChild(hoverTipEl);
+  return hoverTipEl;
+}
+function hideHoverTip(){
+  clearTimeout(hoverTipTimer);
+  hoverTipTarget=null;
+  if(hoverTipEl)hoverTipEl.classList.remove('show');
+}
+function readTipText(el){
+  const t=el.getAttribute('title');
+  if(t){el.dataset.tipText=t;el.removeAttribute('title');}
+  return el.dataset.tipText||el.getAttribute('aria-label')||'';
+}
+function positionHoverTip(el){
+  const tip=ensureHoverTip();
+  const text=readTipText(el);
+  if(!text){hideHoverTip();return;}
+  tip.textContent=text;
+  tip.style.left='-9999px';
+  tip.style.top='-9999px';
+  tip.classList.add('show');
+  const rect=el.getBoundingClientRect();
+  const tw=tip.offsetWidth,th=tip.offsetHeight;
+  const vw=window.innerWidth,vh=window.innerHeight,pad=8,gap=9;
+  let pos=el.dataset.tipPos||'auto';
+  if(pos==='auto'){
+    if(el.closest('.rail'))pos='right';
+    else if(rect.bottom+th+gap+pad>vh||el.closest('.composer-wrap,.agent-input'))pos='top';
+    else pos='bottom';
+  }
+  let x=0,y=0;
+  if(pos==='right'){
+    x=Math.min(vw-tw-pad,rect.right+gap);
+    y=Math.max(pad,Math.min(vh-th-pad,rect.top+(rect.height-th)/2));
+  }else if(pos==='left'){
+    x=Math.max(pad,rect.left-tw-gap);
+    y=Math.max(pad,Math.min(vh-th-pad,rect.top+(rect.height-th)/2));
+  }else if(pos==='top'){
+    x=Math.max(pad,Math.min(vw-tw-pad,rect.left+(rect.width-tw)/2));
+    y=Math.max(pad,rect.top-th-gap);
+  }else{
+    x=Math.max(pad,Math.min(vw-tw-pad,rect.left+(rect.width-tw)/2));
+    y=Math.min(vh-th-pad,rect.bottom+gap);
+  }
+  tip.dataset.pos=pos;
+  tip.style.left=Math.round(x)+'px';
+  tip.style.top=Math.round(y)+'px';
+}
+function scheduleHoverTip(el,immediate=false){
+  clearTimeout(hoverTipTimer);
+  hoverTipTarget=el;
+  if(immediate){positionHoverTip(el);return;}
+  hoverTipTimer=setTimeout(()=>{if(hoverTipTarget===el&&el.isConnected)positionHoverTip(el);},90);
+}
+if(!window.__selaTipInit){
+  window.__selaTipInit=true;
+  document.addEventListener('pointerover',e=>{
+    if(e.pointerType==='touch')return;
+    const el=e.target.closest?.(TIP_SELECTOR);
+    if(!el||el===hoverTipTarget)return;
+    if(el.getAttribute('title')){el.dataset.tipText=el.getAttribute('title');el.removeAttribute('title');}
+    scheduleHoverTip(el,Boolean(hoverTipEl?.classList.contains('show')));
+  });
+  document.addEventListener('pointerout',e=>{
+    if(!hoverTipTarget)return;
+    if(e.relatedTarget&&hoverTipTarget.contains(e.relatedTarget))return;
+    hideHoverTip();
+  });
+  document.addEventListener('focusin',e=>{
+    const el=e.target.closest?.(TIP_SELECTOR);
+    if(el&&el.matches(':focus-visible'))scheduleHoverTip(el,true);
+  });
+  document.addEventListener('focusout',()=>hideHoverTip());
+  document.addEventListener('pointerdown',()=>hideHoverTip(),true);
+  document.addEventListener('keydown',()=>hideHoverTip(),true);
+  window.addEventListener('scroll',()=>hideHoverTip(),true);
+  window.addEventListener('resize',()=>hideHoverTip());
+}
+

@@ -4,6 +4,14 @@ All notable changes to **Sela Ruang Admin** are documented in this file.
 
 This project follows [Semantic Versioning](https://semver.org/) (`v0.x.y` during frontend prototype development prior to backend integration).
 
+## [v0.3.2] - 2026-12-04
+
+### Changed
+- **WhatsApp-style slim icon-only left rail**: Narrowed the left navigation rail to `60px` with clean `40px` circular icon buttons, no text labels underneath on desktop, a green unread count badge on `Inbox`, and green activity dots on `Tasks` / `Shift` (mobile bottom bar keeps labels).
+- **Icon-only Inspector tabs with emerald bottom underline**: Reverted Inspector tabs (`Assistant`, `Details`, `Media`, `Work`) to clean icons with a crisp `2px` emerald bottom underline on the active tab and hover overlay labels below.
+- **Universal WhatsApp-style floating hover overlay tooltips**: Added an instant, high-contrast floating tooltip pill (`#sela-tooltip`, crisp white in Dark mode / dark slate in Light mode) across all icon-only controls — popping to the right of left-rail icons, below topbar/inspector/thread icons, and above composer icons with automatic viewport clamping.
+- **WhatsApp-style Inbox search & pill filter chips**: Upgraded the Inbox search bar to a clean pill input and filter tabs (`All`, `Unread`, `Favorites`, `Groups`, `Archived`) to sleek outlined pill chips with emerald active tint.
+
 ## [v0.3.1] - 2026-12-04
 
 ### Fixed

@@ -892,19 +892,26 @@ button, .chatrow, .kanban-card, .rail-btn, .poll-option, .choice, .mini-stat, .o
   border-bottom-color: color-mix(in srgb, var(--accent) 55%, var(--line));
 }
 
-/* Grouped 11-module rail with visible Help button & profile status */
-.rail { width: 74px; padding: 10px 0 10px; }
-.railnav, .railtail { gap: 3px; }
-.rail-btn { height: 42px; color: var(--sub); }
-.rail-btn:hover { color: var(--ink); }
-.rail-btn.selected { box-shadow: none; background: var(--selected); color: var(--accent); }
-.rail-help { width: 34px; height: 34px; border-radius: var(--r-md); display: grid; place-items: center; color: var(--sub); }
+/* WhatsApp-style slim icon-only rail with circular buttons, badges & hover overlay tooltips */
+.rail { width: 60px; padding: 10px 0; }
+.railnav, .railtail { gap: 4px; }
+.railnav hr { width: 24px; margin: 5px 0; }
+.rail .rail-btn { position: relative; display: grid; place-items: center; grid-template-columns: 1fr; grid-template-rows: 1fr; width: 40px; height: 40px; padding: 0; border-radius: 50%; color: var(--sub); }
+.rail .rail-btn > .ic { grid-column: 1; grid-row: 1; width: 19px; height: 19px; }
+.rail .rail-btn > span { display: none; }
+.rail .rail-btn:hover { background: var(--raised); color: var(--ink); }
+.rail .rail-btn.selected { box-shadow: none; background: var(--selected); color: var(--accent); }
+.rail-badge { position: absolute; top: 1px; right: 1px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: var(--r-pill); background: var(--accent); color: #0b1410; font-style: normal; font-size: 10px; font-weight: 700; display: grid; place-items: center; line-height: 1; border: 2px solid var(--ui-chrome); pointer-events: none; }
+:root[data-theme="light"] .rail-badge { color: #ffffff; }
+.rail-dot { position: absolute; top: 5px; right: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); border: 2px solid var(--ui-chrome); pointer-events: none; }
+.rail-help { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--sub); }
 .rail-help:hover { background: var(--raised); color: var(--ink); }
-.rail-profile { position: relative; border-radius: var(--r-md); display: grid; place-items: center; }
-.profile-status { position: absolute; right: 3px; bottom: 3px; width: 9px; height: 9px; border-radius: 50%; background: var(--muted); border: 2px solid var(--ui-chrome); }
+.rail-profile { position: relative; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; }
+.rail-profile:hover { background: var(--raised); }
+.profile-status { position: absolute; right: 4px; bottom: 4px; width: 9px; height: 9px; border-radius: 50%; background: var(--muted); border: 2px solid var(--ui-chrome); }
 .profile-status.on { background: var(--accent); }
 
-/* Antigravity-style pill chatlist & symmetrical filter buttons */
+/* Antigravity + WhatsApp clean chatlist & symmetrical filter buttons */
 .listhead { padding: 12px 12px 10px; border-bottom: 1px solid var(--line); }
 .listtitle { margin: 0 0 8px; gap: 4px; }
 .listtitle h1 { font-size: 20px; font-weight: 650; letter-spacing: -.4px; }
@@ -912,7 +919,7 @@ button, .chatrow, .kanban-card, .rail-btn, .poll-option, .choice, .mini-stat, .o
 .inbox-filters { gap: 6px; margin-bottom: 6px; }
 .account-switch, .list-switch { height: 32px; min-height: 32px; padding: 0 9px; border-radius: var(--r-sm); font-size: 12px; text-align: left; justify-content: space-between; display: inline-flex; align-items: center; gap: 6px; }
 .account-switch span, .list-switch span { text-align: left; }
-.chatlist .searchfield { margin: 0 0 8px; border-radius: var(--r-md); padding: 0 10px; height: 34px; }
+.chatlist .searchfield { margin: 0 0 9px; border-radius: var(--r-pill); padding: 0 12px; height: 34px; }
 .chatlist .searchfield input { height: 100%; }
 .list-scroll { padding: 6px 8px 10px; display: flex; flex-direction: column; gap: 2px; }
 .chatrow, .chatrow.sel { border-bottom: 0; border-radius: var(--r-md); padding: 9px 10px; }
@@ -923,19 +930,27 @@ button, .chatrow, .kanban-card, .rail-btn, .poll-option, .choice, .mini-stat, .o
 .chatitem:has(.sel) .rowmore { background: var(--selected); }
 .unread { min-width: 18px; height: 18px; line-height: 18px; padding: 0 5px; border-radius: var(--r-pill); font-size: 11px; display: inline-grid; place-items: center; }
 
-/* ONE unified segmented-pill highlight system across Inbox, Inspector, Composer & Tool pages */
-.filtertabs { display: flex; align-items: center; justify-content: space-between; gap: 2px; padding: 3px; background: var(--raised); border-radius: var(--r-md); border: 1px solid var(--line); }
-.filtertabs button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 26px; padding: 3px 8px; border-radius: var(--r-sm); font-size: 12px; font-weight: 500; color: var(--sub); line-height: 1; }
-.filtertabs button:hover:not(.current) { background: color-mix(in srgb, var(--surface) 60%, transparent); color: var(--ink); }
-.filtertabs button.current { background: var(--surface); color: var(--ink) !important; font-weight: 600; box-shadow: 0 1px 2px var(--popup-shadow); }
-.filtertabs button.current span { color: var(--accent); font-weight: 600; }
+/* WhatsApp-style pill filter chips in Inbox */
+.filtertabs { display: flex; align-items: center; gap: 4px; padding: 0; background: transparent; border: 0; overflow-x: auto; scrollbar-width: none; }
+.filtertabs::-webkit-scrollbar { display: none; }
+.filtertabs button { display: inline-flex; align-items: center; justify-content: center; gap: 3px; height: 28px; min-height: 28px; padding: 0 7px; border-radius: var(--r-pill); border: 1px solid var(--line); background: transparent; font-size: 11px; font-weight: 500; color: var(--sub); line-height: 1; white-space: nowrap; flex: none; }
+.filtertabs button:hover:not(.current) { background: var(--raised); border-color: var(--line-strong); color: var(--ink); }
+.filtertabs button.current { background: var(--selected); color: var(--accent) !important; border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); font-weight: 600; box-shadow: none; }
+.filtertabs button.current span { color: var(--accent); font-weight: 700; }
 
-.inspect-tabs { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--line); background: var(--surface); }
-.inspect-tabtrack { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); flex: 1; min-width: 0; gap: 2px; padding: 3px; background: var(--raised); border: 1px solid var(--line); border-radius: var(--r-md); }
-.inspect-tabtrack button { min-height: 26px; padding: 3px 4px; border-radius: var(--r-sm); font-size: 12px; font-weight: 500; color: var(--sub); display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.inspect-tabtrack button:hover:not(.active) { color: var(--ink); background: color-mix(in srgb, var(--surface) 60%, transparent); }
-.inspect-tabtrack button.active { background: var(--surface); color: var(--ink) !important; font-weight: 600; box-shadow: 0 1px 2px var(--popup-shadow); }
-.inspect-tabs > .wb-icon { width: 30px; height: 30px; min-width: 30px; min-height: 30px; flex: none; margin-left: 0; }
+/* Icon-only Inspector tabs with crisp emerald bottom underline (matching user reference) */
+.inspect-tabs { display: flex; align-items: stretch; gap: 0; height: 48px; min-height: 48px; padding: 0 8px 0 4px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.inspect-tabs > .inspect-tab { position: relative; flex: 1; min-width: 0; height: 48px; min-height: 48px; padding: 0; border-radius: 0 !important; border-bottom: 2px solid transparent; display: grid; place-items: center; color: var(--sub); background: transparent; transition: color .14s ease, background .14s ease, border-color .16s ease; }
+.inspect-tabs > .inspect-tab:hover:not(.active) { color: var(--ink); background: color-mix(in srgb, var(--raised) 55%, transparent); }
+.inspect-tabs > .inspect-tab.active { color: var(--accent) !important; background: transparent; border-bottom-color: var(--accent); box-shadow: none; }
+.inspect-tabs > .wb-icon { align-self: center; width: 30px; height: 30px; min-width: 30px; min-height: 30px; border-radius: 50%; flex: none; margin-left: 4px; }
+
+/* Floating WhatsApp-style hover tooltip overlay */
+.sela-tooltip { position: fixed; z-index: 9999; pointer-events: none; padding: 6px 11px; border-radius: 8px; font-size: 12px; font-weight: 600; line-height: 1.25; white-space: nowrap; max-width: 260px; overflow: hidden; text-overflow: ellipsis; background: #ffffff; color: #11181c; box-shadow: 0 6px 20px rgba(0,0,0,0.42), 0 1px 3px rgba(0,0,0,0.28); opacity: 0; transform: translateY(2px); transition: opacity .12s ease, transform .12s ease; }
+.sela-tooltip[data-pos="right"] { transform: translateX(-3px); }
+.sela-tooltip[data-pos="top"] { transform: translateY(3px); }
+.sela-tooltip.show { opacity: 1; transform: translate(0, 0); }
+:root[data-theme="light"] .sela-tooltip { background: #141a18; color: #ffffff; box-shadow: 0 6px 18px rgba(15,23,20,0.24); }
 
 .seg { display: inline-flex; align-items: center; padding: 3px; gap: 2px; border-radius: var(--r-md); background: var(--raised); border: 1px solid var(--line); }
 .seg button { display: inline-flex; align-items: center; justify-content: center; min-height: 28px; padding: 4px 10px; border-radius: var(--r-sm); font-size: 12px; font-weight: 500; color: var(--sub); line-height: 1; }
@@ -1156,9 +1171,9 @@ button, .chatrow, .kanban-card, .rail-btn, .poll-option, .choice, .mini-stat, .o
   .listhead { padding: 8px 10px 8px; }
   .listtitle { margin: 0 0 6px; }
   .inbox-filters { margin-bottom: 6px; }
-  .chatlist .searchfield { margin: 0 0 6px; padding-block: 0; }
+  .chatlist .searchfield { margin: 0 0 6px; padding-block: 0; height: auto; }
   .chatlist .searchfield input { min-height: 44px; height: 44px; }
-  .filtertabs button { min-height: 44px; padding: 8px 10px; }
+  .filtertabs button { height: auto; min-height: 44px; padding: 8px 12px; }
   .toolpane .pagehead { padding: 12px 12px 10px; }
   .toolpane > .page-scroll { padding: 0 12px 16px; }
   .tool-split-btn { display: none; }
@@ -2098,16 +2113,26 @@ const NAV_LABELS = {
   inbox:'Inbox', boards:'Kanban', contacts:'Kontak', lists:'Daftar', jump:'Lompat', tasks:'Tugas', shift:'Shift',
   ops:'Operasi', ai:'Asisten', rules:'Otomasi', reports:'Laporan', settings:'Setelan'
 };
+function navBadge(key){
+  if(key==='inbox'){
+    const n=D.chats.filter(c=>!archived(c)&&c.unread).reduce((sum,c)=>sum+c.unread,0);
+    return n?`<i class="rail-badge" aria-hidden="true">${Math.min(n,99)}</i>`:'';
+  }
+  if(key==='tasks'&&D.tasks.some(t=>!t.done))return `<i class="rail-dot" aria-hidden="true"></i>`;
+  if(key==='shift'&&D.handovers.some(h=>!h.done))return `<i class="rail-dot" aria-hidden="true"></i>`;
+  return '';
+}
 function navButton(key, className) {
   const [title,icon]=PAGES[key];
   const active=U.page===key;
-  return `<button type="button" class="${className}${active?' selected':''}" ${action('nav',key)} title="${E(title)}" aria-label="${E(title)}" ${active?'aria-current="page"':''}>${I(icon,18)}<span>${NAV_LABELS[key]}</span></button>`;
+  const isRail=className.includes('rail-btn');
+  return `<button type="button" class="${className}${active?' selected':''}" ${action('nav',key)} title="${E(title)}" aria-label="${E(title)}" ${isRail?'data-tip-pos="right"':''} ${active?'aria-current="page"':''}>${I(icon,isRail?19:18)}<span>${NAV_LABELS[key]}</span>${isRail?navBadge(key):''}</button>`;
 }
 function rail() {
   const group=keys=>keys.map(key=>navButton(key,'rail-btn')).join('');
   const onlineCount=D.accounts.filter(a=>a.online).length;
   return `<nav class="rail" aria-label="Modul ruang kerja"><div class="railnav">${group(['inbox','boards','contacts','lists'])}<hr>${group(['tasks','shift','ops'])}<hr>${group(['ai','rules','reports'])}</div>
-  <div class="railtail">${group(['settings'])}<button type="button" class="rail-help" ${wbAct('shortcuts')} title="Pintasan keyboard · ?" aria-label="Pintasan keyboard">${I('circle-help',17)}</button><button type="button" class="rail-profile" ${action('settingsTab','Profil')} title="${E(D.prefs.name)} · ${onlineCount}/${D.accounts.length} akun terhubung" aria-label="Profil head admin">${who({img:'initial',name:D.prefs.name},27)}<i class="profile-status ${onlineCount?'on':''}" aria-hidden="true"></i></button></div></nav>`;
+  <div class="railtail">${group(['settings'])}<button type="button" class="rail-help" data-tip-pos="right" ${wbAct('shortcuts')} title="Pintasan keyboard · ?" aria-label="Pintasan keyboard · ?">${I('circle-help',19)}</button><button type="button" class="rail-profile" data-tip-pos="right" ${action('settingsTab','Profil')} title="${E(D.prefs.name)} · ${onlineCount}/${D.accounts.length} akun terhubung" aria-label="${E(D.prefs.name)} · ${onlineCount}/${D.accounts.length} akun terhubung">${who({img:'initial',name:D.prefs.name},28)}<i class="profile-status ${onlineCount?'on':''}" aria-hidden="true"></i></button></div></nav>`;
 }
 function mobileNavigation() {
  return `<nav class="mobile-nav" aria-label="Navigasi utama">${['inbox','boards','tasks'].map(key=>navButton(key,'mobile-navitem')).join('')}
@@ -2215,9 +2240,10 @@ function agentPanel(c){
 ${h.length?`<div class="assist-label">Riwayat asisten</div>${h.map((pair,i)=>`<div class="agent-response"><b>${E(pair.q)}</b><p>${E(pair.answer)}</p>${/balas|draf|reply|draft/i.test(pair.q)?`<button type="button" class="smalllink" ${wbAct('draftFromAI',i)}>Gunakan draf</button>`:''}</div>`).join('')}`:''}`}</div>
 <form id="desk-ask" class="agent-input"><label for="desk-prompt" class="visually-hidden">Pertanyaan untuk asisten</label><textarea id="desk-prompt" rows="2" placeholder="Tanya tentang chat ini…" ${off?'disabled':''}>${E(desk.prompt[c.id]||'')}</textarea><div><span>${I('circle-dot',11)} Simulasi lokal</span><button type="submit" ${off?'disabled':''} aria-label="Tanya asisten">${I('send',14)}</button></div></form></div>`;
 }
-function inspector(c){if(desk.inspector==='Search'&&inChatSearch?.cid===c.id)return threadSearchPanel(c);const activeTab=desk.inspector==='Saved'?'Work':desk.inspector;return `<aside class="inspector ${U.side?'drawer-open':''}" aria-label="Panel percakapan"><div class="inspect-tabs"><div class="inspect-tabtrack" role="tablist" aria-label="Tab panel">${[['Detail','Detail'],['Work','Pekerjaan'],['Media','Media'],['Asisten','Asisten']].map(([key,label])=>`<button type="button" role="tab" aria-selected="${activeTab===key}" class="${activeTab===key?'active':''}" ${wbAct('inspector',key)}><span>${label}</span></button>`).join('')}</div>${wbBtn('x','Tutup panel','inspectorClose')}</div>${activeTab==='Asisten'?agentPanel(c):activeTab==='Detail'?detail(c):contextShelf(c)}</aside>`}
+function inspector(c){if(desk.inspector==='Search'&&inChatSearch?.cid===c.id)return threadSearchPanel(c);const activeTab=desk.inspector==='Saved'?'Work':desk.inspector;return `<aside class="inspector ${U.side?'drawer-open':''}" aria-label="Panel percakapan"><div class="inspect-tabs" role="tablist" aria-label="Tab panel">${[['Asisten','Asisten','sparkles'],['Detail','Detail','contact'],['Media','Media','image'],['Work','Pekerjaan','briefcase-business']].map(([key,label,icon])=>`<button type="button" role="tab" aria-selected="${activeTab===key}" class="inspect-tab ${activeTab===key?'active':''}" title="${E(label)}" aria-label="${E(label)}" data-tip-pos="bottom" ${wbAct('inspector',key)}>${I(icon,18)}</button>`).join('')}${wbBtn('x','Tutup panel','inspectorClose')}</div>${activeTab==='Asisten'?agentPanel(c):activeTab==='Detail'?detail(c):contextShelf(c)}</aside>`}
 function toolPane(){const pages={lists:collectionPage,jump:jumpPage,boards:boardsPage,contacts:contactsPage,tasks:tasksPage,shift:shiftPage,ops:opsPage,ai:aiPage,rules:rulesPage,reports:reportsPage,settings:settingsPage};return `<section class="toolpane page-${E(U.page)}" aria-label="${E(PAGES[U.page][0])}">${pages[U.page]()}</section>`}
 function render(){
+ hideHoverTip();
  pruneExpired();scheduleExpiry();if(processQueue(Date.now()))save();armDelivery();
  if(popupSource)closePopup(true);
  const restoreFocus=appFocus();
@@ -2275,6 +2301,95 @@ function updateChatList(resetScroll=true) {
  }
  if(slot)slot.innerHTML=hasActiveInboxFilter()?`<div class="filter-reset-bar"><span>Filter aktif</span><button type="button" ${action('resetInboxFilters')}>Atur ulang filter</button></div>`:'';
 }
+
+/* Floating WhatsApp-style hover overlay tooltips for all icon buttons */
+let hoverTipEl=null,hoverTipTarget=null,hoverTipTimer=0;
+const TIP_SELECTOR='.rail-btn, .rail-help, .rail-profile, .inspect-tab, .wb-icon, .iconbtn, .thread-pill-btn, .header-order-pill, .mode-demo, .search-clear, .latest-message, .agent-input button[type="submit"]';
+function ensureHoverTip(){
+  if(hoverTipEl&&hoverTipEl.isConnected)return hoverTipEl;
+  hoverTipEl=document.createElement('div');
+  hoverTipEl.id='sela-tooltip';
+  hoverTipEl.className='sela-tooltip';
+  hoverTipEl.setAttribute('role','tooltip');
+  document.body.appendChild(hoverTipEl);
+  return hoverTipEl;
+}
+function hideHoverTip(){
+  clearTimeout(hoverTipTimer);
+  hoverTipTarget=null;
+  if(hoverTipEl)hoverTipEl.classList.remove('show');
+}
+function readTipText(el){
+  const t=el.getAttribute('title');
+  if(t){el.dataset.tipText=t;el.removeAttribute('title');}
+  return el.dataset.tipText||el.getAttribute('aria-label')||'';
+}
+function positionHoverTip(el){
+  const tip=ensureHoverTip();
+  const text=readTipText(el);
+  if(!text){hideHoverTip();return;}
+  tip.textContent=text;
+  tip.style.left='-9999px';
+  tip.style.top='-9999px';
+  tip.classList.add('show');
+  const rect=el.getBoundingClientRect();
+  const tw=tip.offsetWidth,th=tip.offsetHeight;
+  const vw=window.innerWidth,vh=window.innerHeight,pad=8,gap=9;
+  let pos=el.dataset.tipPos||'auto';
+  if(pos==='auto'){
+    if(el.closest('.rail'))pos='right';
+    else if(rect.bottom+th+gap+pad>vh||el.closest('.composer-wrap,.agent-input'))pos='top';
+    else pos='bottom';
+  }
+  let x=0,y=0;
+  if(pos==='right'){
+    x=Math.min(vw-tw-pad,rect.right+gap);
+    y=Math.max(pad,Math.min(vh-th-pad,rect.top+(rect.height-th)/2));
+  }else if(pos==='left'){
+    x=Math.max(pad,rect.left-tw-gap);
+    y=Math.max(pad,Math.min(vh-th-pad,rect.top+(rect.height-th)/2));
+  }else if(pos==='top'){
+    x=Math.max(pad,Math.min(vw-tw-pad,rect.left+(rect.width-tw)/2));
+    y=Math.max(pad,rect.top-th-gap);
+  }else{
+    x=Math.max(pad,Math.min(vw-tw-pad,rect.left+(rect.width-tw)/2));
+    y=Math.min(vh-th-pad,rect.bottom+gap);
+  }
+  tip.dataset.pos=pos;
+  tip.style.left=Math.round(x)+'px';
+  tip.style.top=Math.round(y)+'px';
+}
+function scheduleHoverTip(el,immediate=false){
+  clearTimeout(hoverTipTimer);
+  hoverTipTarget=el;
+  if(immediate){positionHoverTip(el);return;}
+  hoverTipTimer=setTimeout(()=>{if(hoverTipTarget===el&&el.isConnected)positionHoverTip(el);},90);
+}
+if(!window.__selaTipInit){
+  window.__selaTipInit=true;
+  document.addEventListener('pointerover',e=>{
+    if(e.pointerType==='touch')return;
+    const el=e.target.closest?.(TIP_SELECTOR);
+    if(!el||el===hoverTipTarget)return;
+    if(el.getAttribute('title')){el.dataset.tipText=el.getAttribute('title');el.removeAttribute('title');}
+    scheduleHoverTip(el,Boolean(hoverTipEl?.classList.contains('show')));
+  });
+  document.addEventListener('pointerout',e=>{
+    if(!hoverTipTarget)return;
+    if(e.relatedTarget&&hoverTipTarget.contains(e.relatedTarget))return;
+    hideHoverTip();
+  });
+  document.addEventListener('focusin',e=>{
+    const el=e.target.closest?.(TIP_SELECTOR);
+    if(el&&el.matches(':focus-visible'))scheduleHoverTip(el,true);
+  });
+  document.addEventListener('focusout',()=>hideHoverTip());
+  document.addEventListener('pointerdown',()=>hideHoverTip(),true);
+  document.addEventListener('keydown',()=>hideHoverTip(),true);
+  window.addEventListener('scroll',()=>hideHoverTip(),true);
+  window.addEventListener('resize',()=>hideHoverTip());
+}
+
 
 
 // === commands.js ===

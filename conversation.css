@@ -81,19 +81,26 @@ button, .chatrow, .kanban-card, .rail-btn, .poll-option, .choice, .mini-stat, .o
   border-bottom-color: color-mix(in srgb, var(--accent) 55%, var(--line));
 }
 
-/* Grouped 11-module rail with visible Help button & profile status */
-.rail { width: 74px; padding: 10px 0 10px; }
-.railnav, .railtail { gap: 3px; }
-.rail-btn { height: 42px; color: var(--sub); }
-.rail-btn:hover { color: var(--ink); }
-.rail-btn.selected { box-shadow: none; background: var(--selected); color: var(--accent); }
-.rail-help { width: 34px; height: 34px; border-radius: var(--r-md); display: grid; place-items: center; color: var(--sub); }
+/* WhatsApp-style slim icon-only rail with circular buttons, badges & hover overlay tooltips */
+.rail { width: 60px; padding: 10px 0; }
+.railnav, .railtail { gap: 4px; }
+.railnav hr { width: 24px; margin: 5px 0; }
+.rail .rail-btn { position: relative; display: grid; place-items: center; grid-template-columns: 1fr; grid-template-rows: 1fr; width: 40px; height: 40px; padding: 0; border-radius: 50%; color: var(--sub); }
+.rail .rail-btn > .ic { grid-column: 1; grid-row: 1; width: 19px; height: 19px; }
+.rail .rail-btn > span { display: none; }
+.rail .rail-btn:hover { background: var(--raised); color: var(--ink); }
+.rail .rail-btn.selected { box-shadow: none; background: var(--selected); color: var(--accent); }
+.rail-badge { position: absolute; top: 1px; right: 1px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: var(--r-pill); background: var(--accent); color: #0b1410; font-style: normal; font-size: 10px; font-weight: 700; display: grid; place-items: center; line-height: 1; border: 2px solid var(--ui-chrome); pointer-events: none; }
+:root[data-theme="light"] .rail-badge { color: #ffffff; }
+.rail-dot { position: absolute; top: 5px; right: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); border: 2px solid var(--ui-chrome); pointer-events: none; }
+.rail-help { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--sub); }
 .rail-help:hover { background: var(--raised); color: var(--ink); }
-.rail-profile { position: relative; border-radius: var(--r-md); display: grid; place-items: center; }
-.profile-status { position: absolute; right: 3px; bottom: 3px; width: 9px; height: 9px; border-radius: 50%; background: var(--muted); border: 2px solid var(--ui-chrome); }
+.rail-profile { position: relative; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; }
+.rail-profile:hover { background: var(--raised); }
+.profile-status { position: absolute; right: 4px; bottom: 4px; width: 9px; height: 9px; border-radius: 50%; background: var(--muted); border: 2px solid var(--ui-chrome); }
 .profile-status.on { background: var(--accent); }
 
-/* Antigravity-style pill chatlist & symmetrical filter buttons */
+/* Antigravity + WhatsApp clean chatlist & symmetrical filter buttons */
 .listhead { padding: 12px 12px 10px; border-bottom: 1px solid var(--line); }
 .listtitle { margin: 0 0 8px; gap: 4px; }
 .listtitle h1 { font-size: 20px; font-weight: 650; letter-spacing: -.4px; }
@@ -101,7 +108,7 @@ button, .chatrow, .kanban-card, .rail-btn, .poll-option, .choice, .mini-stat, .o
 .inbox-filters { gap: 6px; margin-bottom: 6px; }
 .account-switch, .list-switch { height: 32px; min-height: 32px; padding: 0 9px; border-radius: var(--r-sm); font-size: 12px; text-align: left; justify-content: space-between; display: inline-flex; align-items: center; gap: 6px; }
 .account-switch span, .list-switch span { text-align: left; }
-.chatlist .searchfield { margin: 0 0 8px; border-radius: var(--r-md); padding: 0 10px; height: 34px; }
+.chatlist .searchfield { margin: 0 0 9px; border-radius: var(--r-pill); padding: 0 12px; height: 34px; }
 .chatlist .searchfield input { height: 100%; }
 .list-scroll { padding: 6px 8px 10px; display: flex; flex-direction: column; gap: 2px; }
 .chatrow, .chatrow.sel { border-bottom: 0; border-radius: var(--r-md); padding: 9px 10px; }
@@ -112,19 +119,27 @@ button, .chatrow, .kanban-card, .rail-btn, .poll-option, .choice, .mini-stat, .o
 .chatitem:has(.sel) .rowmore { background: var(--selected); }
 .unread { min-width: 18px; height: 18px; line-height: 18px; padding: 0 5px; border-radius: var(--r-pill); font-size: 11px; display: inline-grid; place-items: center; }
 
-/* ONE unified segmented-pill highlight system across Inbox, Inspector, Composer & Tool pages */
-.filtertabs { display: flex; align-items: center; justify-content: space-between; gap: 2px; padding: 3px; background: var(--raised); border-radius: var(--r-md); border: 1px solid var(--line); }
-.filtertabs button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 26px; padding: 3px 8px; border-radius: var(--r-sm); font-size: 12px; font-weight: 500; color: var(--sub); line-height: 1; }
-.filtertabs button:hover:not(.current) { background: color-mix(in srgb, var(--surface) 60%, transparent); color: var(--ink); }
-.filtertabs button.current { background: var(--surface); color: var(--ink) !important; font-weight: 600; box-shadow: 0 1px 2px var(--popup-shadow); }
-.filtertabs button.current span { color: var(--accent); font-weight: 600; }
+/* WhatsApp-style pill filter chips in Inbox */
+.filtertabs { display: flex; align-items: center; gap: 4px; padding: 0; background: transparent; border: 0; overflow-x: auto; scrollbar-width: none; }
+.filtertabs::-webkit-scrollbar { display: none; }
+.filtertabs button { display: inline-flex; align-items: center; justify-content: center; gap: 3px; height: 28px; min-height: 28px; padding: 0 7px; border-radius: var(--r-pill); border: 1px solid var(--line); background: transparent; font-size: 11px; font-weight: 500; color: var(--sub); line-height: 1; white-space: nowrap; flex: none; }
+.filtertabs button:hover:not(.current) { background: var(--raised); border-color: var(--line-strong); color: var(--ink); }
+.filtertabs button.current { background: var(--selected); color: var(--accent) !important; border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); font-weight: 600; box-shadow: none; }
+.filtertabs button.current span { color: var(--accent); font-weight: 700; }
 
-.inspect-tabs { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--line); background: var(--surface); }
-.inspect-tabtrack { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); flex: 1; min-width: 0; gap: 2px; padding: 3px; background: var(--raised); border: 1px solid var(--line); border-radius: var(--r-md); }
-.inspect-tabtrack button { min-height: 26px; padding: 3px 4px; border-radius: var(--r-sm); font-size: 12px; font-weight: 500; color: var(--sub); display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.inspect-tabtrack button:hover:not(.active) { color: var(--ink); background: color-mix(in srgb, var(--surface) 60%, transparent); }
-.inspect-tabtrack button.active { background: var(--surface); color: var(--ink) !important; font-weight: 600; box-shadow: 0 1px 2px var(--popup-shadow); }
-.inspect-tabs > .wb-icon { width: 30px; height: 30px; min-width: 30px; min-height: 30px; flex: none; margin-left: 0; }
+/* Icon-only Inspector tabs with crisp emerald bottom underline (matching user reference) */
+.inspect-tabs { display: flex; align-items: stretch; gap: 0; height: 48px; min-height: 48px; padding: 0 8px 0 4px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.inspect-tabs > .inspect-tab { position: relative; flex: 1; min-width: 0; height: 48px; min-height: 48px; padding: 0; border-radius: 0 !important; border-bottom: 2px solid transparent; display: grid; place-items: center; color: var(--sub); background: transparent; transition: color .14s ease, background .14s ease, border-color .16s ease; }
+.inspect-tabs > .inspect-tab:hover:not(.active) { color: var(--ink); background: color-mix(in srgb, var(--raised) 55%, transparent); }
+.inspect-tabs > .inspect-tab.active { color: var(--accent) !important; background: transparent; border-bottom-color: var(--accent); box-shadow: none; }
+.inspect-tabs > .wb-icon { align-self: center; width: 30px; height: 30px; min-width: 30px; min-height: 30px; border-radius: 50%; flex: none; margin-left: 4px; }
+
+/* Floating WhatsApp-style hover tooltip overlay */
+.sela-tooltip { position: fixed; z-index: 9999; pointer-events: none; padding: 6px 11px; border-radius: 8px; font-size: 12px; font-weight: 600; line-height: 1.25; white-space: nowrap; max-width: 260px; overflow: hidden; text-overflow: ellipsis; background: #ffffff; color: #11181c; box-shadow: 0 6px 20px rgba(0,0,0,0.42), 0 1px 3px rgba(0,0,0,0.28); opacity: 0; transform: translateY(2px); transition: opacity .12s ease, transform .12s ease; }
+.sela-tooltip[data-pos="right"] { transform: translateX(-3px); }
+.sela-tooltip[data-pos="top"] { transform: translateY(3px); }
+.sela-tooltip.show { opacity: 1; transform: translate(0, 0); }
+:root[data-theme="light"] .sela-tooltip { background: #141a18; color: #ffffff; box-shadow: 0 6px 18px rgba(15,23,20,0.24); }
 
 .seg { display: inline-flex; align-items: center; padding: 3px; gap: 2px; border-radius: var(--r-md); background: var(--raised); border: 1px solid var(--line); }
 .seg button { display: inline-flex; align-items: center; justify-content: center; min-height: 28px; padding: 4px 10px; border-radius: var(--r-sm); font-size: 12px; font-weight: 500; color: var(--sub); line-height: 1; }
@@ -345,9 +360,9 @@ button, .chatrow, .kanban-card, .rail-btn, .poll-option, .choice, .mini-stat, .o
   .listhead { padding: 8px 10px 8px; }
   .listtitle { margin: 0 0 6px; }
   .inbox-filters { margin-bottom: 6px; }
-  .chatlist .searchfield { margin: 0 0 6px; padding-block: 0; }
+  .chatlist .searchfield { margin: 0 0 6px; padding-block: 0; height: auto; }
   .chatlist .searchfield input { min-height: 44px; height: 44px; }
-  .filtertabs button { min-height: 44px; padding: 8px 10px; }
+  .filtertabs button { height: auto; min-height: 44px; padding: 8px 12px; }
   .toolpane .pagehead { padding: 12px 12px 10px; }
   .toolpane > .page-scroll { padding: 0 12px 16px; }
   .tool-split-btn { display: none; }
