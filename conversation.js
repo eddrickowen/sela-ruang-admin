@@ -56,22 +56,75 @@ function conversationTimeline(c){
 }
 function contextShelf(c){
   const title=desk.inspector;
-  const section=(name,items)=>'<section><h3>'+E(name)+'</h3>'+(items.join('')||'<small>Nothing here yet</small>')+'</section>';
-  let content='';
-  if(title==='Media')content=deskButton('library','Browse all files')+'<label class="searchfield"><input id="media-filter" aria-label="Filter files by name or extension" placeholder="Filter files by name or extension"></label>'+section('Shared media and files',can(c,'media')?visibleMessages(c).filter(m=>m.file&&!m.revoked).map(m=>datedButton('media',m.file.name,m.id,sourceTime(m))):[]);
-  if(title==='Work'||title==='Saved'){
-    content=outboxPanel(c)+
-      section('Tasks',D.tasks.filter(t=>t.chat===c.id).map(t=>btn('calendar-clock',t.text,'taskView',t.id)))+
-      section('Handover',D.handovers.filter(h=>h.chat===c.id).map(h=>'<p>'+E(h.text)+'</p>'))+
-      btn('plus','Create task','addTask',c.id)+
-      '<hr class="shelf-sep">'+
-      deskButton('smart','New smart group')+savedChatTimes(c)+
-      section('Message groups',(c.messageSets||[]).map(s=>'<div class="shelf-row">'+datedButton('record',s.name,s.id,'Created · '+whenText(s.createdAt))+deskButton('deleteSet','Hapus',s.id,'danger-link compact-del')+'</div>'))+
-      section('Starred messages',can(c,'reactions')?visibleMessages(c).filter(m=>m.starred&&!m.revoked).map(m=>datedButton('source',m.file?.name||m.text,m.id,'Saved · '+whenText(m.starredAt)+' · Message · '+sourceTime(m))):[])+
-      section('Internal notes',c.notes.map(n=>datedButton('record',n.text,n.id,n.createdAt?whenText(n.createdAt):n.time)))+
-      section('Pinned quotes',c.pins.filter(p=>selectedMessage(c,p.mid)).map(p=>datedButton('source',p.text,p.mid,'Pinned · '+whenText(p.savedAt))));
+  const head=(name,count,extra='')=>`<div class="shelf-head"><h3>${E(name)}${typeof count==='number'?` <span class="shelf-count">${count}</span>`:''}</h3>${extra}</div>`;
+  if(title==='Media'){
+    const files=can(c,'media')?visibleMessages(c).filter(m=>m.file&&!m.revoked):[];
+    const images=files.filter(m=>attachmentSource(m.file)?.type?.startsWith('image/')||/\.(png|jpe?g|webp|gif|svg)$/i.test(m.file.name||''));
+    const docs=files.filter(m=>!images.includes(m));
+    const imgGrid=images.length?`<div class="shelf-media-grid">${images.map(m=>{
+      const src=attachmentSource(m.file)?.src||'';
+      return `<button type="button" class="shelf-thumb" data-desk="media" data-id="${E(m.id)}"><span class="thumb-frame">${src?`<img src="${E(src)}" alt="${E(m.file.name)}" loading="lazy">`:I('image',22)}</span><span class="thumb-meta"><b>${E(m.file.name)}</b><small>${E(sourceTime(m))}</small></span></button>`;
+    }).join('')}</div>`:'';
+    const docList=docs.length?`<div class="shelf-list">${docs.map(m=>`<button type="button" class="shelf-item-card" data-desk="media" data-id="${E(m.id)}"><span class="shelf-ic">${I('file-text',15)}</span><span class="shelf-copy"><b>${E(m.file.name)}</b><small>${E(sourceTime(m))}</small></span>${I('chevron-right',14)}</button>`).join('')}</div>`:'';
+    return `<div class="context-shelf">
+      <div class="shelf-top">
+        <label class="searchfield shelf-search">${I('search',14)}<input id="media-filter" aria-label="Filter files by name or extension" placeholder="Filter files…"></label>
+      </div>
+      <section class="shelf-section">
+        ${head('Shared media and files',files.length,`<button type="button" class="shelf-link" data-desk="library" data-id="">All files ${I('chevron-right',12)}</button>`)}
+        ${files.length?imgGrid+docList:`<div class="shelf-empty">${I('image',18)}<span>No shared media or files yet</span></div>`}
+      </section>
+    </div>`;
   }
-  return '<div class="context-shelf">'+content+'</div>';
+  if(title==='Work'||title==='Saved'){
+    const tasks=D.tasks.filter(t=>t.chat===c.id);
+    const handovers=D.handovers.filter(h=>h.chat===c.id);
+    const queued=scheduleCards(c);
+    const groups=c.messageSets||[];
+    const starred=can(c,'reactions')?visibleMessages(c).filter(m=>m.starred&&!m.revoked):[];
+    const notes=c.notes||[];
+    const pins=(c.pins||[]).filter(p=>selectedMessage(c,p.mid));
+    const sections=[];
+    if(tasks.length){
+      sections.push(`<section class="shelf-section">${head('Tasks',tasks.length)}<div class="shelf-list">${tasks.map(t=>`<button type="button" class="shelf-item-card" ${action('taskView',t.id)}><span class="shelf-ic accent">${I('calendar-clock',15)}</span><span class="shelf-copy"><b>${E(t.text)}</b><small>${E(t.due?formatDate(t.due):'Open task')}</small></span>${I('chevron-right',14)}</button>`).join('')}</div></section>`);
+    }
+    if(queued){
+      sections.push(`<section class="shelf-section">${head('Scheduled messages')}<div class="shelf-list">${queued}</div></section>`);
+    }
+    if(notes.length){
+      sections.push(`<section class="shelf-section">${head('Internal notes',notes.length)}<div class="shelf-list">${notes.map(n=>`<button type="button" class="shelf-item-card is-note" data-desk="record" data-id="${E(n.id)}"><span class="shelf-ic amber">${I('lock-keyhole',14)}</span><span class="shelf-copy"><b>${E(n.text)}</b><small>${E(n.createdAt?whenText(n.createdAt):n.time)}</small></span>${I('chevron-right',14)}</button>`).join('')}</div></section>`);
+    }
+    if(handovers.length){
+      sections.push(`<section class="shelf-section">${head('Handover',handovers.length)}<div class="shelf-list">${handovers.map(h=>`<div class="shelf-item-card is-static"><span class="shelf-ic">${I('repeat-2',14)}</span><span class="shelf-copy"><b>${E(h.text)}</b></span></div>`).join('')}</div></section>`);
+    }
+    if(groups.length){
+      sections.push(`<section class="shelf-section">${head('Message groups',groups.length)}<div class="shelf-list">${groups.map(s=>`<div class="shelf-row"><button type="button" class="shelf-item-card" data-desk="record" data-id="${E(s.id)}"><span class="shelf-ic">${I('folder',14)}</span><span class="shelf-copy"><b>${E(s.name)}</b><small>Created · ${E(whenText(s.createdAt))}</small></span></button>${deskButton('deleteSet','Hapus',s.id,'danger-link compact-del')}</div>`).join('')}</div></section>`);
+    }
+    if(starred.length){
+      sections.push(`<section class="shelf-section">${head('Starred messages',starred.length)}<div class="shelf-list">${starred.map(m=>`<button type="button" class="shelf-item-card" data-desk="source" data-id="${E(m.id)}"><span class="shelf-ic amber">${I('star',14)}</span><span class="shelf-copy"><b>${E(m.file?.name||m.text)}</b><small>${E(sourceTime(m))}</small></span>${I('chevron-right',14)}</button>`).join('')}</div></section>`);
+    }
+    if(pins.length){
+      sections.push(`<section class="shelf-section">${head('Pinned quotes',pins.length)}<div class="shelf-list">${pins.map(p=>`<button type="button" class="shelf-item-card" data-desk="source" data-id="${E(p.mid)}"><span class="shelf-ic">${I('pin',14)}</span><span class="shelf-copy"><b>${E(p.text)}</b><small>Pinned · ${E(whenText(p.savedAt))}</small></span>${I('chevron-right',14)}</button>`).join('')}</div></section>`);
+    }
+    const emptyBuckets=[];
+    if(!tasks.length)emptyBuckets.push('Tasks');
+    if(!queued)emptyBuckets.push('Scheduled');
+    if(!handovers.length)emptyBuckets.push('Handover');
+    if(!notes.length)emptyBuckets.push('Notes');
+    if(!groups.length)emptyBuckets.push('Groups');
+    if(!starred.length)emptyBuckets.push('Starred');
+    if(!pins.length)emptyBuckets.push('Pins');
+    return `<div class="context-shelf">
+      <div class="shelf-actions">
+        <button type="button" class="btn secondary" ${action('addTask',c.id)}>${I('plus',14)}<span>Task</span></button>
+        <button type="button" class="btn secondary" data-desk="newSchedule" data-id="${E(c.id)}">${I('calendar-clock',14)}<span>Schedule</span></button>
+        <button type="button" class="btn secondary" data-desk="smart" data-id="">${I('sparkles',14)}<span>Group</span></button>
+      </div>
+      ${sections.length?sections.join(''):`<div class="shelf-empty">${I('briefcase-business',18)}<span>No tasks, notes, or saved items yet</span></div>`}
+      ${emptyBuckets.length?`<div class="shelf-quiet"><span>Empty: ${E(emptyBuckets.join(' · '))}</span></div>`:''}
+    </div>`;
+  }
+  return '<div class="context-shelf"></div>';
 }
 function revealRecord(cid,id){
   navigateToChat(cid);requestAnimationFrame(()=>{

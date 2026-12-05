@@ -4,6 +4,13 @@ All notable changes to **Sela Ruang Admin** are documented in this file.
 
 This project follows [Semantic Versioning](https://semver.org/) (`v0.x.y` during frontend prototype development prior to backend integration).
 
+## [v0.3.4] - 2026-12-04
+
+### Changed
+- **Redesigned Inspector `Work` tab**: Replaced the cluttered 7-section wall of `"Nothing here yet"` and unstyled text links with a clean 3-button quick-action bar (`+ Task`, `Schedule`, `Group`), elevated count-badged section cards (`Tasks`, amber-tinted `Internal notes`, `Scheduled`, `Handover`, `Groups`, `Starred`, `Pins` shown only when populated), and a single quiet summary line for empty buckets.
+- **Redesigned Inspector `Media` tab**: Added a WhatsApp-style 2-column image thumbnail grid with live image previews, structured document cards, pill file filter input with search icon, and a clean `All files ›` link.
+- **Polished Inspector `Assistant` tab**: Consolidated the active-chat header into a single-row pill (`Current chat` + `Nadia Putri ›`) and upgraded Quick Actions into crisp card buttons matching `Details`, `Media`, and `Work`.
+
 ## [v0.3.3] - 2026-12-04
 
 ### Added
