@@ -118,7 +118,7 @@ const menuGroups={
  composerMenu:[['Tulis','schedule','quick','suggest','note','attachments','snippet']],
  inboxMenu:[['Kotak masuk','jump','create','newGroup','selectChats','module-lists','filter','archivedList','favoriteList','groupList'],['Pengaturan','add-account','features','module-settings']],
  rowMenu:[['Chat','openRow','pinChat','archiveChat','favorite','markUnread','markRead']],
- mobileMenu:[['Ruang kerja','jump','module-contacts','module-lists','module-shift','module-ops','module-ai','module-rules','module-reports'],['Pengaturan','features','module-settings']]
+ mobileMenu:[['Akses cepat','wsMenu','cmdPalette','notices'],['Ruang kerja','jump','module-contacts','module-lists','module-shift','module-ops','module-ai','module-rules','module-reports'],['Pengaturan','features','module-settings','shortcuts']]
 };
 function popupItem(icon,title,key,tail='') {
  return `<button type="button" role="menuitem" class="${key==='deleteChat'?'danger-item':''}" ${wbAct('popRun',key)}>${icon?I(icon,15):''}<span>${E(title)}</span>${tail}</button>`;
@@ -145,6 +145,16 @@ function mountPopup(anchor,type,label,markup,rows,style=''){
 function placePopup(anchor,popup){
  const rect=anchor.getBoundingClientRect();
  const width=popup.offsetWidth||0,height=popup.offsetHeight||0;
+ const railEl=anchor.closest('.rail');
+ if(railEl&&window.innerWidth>640){
+   const railRect=railEl.getBoundingClientRect();
+   const x=Math.max(8,Math.min(window.innerWidth-width-8,railRect.right+8));
+   const y=Math.max(8,Math.min(window.innerHeight-height-8,rect.bottom-height));
+   popup.style.left=Math.round(x)+'px';
+   popup.style.top=Math.round(y)+'px';
+   popup.classList.add('opens-above');
+   return;
+ }
  const alignLeft=rect.left<window.innerWidth/2;
  const idealX=alignLeft?rect.left:(rect.right-width);
  const x=Math.max(6,Math.min(window.innerWidth-width-6,idealX));
@@ -159,6 +169,8 @@ function openWorkspaceMenu(anchor){
  ensureGovernance();
  const activeAdm=currentAdmin();
  const en=uiEn();
+ const onlineCount=D.accounts.filter(a=>a.online).length;
+ const headerHtml=`<div class="pop-admin-card"><img class="pop-ws-logo" src="assets/sela.svg" alt="" width="22" height="22"><div><b class="pop-ws-name">${E(D.prefs.workspace)}</b><small>${onlineCount}/${D.accounts.length} ${en?'accounts connected':'akun terhubung'}</small></div><span class="mode-demo" title="${E(en?'Local demo mode · no real WhatsApp messages are sent':'Mode demo lokal · tidak mengirim pesan WhatsApp asli')}">Demo</span></div>`;
  const acctRows=[
    ['acc-all','layers-3',en?'All accounts':'Semua akun',()=>runAction('filterAccount','all'),U.acc==='all'?I('check',14):''],
    ...D.accounts.map(a=>['acc-'+a.id,a.icon,a.name,()=>runAction('filterAccount',a.id),`<span class="tiny-status ${a.online&&a.authState==='connected'?'on':''}">${accountStatusMeta(a).label}</span>`])
@@ -172,11 +184,14 @@ function openWorkspaceMenu(anchor){
    [en?'Quick settings':'Pengaturan cepat',[
      ['ws-acc','smartphone',en?'Manage accounts & access':'Kelola akun & akses',()=>runAction('settingsTab','Akun')],
      ['ws-team','users-round',en?'Team & permissions':'Tim & izin akses',()=>runAction('settingsTab','Profil')],
+     ['ws-feat','sliders-horizontal',en?'WhatsApp features':'Fitur WhatsApp',()=>runAction('settingsTab','Fitur WhatsApp')],
      ['ws-theme','sun',(D.prefs.theme||'dark')==='light'?(en?'Dark mode':'Mode gelap'):(en?'Light mode':'Mode terang'),()=>setTheme((D.prefs.theme||'dark')==='light'?'dark':'light')],
      ['ws-lang','compass',D.prefs.language==='id'?'Switch to English':'Bahasa Indonesia',()=>{D.prefs.language=D.prefs.language==='id'?'en':'id';document.documentElement.lang=D.prefs.language;save();render()}],
-     ['ws-backup','download',en?'Export JSON backup':'Ekspor cadangan JSON',()=>runAction('exportWorkspace','')]
+     ['ws-backup','download',en?'Export JSON backup':'Ekspor cadangan JSON',()=>runAction('exportWorkspace','')],
+     ['ws-fs','maximize',document.fullscreenElement?(en?'Exit fullscreen':'Keluar layar penuh'):(en?'Browser fullscreen':'Layar penuh browser'),()=>fullScreen()],
+     ['ws-keys','circle-help',en?'Keyboard shortcuts':'Pintasan keyboard',()=>showKeys(),'<kbd>?</kbd>']
    ]]
- ]);
+ ],'workspace-popup',headerHtml);
 }
 function openMediaViewMenu(anchor){
  const mode=D.prefs.mediaView||(U.page==='jump'?'row':'grid');
@@ -195,6 +210,10 @@ function openPopup(anchor,type,target=active()){
  const rows=new Map(registry(false,target).map(r=>[r.key,r]));
  if(type==='context')rows.set('moreChat',{title:'Pengaturan & media',icon:'ellipsis',run:()=>openPopup(anchor,'moreChat')});
  if(type==='rowMenu')rows.set('openRow',{title:'Buka percakapan',icon:'message-circle',run:()=>openChat(target.id)});
+ if(type==='mobileMenu'){
+   rows.set('wsMenu',{title:`${D.prefs.workspace} · ${uiT('Workspace & access','Ruang kerja & akses')}`,icon:'layers-3',run:()=>openWorkspaceMenu(anchor)});
+   rows.set('cmdPalette',{title:uiT('Search & commands','Cari & perintah'),icon:'search',run:()=>openPalette()});
+ }
  const markup=menuGroups[type].filter(([, ...keys])=>keys.some(k=>rows.has(k))).map(([title,...keys])=>
    `<div class="pop-group"><span>${E(title)}</span>${keys.filter(k=>rows.has(k)).map(k=>{
      const r=rows.get(k);

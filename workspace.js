@@ -53,32 +53,34 @@ function navButton(key, className) {
 }
 function rail() {
   const group=keys=>keys.map(key=>navButton(key,'rail-btn')).join('');
+  const nCount=noticeCount();
+  const unreadNotices=nCount&&!D.noticesRead;
   const onlineCount=D.accounts.filter(a=>a.online).length;
   const expanded=Boolean(D.prefs.railExpanded);
   const en=uiEn();
   const adminName=currentAdmin();
   const adminRole=roleLabel(currentRole());
+  const searchLabel=`${en?'Search & commands':'Cari & perintah'} · ${keyHint()}`;
+  const noticeLabel=unreadNotices?`${en?'Notifications':'Notifikasi'} · ${nCount} ${en?'pending':'menunggu'}`:(en?'Notifications':'Notifikasi');
   const toggleLabel=expanded?(en?'Collapse sidebar':'Ringkas sidebar'):(en?'Expand sidebar':'Perluas sidebar');
-  const helpLabel=en?'Keyboard shortcuts · ?':'Pintasan keyboard · ?';
-  const profileLabel=`${adminName} (${adminRole}) · ${onlineCount}/${D.accounts.length} ${en?'accounts connected':'akun terhubung'}`;
-  return `<nav class="rail ${expanded?'expanded':''}" aria-label="Modul ruang kerja"><div class="railnav">${group(['inbox','boards','contacts','lists'])}<hr>${group(['tasks','shift','ops'])}<hr>${group(['ai','rules','reports'])}</div>
-  <div class="railtail"><hr><button type="button" class="rail-expand" data-tip-pos="right" ${wbAct('toggleRail')} title="${E(toggleLabel)}" aria-label="${E(toggleLabel)}" aria-expanded="${expanded}">${I('panel-left',18)}<span>${expanded?(en?'Collapse':'Ringkas'):(en?'Expand':'Perluas')}</span></button><button type="button" class="rail-help" data-tip-pos="right" ${wbAct('shortcuts')} title="${E(helpLabel)}" aria-label="${E(helpLabel)}">${I('circle-help',19)}<span>${en?'Shortcuts':'Pintasan'}</span></button>${group(['settings'])}<button type="button" class="rail-profile" data-tip-pos="right" ${action('settingsTab','Profil')} title="${E(profileLabel)}" aria-label="${E(profileLabel)}">${who({img:'initial',name:adminName},28)}<i class="profile-status ${onlineCount?'on':''}" aria-hidden="true"></i><span class="profile-label"><b>${E(adminName.split(' ')[0])}</b><small>${E(adminRole)}</small></span></button></div></nav>`;
+  const profileLabel=`${D.prefs.workspace} · ${adminName} (${adminRole}) · ${onlineCount}/${D.accounts.length} ${en?'accounts connected':'akun terhubung'}`;
+  return `<nav class="rail ${expanded?'expanded':''}" aria-label="Modul ruang kerja"><div class="railtop"><button type="button" class="rail-action rail-search" data-tip-pos="right" ${action('search')} title="${E(searchLabel)}" aria-label="${E(searchLabel)}">${I('search',18)}<span>${en?'Search':'Cari'}</span><kbd>${keyHint()}</kbd></button><hr></div><div class="railnav">${group(['inbox','boards','contacts','lists'])}<hr>${group(['tasks','shift','ops'])}<hr>${group(['ai','rules','reports'])}</div>
+  <div class="railtail"><hr><button type="button" class="rail-action rail-notices" data-tip-pos="right" ${action('notices')} title="${E(noticeLabel)}" aria-label="${E(noticeLabel)}">${I('bell',18)}<span>${en?'Notifications':'Notifikasi'}</span>${unreadNotices?`<i class="rail-badge is-alert" aria-hidden="true">${Math.min(nCount,99)}</i>`:''}</button><button type="button" class="rail-expand" data-tip-pos="right" ${wbAct('toggleRail')} title="${E(toggleLabel)}" aria-label="${E(toggleLabel)}" aria-expanded="${expanded}">${I('panel-left',18)}<span>${expanded?(en?'Collapse':'Ringkas'):(en?'Expand':'Perluas')}</span></button>${group(['settings'])}<button type="button" class="rail-profile" data-tip-pos="right" aria-haspopup="menu" aria-expanded="false" ${wbAct('workspaceMenu')} title="${E(profileLabel)}" aria-label="${E(profileLabel)}">${who({img:'initial',name:adminName},28)}<i class="profile-status ${onlineCount?'on':''}" aria-hidden="true"></i><span class="profile-label"><b class="profile-ws">${E(D.prefs.workspace)}</b><small>${E(adminName.split(' ')[0])} · ${E(adminRole)}</small></span><span class="profile-chevron" aria-hidden="true">${I('chevron-down',13)}</span></button></div></nav>`;
 }
 function mobileNavigation() {
- return `<nav class="mobile-nav" aria-label="Navigasi utama">${['inbox','boards','tasks'].map(key=>navButton(key,'mobile-navitem')).join('')}
-   <button type="button" class="mobile-navitem" ${wbAct('mobileMenu')} aria-label="Alat lainnya">${I('ellipsis',20)}<span>Lainnya</span></button></nav>`;
+  const nCount=noticeCount();
+  const unreadNotices=nCount&&!D.noticesRead;
+  const en=uiEn();
+  const noticeLabel=unreadNotices?`${en?'Notifications':'Notifikasi'} · ${nCount}`:(en?'Notifications':'Notifikasi');
+  return `<nav class="mobile-nav" aria-label="Navigasi utama">${['inbox','boards','tasks'].map(key=>navButton(key,'mobile-navitem')).join('')}
+   <button type="button" class="mobile-navitem mobile-notice-btn" ${action('notices')} aria-label="${E(noticeLabel)}">${I('bell',19)}<span>${en?'Alerts':'Notifikasi'}</span>${unreadNotices?`<i class="mobile-badge" aria-hidden="true">${Math.min(nCount,99)}</i>`:''}</button>
+   <button type="button" class="mobile-navitem" aria-haspopup="menu" aria-expanded="false" ${wbAct('mobileMenu')} aria-label="Alat lainnya">${I('ellipsis',20)}<span>Lainnya</span></button></nav>`;
 }
 function noticeCount(){
   const openTasks=D.tasks.filter(t=>!t.done).length;
   const openHandovers=D.handovers.filter(h=>!h.done).length;
   const pausedJobs=D.chats.reduce((n,c)=>n+(c.outbox||[]).filter(j=>j.state==='paused').length,0);
   return openTasks+openHandovers+pausedJobs;
-}
-function titlebar(){
-  const nCount=noticeCount();
-  const onlineCount=D.accounts.filter(a=>a.online).length;
-  const crumb=U.page!=='inbox'?`<span class="slash desktop-crumb">/</span><span class="top-crumb">${E(PAGES[U.page][0])}</span>`:'';
-  return `<header class="worktop"><div class="worktop-left"><button type="button" class="wordmark" ${action('nav','inbox')} aria-label="Sela · Kotak masuk"><img src="assets/sela.svg" alt="">Sela</button><span class="slash">/</span><button type="button" class="tenant" aria-haspopup="menu" aria-expanded="false" ${wbAct('workspaceMenu')} title="Ruang kerja & akun · ${onlineCount}/${D.accounts.length} akun terhubung"><i class="statuslight ${onlineCount?'':'off'}" aria-hidden="true"></i><span>${E(D.prefs.workspace)}</span><small class="tenant-count">${onlineCount}/${D.accounts.length}</small>${I('chevron-down',12)}</button>${crumb}</div><div class="globalwrap"><button type="button" class="command-open" ${action('search')}>${I('search',15)}<span>Cari, lompat, atau jalankan perintah…</span><kbd>${keyHint()}</kbd></button></div><div class="window-tools"><span class="mode-demo" title="Mode demo lokal · tidak mengirim pesan WhatsApp asli">Demo</span><button type="button" class="iconbtn notice-btn" title="Notifikasi" aria-label="Notifikasi" ${action('notices')}>${I('bell')}${nCount&&!D.noticesRead?`<i class="notice-badge" aria-hidden="true">${Math.min(nCount,99)}</i>`:''}</button>${wbBtn('ellipsis','Semua fitur dan tindakan','global')}</div></header>`;
 }
 function chatRows(){const rows=filtered();return rows.map(c=>{return `<div class="chatitem ${selectionMode()?'in-selection':''}">${selectionMode()?selectInput(c):''}<button type="button" class="chatrow ${U.chat===c.id?'sel':''}" ${selectionMode()?wbAct('col:selectRow',c.id):action('chat',c.id)} ${U.chat===c.id?'aria-current="true"':''}>${who(c,32)}<span class="rowbody"><span class="line1"><b>${E(c.name)}</b><time>${E(c.time)}</time></span><span class="preview">${E(chatPreview(c))}</span><span class="rowmeta">${accountTag(c.acc)}<span class="row-icons">${isPinned(c)?I('pin',11):''}${can(c,'favorites')&&(c.favorite??c.star)?I('star',11):''}${c.unread?`<i class="unread">${c.unread}</i>`:''}</span></span></span></button>${selectionMode()?'':wbBtn('chevron-down','Tindakan untuk '+c.name,'rowMenu',c.id,'rowmore')}</div>`}).join('')||empty('search-x','Tidak ada percakapan','Ubah kata pencarian atau pilih akun lain.')}
 function hasActiveInboxFilter(){return U.acc!=='all'||U.tab!=='Semua'||Boolean(U.q.trim())||Boolean(collectionState.filter)}
@@ -183,7 +185,7 @@ function render(){
  const oldTool=$('.toolpane .page-scroll');if(oldTool&&desk.navigated)desk.toolScroll[desk.navigated]=oldTool.scrollTop;
  const left=$('.list-scroll')?.scrollTop||0,oldAgent=$('.agent-scroll');if(oldAgent?.dataset?.agent)desk.assistantScroll[oldAgent.dataset.agent]=oldAgent.scrollTop;
  const c=active();const opened=U.page!=='inbox';desk.navigated=U.page;
- $('#app').innerHTML=`<div class="studio">${titlebar()}<div class="deskmain">${rail()}<main class="panes ${opened?('has-tool'+(desk.toolMax?' tool-max':'')):''} ${desk.focus&&!opened?'focus-thread':''} ${desk.hidden?'no-inspector':''} mobile-${U.mobile}">${listPane()}${c?thread(c):`<section class="thread">${empty('messages-square','Pilih percakapan','Gunakan inbox atau buat percakapan baru.')}</section>`}${opened?toolPane()+(U.side&&c?inspector(c):''):c?inspector(c):''}</main></div>${mobileNavigation()}</div>`;
+ $('#app').innerHTML=`<div class="studio"><div class="deskmain">${rail()}<main class="panes ${opened?('has-tool'+(desk.toolMax?' tool-max':'')):''} ${desk.focus&&!opened?'focus-thread':''} ${desk.hidden?'no-inspector':''} mobile-${U.mobile}">${listPane()}${c?thread(c):`<section class="thread">${empty('messages-square','Pilih percakapan','Gunakan inbox atau buat percakapan baru.')}</section>`}${opened?toolPane()+(U.side&&c?inspector(c):''):c?inspector(c):''}</main></div>${mobileNavigation()}</div>`;
  if($('.list-scroll'))$('.list-scroll').scrollTop=left;
  if(c){autosizeComposer();restoreThreadPosition(desk.scroll.get(c.id)??null)}
  if(c&&$('.agent-scroll'))$('.agent-scroll').scrollTop=desk.assistantScroll[c.id]||0;
@@ -205,7 +207,7 @@ function appFocus() {
  const selector=key?'[data-'+key+']':null;
  const inputId=control.id;
  const selection=typeof control.selectionStart==='number'?[control.selectionStart,control.selectionEnd]:null;
- const region=control.closest('.rail, .mobile-nav, .worktop, .thread, .chatlist, .inspector, .toolpane, .desk-status');
+ const region=control.closest('.rail, .mobile-nav, .thread, .chatlist, .inspector, .toolpane, .desk-status');
  const scope=region?.classList[0];
  return ()=>{
    const root=scope?$('.'+scope):$('#app');
@@ -237,7 +239,7 @@ function updateChatList(resetScroll=true) {
 
 /* Floating WhatsApp-style hover overlay tooltips for all icon buttons */
 let hoverTipEl=null,hoverTipTarget=null,hoverTipTimer=0;
-const TIP_SELECTOR='.rail-btn, .rail-expand, .rail-help, .rail-profile, .inspect-tab, .wb-icon, .iconbtn, .thread-pill-btn, .header-order-pill, .mode-demo, .search-clear, .latest-message, .agent-input button[type="submit"]';
+const TIP_SELECTOR='.rail-btn, .rail-action, .rail-expand, .rail-help, .rail-profile, .inspect-tab, .wb-icon, .iconbtn, .thread-pill-btn, .header-order-pill, .mode-demo, .search-clear, .latest-message, .agent-input button[type="submit"]';
 function ensureHoverTip(){
   if(hoverTipEl&&hoverTipEl.isConnected)return hoverTipEl;
   hoverTipEl=document.createElement('div');

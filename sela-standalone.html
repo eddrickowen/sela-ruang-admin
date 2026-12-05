@@ -852,19 +852,8 @@ button, .chatrow, .kanban-card, .rail-btn, .poll-option, .choice, .mini-stat, .o
   font-variant-numeric: tabular-nums;
 }
 
-/* 2-row desktop shell + true centered 3-column topbar (0px offset) */
-.studio { grid-template-rows: 46px minmax(0, 1fr); }
-.worktop { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 380px) minmax(0, 1fr); align-items: center; height: 46px; padding: 0 12px 0 14px; gap: 12px; }
-.worktop-left { display: flex; align-items: center; gap: 8px; min-width: 0; justify-self: start; }
-.worktop .globalwrap { width: 100%; justify-self: center; }
-.worktop .window-tools { justify-self: end; display: flex; align-items: center; gap: 6px; }
-.worktop .iconbtn, .worktop .wb-icon { width: 30px; height: 30px; min-width: 30px; min-height: 30px; }
-.tenant { padding: 4px 8px; border-radius: var(--r-sm); gap: 6px; font-size: 13px; color: var(--ink); }
-.tenant-count { font-size: 11px; color: var(--muted); font-weight: 500; }
-.statuslight.off { background: var(--danger); }
-.top-crumb { font-size: 13px; font-weight: 500; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 180px; }
-.command-open { width: 100%; height: 30px; border-radius: var(--r-md); padding: 0 10px; font-size: 12px; color: var(--sub); border: 1px solid var(--line); }
-.command-open:hover { border-color: var(--line-strong); }
+/* Full-height 1-row desktop shell without top header */
+.studio { grid-template-rows: minmax(0, 1fr); }
 .pal-jump-chip { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: var(--r-sm); background: var(--raised); border: 1px solid var(--line); font-size: 11px; font-weight: 500; color: var(--ink); }
 .pal-jump-chip:hover { background: var(--selected); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
 
@@ -894,15 +883,18 @@ button, .chatrow, .kanban-card, .rail-btn, .poll-option, .choice, .mini-stat, .o
 
 /* WhatsApp-style slim icon-only rail with circular buttons, badges, live tooltips & optional expand mode */
 .rail { width: 60px; padding: 10px 0; transition: width .16s ease; }
-.railnav, .railtail { gap: 4px; }
-.railnav hr, .railtail hr { width: 24px; height: 1px; border: 0; background: var(--line); margin: 5px 0; opacity: 1; }
-.rail .rail-btn, .rail-expand, .rail-help { position: relative; display: grid; place-items: center; grid-template-columns: 1fr; grid-template-rows: 1fr; width: 40px; height: 40px; padding: 0; border-radius: 50%; color: var(--sub); }
-.rail .rail-btn > .ic, .rail-expand > .ic, .rail-help > .ic { grid-column: 1; grid-row: 1; width: 19px; height: 19px; flex: none; }
-.rail .rail-btn > span, .rail-expand > span, .rail-help > span, .rail-profile > .profile-label { display: none; }
-.rail .rail-btn:hover, .rail-expand:hover, .rail-help:hover { background: var(--raised); color: var(--ink); }
+.railtop, .railnav, .railtail { gap: 4px; width: 100%; display: flex; flex-direction: column; align-items: center; }
+.railtop, .railtail { flex: none; }
+.railnav { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+.railtop hr, .railnav hr, .railtail hr { width: 24px; height: 1px; border: 0; background: var(--line); margin: 5px 0; opacity: 1; }
+.rail .rail-btn, .rail-action, .rail-expand, .rail-help { position: relative; display: grid; place-items: center; grid-template-columns: 1fr; grid-template-rows: 1fr; width: 40px; height: 40px; padding: 0; border-radius: 50%; color: var(--sub); flex: none; }
+.rail .rail-btn > .ic, .rail-action > .ic, .rail-expand > .ic, .rail-help > .ic { grid-column: 1; grid-row: 1; width: 19px; height: 19px; flex: none; }
+.rail .rail-btn > span, .rail-action > span, .rail-search > kbd, .rail-expand > span, .rail-help > span, .rail-profile > .profile-label, .rail-profile > .profile-chevron { display: none; }
+.rail .rail-btn:hover, .rail-action:hover, .rail-expand:hover, .rail-help:hover { background: var(--raised); color: var(--ink); }
 .rail .rail-btn.selected { box-shadow: none; background: var(--selected); color: var(--accent); }
 .rail-badge { position: absolute; top: 1px; right: 1px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: var(--r-pill); background: var(--accent); color: #0b1410; font-style: normal; font-size: 10px; font-weight: 700; display: grid; place-items: center; line-height: 1; border: 2px solid var(--ui-chrome); pointer-events: none; }
 :root[data-theme="light"] .rail-badge { color: #ffffff; }
+.rail-badge.is-alert { background: #b91c38; color: #ffffff; }
 .rail-dot { position: absolute; top: 5px; right: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); border: 2px solid var(--ui-chrome); pointer-events: none; }
 .rail-dot.amber { background: var(--amber); }
 .rail-profile { position: relative; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; }
@@ -913,17 +905,21 @@ button, .chatrow, .kanban-card, .rail-btn, .poll-option, .choice, .mini-stat, .o
 
 /* Expanded sidebar mode (Antigravity / Linear style toggle) */
 .rail.expanded { width: 196px; padding: 10px 0; }
-.rail.expanded .railnav, .rail.expanded .railtail { align-items: stretch; padding: 0 8px; gap: 2px; }
-.rail.expanded .railnav hr, .rail.expanded .railtail hr { width: calc(100% - 12px); margin: 6px auto; }
-.rail.expanded .rail-btn, .rail.expanded .rail-expand, .rail.expanded .rail-help, .rail.expanded .rail-profile { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; height: 36px; padding: 0 10px; border-radius: var(--r-md); text-align: left; }
-.rail.expanded .rail-btn > span, .rail.expanded .rail-expand > span, .rail.expanded .rail-help > span { display: inline; font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rail.expanded .railtop, .rail.expanded .railnav, .rail.expanded .railtail { align-items: stretch; padding: 0 8px; gap: 2px; }
+.rail.expanded .railtop hr, .rail.expanded .railnav hr, .rail.expanded .railtail hr { width: calc(100% - 12px); margin: 6px auto; }
+.rail.expanded .rail-btn, .rail.expanded .rail-action, .rail.expanded .rail-expand, .rail.expanded .rail-help, .rail.expanded .rail-profile { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; height: 36px; padding: 0 10px; border-radius: var(--r-md); text-align: left; }
+.rail.expanded .rail-btn > span, .rail.expanded .rail-action > span, .rail.expanded .rail-expand > span, .rail.expanded .rail-help > span { display: inline; font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rail.expanded .rail-search { background: var(--raised); border: 1px solid var(--line); color: var(--sub); }
+.rail.expanded .rail-search:hover { border-color: var(--line-strong); color: var(--ink); }
+.rail.expanded .rail-search > kbd { display: inline-block; margin-left: auto; font-size: 10px; }
 .rail.expanded .rail-btn.selected > span { font-weight: 600; }
 .rail.expanded .rail-badge { position: static; margin-left: auto; border: 0; }
 .rail.expanded .rail-dot { position: static; margin-left: auto; border: 0; width: 7px; height: 7px; }
 .rail.expanded .rail-profile { height: 42px; padding: 0 8px; }
-.rail.expanded .rail-profile > .profile-label { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.rail.expanded .rail-profile > .profile-label { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; flex: 1; }
 .rail.expanded .rail-profile > .profile-label b { font-size: 12px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rail.expanded .rail-profile > .profile-label small { font-size: 11px; color: var(--sub); }
+.rail.expanded .rail-profile > .profile-label small { font-size: 11px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rail.expanded .rail-profile > .profile-chevron { display: inline-flex; margin-left: auto; color: var(--muted); flex: none; }
 .rail.expanded .profile-status { left: 27px; right: auto; bottom: 6px; }
 
 /* Antigravity + WhatsApp clean chatlist & symmetrical filter buttons */
@@ -953,9 +949,9 @@ button, .chatrow, .kanban-card, .rail-btn, .poll-option, .choice, .mini-stat, .o
 .filtertabs button.current { background: var(--selected); color: var(--accent) !important; border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); font-weight: 600; box-shadow: none; }
 .filtertabs button.current span { color: var(--accent); font-weight: 700; }
 
-/* Icon-only Inspector tabs with crisp emerald bottom underline (matching user reference) */
-.inspect-tabs { display: flex; align-items: stretch; gap: 0; height: 48px; min-height: 48px; padding: 0 8px 0 4px; border-bottom: 1px solid var(--line); background: var(--surface); }
-.inspect-tabs > .inspect-tab { position: relative; flex: 1; min-width: 0; height: 48px; min-height: 48px; padding: 0; border-radius: 0 !important; border-bottom: 2px solid transparent; display: grid; place-items: center; color: var(--sub); background: transparent; transition: color .14s ease, background .14s ease, border-color .16s ease; }
+/* Icon-only Inspector tabs with crisp emerald bottom underline & 56px horizon alignment */
+.inspect-tabs { display: flex; align-items: stretch; gap: 0; height: 56px; min-height: 56px; padding: 0 8px 0 4px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.inspect-tabs > .inspect-tab { position: relative; flex: 1; min-width: 0; height: 56px; min-height: 56px; padding: 0; border-radius: 0 !important; border-bottom: 2px solid transparent; display: grid; place-items: center; color: var(--sub); background: transparent; transition: color .14s ease, background .14s ease, border-color .16s ease; }
 .inspect-tabs > .inspect-tab:hover:not(.active) { color: var(--ink); background: color-mix(in srgb, var(--raised) 55%, transparent); }
 .inspect-tabs > .inspect-tab.active { color: var(--accent) !important; background: transparent; border-bottom-color: var(--accent); box-shadow: none; }
 .inspect-tabs > .wb-icon { align-self: center; width: 30px; height: 30px; min-width: 30px; min-height: 30px; border-radius: 50%; flex: none; margin-left: 4px; }
@@ -1248,7 +1244,7 @@ button, .chatrow, .kanban-card, .rail-btn, .poll-option, .choice, .mini-stat, .o
 
 /* Clean Inspector Search messages panel */
 .thread-search { display: flex; flex-direction: column; padding: 0; gap: 0; }
-.thread-search .search-title { display: flex; align-items: center; justify-content: space-between; height: 48px; min-height: 48px; padding: 0 10px 0 14px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.thread-search .search-title { display: flex; align-items: center; justify-content: space-between; height: 56px; min-height: 56px; padding: 0 10px 0 14px; border-bottom: 1px solid var(--line); background: var(--surface); }
 .thread-search .search-title h2 { margin: 0; font-size: 14px; font-weight: 600; }
 .thread-search .shelf-search { margin: 12px 14px 8px; }
 .thread-search .search-nav { padding: 0 14px 10px; gap: 6px; border-bottom: 1px solid var(--line); }
@@ -1257,28 +1253,27 @@ button, .chatrow, .kanban-card, .rail-btn, .poll-option, .choice, .mini-stat, .o
 .ic-up { display: inline-flex; transform: rotate(180deg); }
 .thread-search .find-results { padding: 10px 14px; }
 
-/* Mobile Kanban horizontal snap-scroll, clean header spacing & 100% >=44px touch targets */
+/* Mobile full-height layout without topbar, 5-tab nav with alerts badge & >=44px touch targets */
 @media (max-width: 640px) {
-  .studio { grid-template-rows: 50px minmax(0, 1fr) auto; }
-  .studio:has(.panes.mobile-thread:not(.has-tool)) { grid-template-rows: 50px minmax(0, 1fr); }
-  .worktop { display: flex; align-items: center; height: 50px; padding: 0 8px 0 10px; gap: 6px; }
-  .worktop-left { flex: 1; min-width: 0; gap: 5px; }
-  .worktop .globalwrap { width: auto; flex: none; }
-  .worktop .top-crumb, .worktop .desktop-crumb, .worktop .tenant-count { display: none; }
+  .studio { grid-template-rows: minmax(0, 1fr) auto; }
+  .studio:has(.panes.mobile-thread:not(.has-tool)) { grid-template-rows: minmax(0, 1fr); }
+  .mobile-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .mobile-navitem { position: relative; }
+  .mobile-badge { position: absolute; top: 3px; right: calc(50% - 17px); min-width: 16px; height: 16px; padding: 0 4px; border-radius: var(--r-pill); background: #b91c38; color: #ffffff; font-style: normal; font-size: 10px; font-weight: 700; display: grid; place-items: center; line-height: 1; pointer-events: none; }
   .board { display: flex !important; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px; padding-bottom: 12px; -webkit-overflow-scrolling: touch; }
   .board .lane { flex: 0 0 82vw; max-width: 320px; scroll-snap-align: start; min-height: 60dvh; }
   .kanban-card .ic-grip { display: none; }
-  .listhead { padding: 8px 10px 8px; }
+  .listhead { padding: max(10px, env(safe-area-inset-top)) 10px 8px; }
   .listtitle { margin: 0 0 6px; }
   .inbox-filters { margin-bottom: 6px; }
   .chatlist .searchfield { margin: 0 0 6px; padding-block: 0; height: auto; }
   .chatlist .searchfield input { min-height: 44px; height: 44px; }
   .filtertabs button { height: auto; min-height: 44px; padding: 8px 12px; }
-  .toolpane .pagehead { padding: 12px 12px 10px; }
+  .toolpane .pagehead { padding: max(12px, env(safe-area-inset-top)) 12px 10px; }
   .toolpane > .page-scroll { padding: 0 12px 16px; }
   .tool-split-btn { display: none; }
   .tool-close-btn { min-width: 44px; min-height: 44px; }
-  .threadhead { min-height: 58px; height: auto; gap: 4px; padding: 6px 8px; }
+  .threadhead { min-height: 58px; height: auto; gap: 4px; padding: max(6px, env(safe-area-inset-top)) 8px 6px; }
   .threadhead .header-ai, .header-order-pill, .header-acc-pill, .focus-toggle, .threadhead .threadsub { display: none; }
   .threadhead .switch-name { min-height: 44px; font-size: 15px; }
   .threadhead .details-toggle { min-width: 44px; min-height: 44px; padding: 0; justify-content: center; }
@@ -1506,6 +1501,9 @@ button, .chatrow, .kanban-card, .rail-btn, .poll-option, .choice, .mini-stat, .o
 .pop-admin-card > div { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
 .pop-admin-card b { font-size: 12px; color: var(--ink); }
 .pop-admin-card small { font-size: 11px; color: var(--sub); }
+.pop-ws-logo { width: 22px; height: 22px; flex: none; }
+.desk-popup.workspace-popup { width: min(296px, calc(100vw - 16px)); max-height: min(82dvh, 560px); }
+.desk-popup [role="menuitem"] > kbd { margin-left: auto; font-size: 10px; }
 .modal-subtitle { margin: 0 0 2px; font-size: 15px; font-weight: 600; color: var(--ink); line-height: 1.35; }
 .ui-or-group { margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
 .reply-identity.is-blocked { color: var(--amber); border-color: color-mix(in srgb, var(--amber) 40%, var(--line)); background: var(--note-bg); }
@@ -3477,32 +3475,34 @@ function navButton(key, className) {
 }
 function rail() {
   const group=keys=>keys.map(key=>navButton(key,'rail-btn')).join('');
+  const nCount=noticeCount();
+  const unreadNotices=nCount&&!D.noticesRead;
   const onlineCount=D.accounts.filter(a=>a.online).length;
   const expanded=Boolean(D.prefs.railExpanded);
   const en=uiEn();
   const adminName=currentAdmin();
   const adminRole=roleLabel(currentRole());
+  const searchLabel=`${en?'Search & commands':'Cari & perintah'} · ${keyHint()}`;
+  const noticeLabel=unreadNotices?`${en?'Notifications':'Notifikasi'} · ${nCount} ${en?'pending':'menunggu'}`:(en?'Notifications':'Notifikasi');
   const toggleLabel=expanded?(en?'Collapse sidebar':'Ringkas sidebar'):(en?'Expand sidebar':'Perluas sidebar');
-  const helpLabel=en?'Keyboard shortcuts · ?':'Pintasan keyboard · ?';
-  const profileLabel=`${adminName} (${adminRole}) · ${onlineCount}/${D.accounts.length} ${en?'accounts connected':'akun terhubung'}`;
-  return `<nav class="rail ${expanded?'expanded':''}" aria-label="Modul ruang kerja"><div class="railnav">${group(['inbox','boards','contacts','lists'])}<hr>${group(['tasks','shift','ops'])}<hr>${group(['ai','rules','reports'])}</div>
-  <div class="railtail"><hr><button type="button" class="rail-expand" data-tip-pos="right" ${wbAct('toggleRail')} title="${E(toggleLabel)}" aria-label="${E(toggleLabel)}" aria-expanded="${expanded}">${I('panel-left',18)}<span>${expanded?(en?'Collapse':'Ringkas'):(en?'Expand':'Perluas')}</span></button><button type="button" class="rail-help" data-tip-pos="right" ${wbAct('shortcuts')} title="${E(helpLabel)}" aria-label="${E(helpLabel)}">${I('circle-help',19)}<span>${en?'Shortcuts':'Pintasan'}</span></button>${group(['settings'])}<button type="button" class="rail-profile" data-tip-pos="right" ${action('settingsTab','Profil')} title="${E(profileLabel)}" aria-label="${E(profileLabel)}">${who({img:'initial',name:adminName},28)}<i class="profile-status ${onlineCount?'on':''}" aria-hidden="true"></i><span class="profile-label"><b>${E(adminName.split(' ')[0])}</b><small>${E(adminRole)}</small></span></button></div></nav>`;
+  const profileLabel=`${D.prefs.workspace} · ${adminName} (${adminRole}) · ${onlineCount}/${D.accounts.length} ${en?'accounts connected':'akun terhubung'}`;
+  return `<nav class="rail ${expanded?'expanded':''}" aria-label="Modul ruang kerja"><div class="railtop"><button type="button" class="rail-action rail-search" data-tip-pos="right" ${action('search')} title="${E(searchLabel)}" aria-label="${E(searchLabel)}">${I('search',18)}<span>${en?'Search':'Cari'}</span><kbd>${keyHint()}</kbd></button><hr></div><div class="railnav">${group(['inbox','boards','contacts','lists'])}<hr>${group(['tasks','shift','ops'])}<hr>${group(['ai','rules','reports'])}</div>
+  <div class="railtail"><hr><button type="button" class="rail-action rail-notices" data-tip-pos="right" ${action('notices')} title="${E(noticeLabel)}" aria-label="${E(noticeLabel)}">${I('bell',18)}<span>${en?'Notifications':'Notifikasi'}</span>${unreadNotices?`<i class="rail-badge is-alert" aria-hidden="true">${Math.min(nCount,99)}</i>`:''}</button><button type="button" class="rail-expand" data-tip-pos="right" ${wbAct('toggleRail')} title="${E(toggleLabel)}" aria-label="${E(toggleLabel)}" aria-expanded="${expanded}">${I('panel-left',18)}<span>${expanded?(en?'Collapse':'Ringkas'):(en?'Expand':'Perluas')}</span></button>${group(['settings'])}<button type="button" class="rail-profile" data-tip-pos="right" aria-haspopup="menu" aria-expanded="false" ${wbAct('workspaceMenu')} title="${E(profileLabel)}" aria-label="${E(profileLabel)}">${who({img:'initial',name:adminName},28)}<i class="profile-status ${onlineCount?'on':''}" aria-hidden="true"></i><span class="profile-label"><b class="profile-ws">${E(D.prefs.workspace)}</b><small>${E(adminName.split(' ')[0])} · ${E(adminRole)}</small></span><span class="profile-chevron" aria-hidden="true">${I('chevron-down',13)}</span></button></div></nav>`;
 }
 function mobileNavigation() {
- return `<nav class="mobile-nav" aria-label="Navigasi utama">${['inbox','boards','tasks'].map(key=>navButton(key,'mobile-navitem')).join('')}
-   <button type="button" class="mobile-navitem" ${wbAct('mobileMenu')} aria-label="Alat lainnya">${I('ellipsis',20)}<span>Lainnya</span></button></nav>`;
+  const nCount=noticeCount();
+  const unreadNotices=nCount&&!D.noticesRead;
+  const en=uiEn();
+  const noticeLabel=unreadNotices?`${en?'Notifications':'Notifikasi'} · ${nCount}`:(en?'Notifications':'Notifikasi');
+  return `<nav class="mobile-nav" aria-label="Navigasi utama">${['inbox','boards','tasks'].map(key=>navButton(key,'mobile-navitem')).join('')}
+   <button type="button" class="mobile-navitem mobile-notice-btn" ${action('notices')} aria-label="${E(noticeLabel)}">${I('bell',19)}<span>${en?'Alerts':'Notifikasi'}</span>${unreadNotices?`<i class="mobile-badge" aria-hidden="true">${Math.min(nCount,99)}</i>`:''}</button>
+   <button type="button" class="mobile-navitem" aria-haspopup="menu" aria-expanded="false" ${wbAct('mobileMenu')} aria-label="Alat lainnya">${I('ellipsis',20)}<span>Lainnya</span></button></nav>`;
 }
 function noticeCount(){
   const openTasks=D.tasks.filter(t=>!t.done).length;
   const openHandovers=D.handovers.filter(h=>!h.done).length;
   const pausedJobs=D.chats.reduce((n,c)=>n+(c.outbox||[]).filter(j=>j.state==='paused').length,0);
   return openTasks+openHandovers+pausedJobs;
-}
-function titlebar(){
-  const nCount=noticeCount();
-  const onlineCount=D.accounts.filter(a=>a.online).length;
-  const crumb=U.page!=='inbox'?`<span class="slash desktop-crumb">/</span><span class="top-crumb">${E(PAGES[U.page][0])}</span>`:'';
-  return `<header class="worktop"><div class="worktop-left"><button type="button" class="wordmark" ${action('nav','inbox')} aria-label="Sela · Kotak masuk"><img src="${window.__SELA_ASSETS__['assets/sela.svg']}" alt="">Sela</button><span class="slash">/</span><button type="button" class="tenant" aria-haspopup="menu" aria-expanded="false" ${wbAct('workspaceMenu')} title="Ruang kerja & akun · ${onlineCount}/${D.accounts.length} akun terhubung"><i class="statuslight ${onlineCount?'':'off'}" aria-hidden="true"></i><span>${E(D.prefs.workspace)}</span><small class="tenant-count">${onlineCount}/${D.accounts.length}</small>${I('chevron-down',12)}</button>${crumb}</div><div class="globalwrap"><button type="button" class="command-open" ${action('search')}>${I('search',15)}<span>Cari, lompat, atau jalankan perintah…</span><kbd>${keyHint()}</kbd></button></div><div class="window-tools"><span class="mode-demo" title="Mode demo lokal · tidak mengirim pesan WhatsApp asli">Demo</span><button type="button" class="iconbtn notice-btn" title="Notifikasi" aria-label="Notifikasi" ${action('notices')}>${I('bell')}${nCount&&!D.noticesRead?`<i class="notice-badge" aria-hidden="true">${Math.min(nCount,99)}</i>`:''}</button>${wbBtn('ellipsis','Semua fitur dan tindakan','global')}</div></header>`;
 }
 function chatRows(){const rows=filtered();return rows.map(c=>{return `<div class="chatitem ${selectionMode()?'in-selection':''}">${selectionMode()?selectInput(c):''}<button type="button" class="chatrow ${U.chat===c.id?'sel':''}" ${selectionMode()?wbAct('col:selectRow',c.id):action('chat',c.id)} ${U.chat===c.id?'aria-current="true"':''}>${who(c,32)}<span class="rowbody"><span class="line1"><b>${E(c.name)}</b><time>${E(c.time)}</time></span><span class="preview">${E(chatPreview(c))}</span><span class="rowmeta">${accountTag(c.acc)}<span class="row-icons">${isPinned(c)?I('pin',11):''}${can(c,'favorites')&&(c.favorite??c.star)?I('star',11):''}${c.unread?`<i class="unread">${c.unread}</i>`:''}</span></span></span></button>${selectionMode()?'':wbBtn('chevron-down','Tindakan untuk '+c.name,'rowMenu',c.id,'rowmore')}</div>`}).join('')||empty('search-x','Tidak ada percakapan','Ubah kata pencarian atau pilih akun lain.')}
 function hasActiveInboxFilter(){return U.acc!=='all'||U.tab!=='Semua'||Boolean(U.q.trim())||Boolean(collectionState.filter)}
@@ -3607,7 +3607,7 @@ function render(){
  const oldTool=$('.toolpane .page-scroll');if(oldTool&&desk.navigated)desk.toolScroll[desk.navigated]=oldTool.scrollTop;
  const left=$('.list-scroll')?.scrollTop||0,oldAgent=$('.agent-scroll');if(oldAgent?.dataset?.agent)desk.assistantScroll[oldAgent.dataset.agent]=oldAgent.scrollTop;
  const c=active();const opened=U.page!=='inbox';desk.navigated=U.page;
- $('#app').innerHTML=`<div class="studio">${titlebar()}<div class="deskmain">${rail()}<main class="panes ${opened?('has-tool'+(desk.toolMax?' tool-max':'')):''} ${desk.focus&&!opened?'focus-thread':''} ${desk.hidden?'no-inspector':''} mobile-${U.mobile}">${listPane()}${c?thread(c):`<section class="thread">${empty('messages-square','Pilih percakapan','Gunakan inbox atau buat percakapan baru.')}</section>`}${opened?toolPane()+(U.side&&c?inspector(c):''):c?inspector(c):''}</main></div>${mobileNavigation()}</div>`;
+ $('#app').innerHTML=`<div class="studio"><div class="deskmain">${rail()}<main class="panes ${opened?('has-tool'+(desk.toolMax?' tool-max':'')):''} ${desk.focus&&!opened?'focus-thread':''} ${desk.hidden?'no-inspector':''} mobile-${U.mobile}">${listPane()}${c?thread(c):`<section class="thread">${empty('messages-square','Pilih percakapan','Gunakan inbox atau buat percakapan baru.')}</section>`}${opened?toolPane()+(U.side&&c?inspector(c):''):c?inspector(c):''}</main></div>${mobileNavigation()}</div>`;
  if($('.list-scroll'))$('.list-scroll').scrollTop=left;
  if(c){autosizeComposer();restoreThreadPosition(desk.scroll.get(c.id)??null)}
  if(c&&$('.agent-scroll'))$('.agent-scroll').scrollTop=desk.assistantScroll[c.id]||0;
@@ -3629,7 +3629,7 @@ function appFocus() {
  const selector=key?'[data-'+key+']':null;
  const inputId=control.id;
  const selection=typeof control.selectionStart==='number'?[control.selectionStart,control.selectionEnd]:null;
- const region=control.closest('.rail, .mobile-nav, .worktop, .thread, .chatlist, .inspector, .toolpane, .desk-status');
+ const region=control.closest('.rail, .mobile-nav, .thread, .chatlist, .inspector, .toolpane, .desk-status');
  const scope=region?.classList[0];
  return ()=>{
    const root=scope?$('.'+scope):$('#app');
@@ -3661,7 +3661,7 @@ function updateChatList(resetScroll=true) {
 
 /* Floating WhatsApp-style hover overlay tooltips for all icon buttons */
 let hoverTipEl=null,hoverTipTarget=null,hoverTipTimer=0;
-const TIP_SELECTOR='.rail-btn, .rail-expand, .rail-help, .rail-profile, .inspect-tab, .wb-icon, .iconbtn, .thread-pill-btn, .header-order-pill, .mode-demo, .search-clear, .latest-message, .agent-input button[type="submit"]';
+const TIP_SELECTOR='.rail-btn, .rail-action, .rail-expand, .rail-help, .rail-profile, .inspect-tab, .wb-icon, .iconbtn, .thread-pill-btn, .header-order-pill, .mode-demo, .search-clear, .latest-message, .agent-input button[type="submit"]';
 function ensureHoverTip(){
   if(hoverTipEl&&hoverTipEl.isConnected)return hoverTipEl;
   hoverTipEl=document.createElement('div');
@@ -3872,7 +3872,7 @@ const menuGroups={
  composerMenu:[['Tulis','schedule','quick','suggest','note','attachments','snippet']],
  inboxMenu:[['Kotak masuk','jump','create','newGroup','selectChats','module-lists','filter','archivedList','favoriteList','groupList'],['Pengaturan','add-account','features','module-settings']],
  rowMenu:[['Chat','openRow','pinChat','archiveChat','favorite','markUnread','markRead']],
- mobileMenu:[['Ruang kerja','jump','module-contacts','module-lists','module-shift','module-ops','module-ai','module-rules','module-reports'],['Pengaturan','features','module-settings']]
+ mobileMenu:[['Akses cepat','wsMenu','cmdPalette','notices'],['Ruang kerja','jump','module-contacts','module-lists','module-shift','module-ops','module-ai','module-rules','module-reports'],['Pengaturan','features','module-settings','shortcuts']]
 };
 function popupItem(icon,title,key,tail='') {
  return `<button type="button" role="menuitem" class="${key==='deleteChat'?'danger-item':''}" ${wbAct('popRun',key)}>${icon?I(icon,15):''}<span>${E(title)}</span>${tail}</button>`;
@@ -3899,6 +3899,16 @@ function mountPopup(anchor,type,label,markup,rows,style=''){
 function placePopup(anchor,popup){
  const rect=anchor.getBoundingClientRect();
  const width=popup.offsetWidth||0,height=popup.offsetHeight||0;
+ const railEl=anchor.closest('.rail');
+ if(railEl&&window.innerWidth>640){
+   const railRect=railEl.getBoundingClientRect();
+   const x=Math.max(8,Math.min(window.innerWidth-width-8,railRect.right+8));
+   const y=Math.max(8,Math.min(window.innerHeight-height-8,rect.bottom-height));
+   popup.style.left=Math.round(x)+'px';
+   popup.style.top=Math.round(y)+'px';
+   popup.classList.add('opens-above');
+   return;
+ }
  const alignLeft=rect.left<window.innerWidth/2;
  const idealX=alignLeft?rect.left:(rect.right-width);
  const x=Math.max(6,Math.min(window.innerWidth-width-6,idealX));
@@ -3913,6 +3923,8 @@ function openWorkspaceMenu(anchor){
  ensureGovernance();
  const activeAdm=currentAdmin();
  const en=uiEn();
+ const onlineCount=D.accounts.filter(a=>a.online).length;
+ const headerHtml=`<div class="pop-admin-card"><img class="pop-ws-logo" src="${window.__SELA_ASSETS__['assets/sela.svg']}" alt="" width="22" height="22"><div><b class="pop-ws-name">${E(D.prefs.workspace)}</b><small>${onlineCount}/${D.accounts.length} ${en?'accounts connected':'akun terhubung'}</small></div><span class="mode-demo" title="${E(en?'Local demo mode · no real WhatsApp messages are sent':'Mode demo lokal · tidak mengirim pesan WhatsApp asli')}">Demo</span></div>`;
  const acctRows=[
    ['acc-all','layers-3',en?'All accounts':'Semua akun',()=>runAction('filterAccount','all'),U.acc==='all'?I('check',14):''],
    ...D.accounts.map(a=>['acc-'+a.id,a.icon,a.name,()=>runAction('filterAccount',a.id),`<span class="tiny-status ${a.online&&a.authState==='connected'?'on':''}">${accountStatusMeta(a).label}</span>`])
@@ -3926,11 +3938,14 @@ function openWorkspaceMenu(anchor){
    [en?'Quick settings':'Pengaturan cepat',[
      ['ws-acc','smartphone',en?'Manage accounts & access':'Kelola akun & akses',()=>runAction('settingsTab','Akun')],
      ['ws-team','users-round',en?'Team & permissions':'Tim & izin akses',()=>runAction('settingsTab','Profil')],
+     ['ws-feat','sliders-horizontal',en?'WhatsApp features':'Fitur WhatsApp',()=>runAction('settingsTab','Fitur WhatsApp')],
      ['ws-theme','sun',(D.prefs.theme||'dark')==='light'?(en?'Dark mode':'Mode gelap'):(en?'Light mode':'Mode terang'),()=>setTheme((D.prefs.theme||'dark')==='light'?'dark':'light')],
      ['ws-lang','compass',D.prefs.language==='id'?'Switch to English':'Bahasa Indonesia',()=>{D.prefs.language=D.prefs.language==='id'?'en':'id';document.documentElement.lang=D.prefs.language;save();render()}],
-     ['ws-backup','download',en?'Export JSON backup':'Ekspor cadangan JSON',()=>runAction('exportWorkspace','')]
+     ['ws-backup','download',en?'Export JSON backup':'Ekspor cadangan JSON',()=>runAction('exportWorkspace','')],
+     ['ws-fs','maximize',document.fullscreenElement?(en?'Exit fullscreen':'Keluar layar penuh'):(en?'Browser fullscreen':'Layar penuh browser'),()=>fullScreen()],
+     ['ws-keys','circle-help',en?'Keyboard shortcuts':'Pintasan keyboard',()=>showKeys(),'<kbd>?</kbd>']
    ]]
- ]);
+ ],'workspace-popup',headerHtml);
 }
 function openMediaViewMenu(anchor){
  const mode=D.prefs.mediaView||(U.page==='jump'?'row':'grid');
@@ -3949,6 +3964,10 @@ function openPopup(anchor,type,target=active()){
  const rows=new Map(registry(false,target).map(r=>[r.key,r]));
  if(type==='context')rows.set('moreChat',{title:'Pengaturan & media',icon:'ellipsis',run:()=>openPopup(anchor,'moreChat')});
  if(type==='rowMenu')rows.set('openRow',{title:'Buka percakapan',icon:'message-circle',run:()=>openChat(target.id)});
+ if(type==='mobileMenu'){
+   rows.set('wsMenu',{title:`${D.prefs.workspace} · ${uiT('Workspace & access','Ruang kerja & akses')}`,icon:'layers-3',run:()=>openWorkspaceMenu(anchor)});
+   rows.set('cmdPalette',{title:uiT('Search & commands','Cari & perintah'),icon:'search',run:()=>openPalette()});
+ }
  const markup=menuGroups[type].filter(([, ...keys])=>keys.some(k=>rows.has(k))).map(([title,...keys])=>
    `<div class="pop-group"><span>${E(title)}</span>${keys.filter(k=>rows.has(k)).map(k=>{
      const r=rows.get(k);
@@ -4567,7 +4586,7 @@ function messageRow(id){
   return [...document.querySelectorAll('[data-msg]')].find(row=>row.dataset.msg===id);
 }
 
-function actionMenu(anchor,type,label,sections,style=''){
+function actionMenu(anchor,type,label,sections,style='',headerHtml=''){
   if(popupOpenFor(anchor,type)){closePopup(true);return}
   const actions=new Map();
   const markup=sections.filter(([,items])=>items.length).map(([title,items])=>{
@@ -4577,7 +4596,7 @@ function actionMenu(anchor,type,label,sections,style=''){
     }).join('');
     return '<div class="pop-group">'+(title?'<span>'+E(title)+'</span>':'')+entries+'</div>';
   }).join('');
-  mountPopup(anchor,type,label,markup,actions,style);
+  mountPopup(anchor,type,label,headerHtml+markup,actions,style);
 }
 
 function accountFilter(anchor=$('.account-switch')){
@@ -6580,7 +6599,7 @@ const localeData={
 // === english.js ===
 // UI labels are localized at the presentation boundary. Stored workflow keys stay stable.
 const interfaceEnglish={
-  'Tampilan layar':'View','dari ruang kerja lokal ini?':'from this local workspace?','Akun chat':'Account','Ringkasan':'Overview','Pekerjaan':'Work','Demo lokal':'Local demo','Media & berkas · Alt J':'Media & files · Alt J','Media & berkas':'Media & files','Ruang kerja & akun':'Workspace & accounts','Akun terhubung':'Connected accounts','Preferensi cepat':'Quick preferences','Mode gelap':'Dark mode','Mode terang':'Light mode','Pengaturan ruang kerja':'Workspace settings','Hapus pencarian':'Clear search','Akun WhatsApp chat ini':'WhatsApp account for this chat','Pilih nomor WhatsApp pengirim':'Choose sending WhatsApp number','Tulis balasan… (ketik / untuk balasan cepat)':'Type a message… (type / for quick replies)','Tulis catatan untuk tim… (tidak dikirim ke pelanggan)':'Write a team note… (never sent to customer)','Hanya tim · Tidak dikirim ke pelanggan':'Team only · Never sent to customer','Pintasan balasan cepat':'Quick reply shortcuts','Aktifkan atau sembunyikan fitur WhatsApp':'Enable or hide WhatsApp features','Tambahkan akun WhatsApp':'Add WhatsApp account','Filter akun WhatsApp':'Filter WhatsApp accounts','Filter daftar percakapan':'Filter chat lists','Stiker WebP':'WebP sticker','Tindak lanjut':'Follow-up','Kotak masuk & daftar':'Inbox & lists','Pesan & keamanan':'Messaging & safety','Media & berbagi':'Media & sharing','Ikuti default (aktif)':'Follow default (on)','Ikuti default (mati)':'Follow default (off)','Resi belum terverifikasi':'Tracking unverified','Catatan & tugas':'Notes & tasks','Hapus percakapan':'Delete chat','Lepas tautan':'Unlink order','Tautan pesanan dilepas':'Order unlinked','Nomor pesanan (kosongkan untuk lepas tautan)':'Order number (leave blank to unlink)','Percakapan dihapus':'Chat deleted','Hapus kelompok':'Delete group','Kelompok pesan dihapus':'Message group deleted','Ketuk pilihan untuk memilih':'Tap an option to vote','Salin nomor':'Copy number','Buka chat':'Open chat','Hapus untuk semua orang':'Delete for everyone','Konfirmasi hapus untuk semua orang':'Confirm delete for everyone','Hanya menyembunyikan pesan di ruang kerja ini':'Only hides the message in this workspace','Menghapus pesan di sisi pelanggan juga (perlu konfirmasi)':'Removes the message for the customer too (requires confirmation)','Pesan ini akan ditarik untuk pelanggan dan tidak dapat dikembalikan.':'This message will be removed for the customer and cannot be undone.','Pesan dihapus untuk saya':'Message deleted for me','Pesan dihapus untuk semua orang':'Message deleted for everyone','Dibaca':'Mark read','Admin':'Assign','Arsip':'Archive','Sertakan arsip':'Include archived','Sembunyikan arsip':'Hide archived','Ulasan mutu dihapus':'Quality review deleted','Alat MCP (Demo lokal)':'MCP tools (Local demo)','Konteks dibatasi ke chat terpilih · Simulasi lokal.':'Context limited to selected chat · Local simulation.','Saat dimatikan, Enter membuat baris baru. Gunakan tombol Kirim atau Ctrl/⌘+Enter untuk mengirim.':'When off, Enter adds a new line. Use Send or Ctrl/⌘+Enter to send.','Semua perubahan lokal akan dikembalikan ke data contoh bawaan (tema dan bahasa tetap disimpan).':'All local changes will be restored to default demo data (theme and language are kept).','Buka Media & berkas (Lompat)':'Open Media & files (Jump)','Cari di percakapan ini':'Search in this chat','Kirim balasan':'Send','Enter / Ctrl Enter':'Enter / Ctrl+Enter','Balasan cepat otomatis':'Quick reply autocomplete','/ atau Tab':'/ or Tab','Pintasan keyboard':'Keyboard shortcuts','Pintasan keyboard · ?':'Keyboard shortcuts · ?','Cari, lompat, atau jalankan perintah…':'Search, jump, or run a command…','Mode demo lokal · tidak mengirim pesan WhatsApp asli':'Local demo mode · no real WhatsApp messages are sent','Fokus':'Focus','Akhiri fokus':'Exit focus','Fokus ke percakapan · F':'Focus mode · F','Akhiri fokus · Esc':'Exit focus · Esc','Toggle conversation details · ]':'Toggle details panel · ]','Chat di samping':'Split chat','Perluas':'Full view','Kembali ke kotak masuk':'Back to Inbox','Beralih mode fokus':'Toggle focus mode','Buka atau tutup panel detail':'Toggle details panel','Ganti balasan / catatan internal':'Switch reply / internal note','Pilih nomor WhatsApp pengirim untuk balasan berikutnya.':'Choose which WhatsApp number to send your next reply from.','Pengirim aktif':'Current sender','Pengirim aktif · Akun utama chat':'Current sender · Primary chat line','Kembalikan ke akun utama chat':'Switch back to primary chat line','Terhubung · Kirim balasan dari nomor ini':'Connected · Send replies from this number','Terputus · Aktifkan di Pengaturan':'Disconnected · Reconnect in Settings','Masukkan nama kontak':'Enter a contact name','Isi pekerjaan dan tenggat waktu':'Enter task description and due date','Masukkan minimal satu label':'Enter at least one label','Pilih percakapan terlebih dahulu':'Select a conversation first','Masukkan nama akun':'Enter an account name','Belum ada percakapan untuk disimulasikan':'No chats available to simulate','Masukkan nama grup':'Enter a group name','Masukkan nama kelompok':'Enter a group name','Belum ada serah terima':'No handovers yet','Tindakan pesan':'Message actions','Beri reaksi':'React','Menu kotak masuk':'Inbox menu','Semua fitur dan tindakan':'All features and actions','Layar penuh':'Fullscreen','Profil head admin':'Head admin profile','Modul ruang kerja':'Workspace modules','Navigasi utama':'Primary navigation','Alat lainnya':'More tools','Tampilan detail':'Detail views','Tab panel':'Inspector tabs','Panel percakapan':'Conversation panel','Daftar percakapan':'Chat list','Mode penulisan':'Composer mode','Buat percakapan baru terlebih dahulu untuk menjalankan simulasi.':'Create a new chat first to run a simulation.','Buat percakapan baru terlebih dahulu untuk menyiapkan serah terima.':'Create a new chat first to prepare a handover.','Buat percakapan baru terlebih dahulu untuk membuat kelompok otomatis.':'Create a new chat first to create a smart group.','Buat percakapan baru terlebih dahulu untuk menggunakan alat media.':'Create a new chat first to use media tools.','Belum ada percakapan untuk diuji':'No chats available to test','Buat tugas':'Create task','Balas cepat':'Quick reply','Chat pribadi':'Direct chat','Gudang':'Warehouse','Belum ada tugas terbuka.':'No open tasks.','Ke pesan terbaru':'Jump to latest message','Tautan disalin':'Link copied','Dijeda':'Paused','Hapus untuk saya':'Delete for me','Rincian tugas':'Task details','Keluarkan':'Remove','Bagikan lokasi':'Share location','Kanban kontak':'Contact board','Kanban percakapan':'Chat board','Alat MCP':'MCP tools','Ajukan serah terima':'Request handover','Sesi akun dijeda. Draf disimpan.':'Account disconnected. Draft saved.','Kotak masuk':'Inbox','Papan Kanban':'Kanban boards','Kontak':'Contacts','Daftar':'Lists','Daftar baru':'New list','Lompat':'Jump','Lompat ke':'Jump to','Tugas':'Tasks','Tugas & janji':'Tasks and reminders','Operasi':'Operations','Asisten':'Assistant','Asisten AI':'AI assistant','Detail':'Details','Otomasi':'Automations','Laporan':'Reports','Setelan':'Settings','Pengaturan':'Settings','Perintah':'Commands','Ruang privat':'Private workspace','Semua akun':'All accounts','Semua':'All','Belum dibaca':'Unread','Favorit':'Favorites','Grup':'Groups','Arsip':'Archived','Disematkan':'Pinned','Semua daftar':'All lists','Percakapan':'Chats','Serah terima':'Handover','Baru':'New','Ditangani':'In progress','Menunggu':'Waiting','Selesai':'Done','Pengiriman':'Shipping','Pesanan':'Orders','Langganan':'Returning customer','Pelanggan':'Customer','Prospek':'Lead','Belum ditugaskan':'Unassigned','Tampilan':'Appearance','Gelap':'Dark','Terang':'Light','Sistem':'System','Akun':'Accounts','Profil':'Profile','Fitur':'Features','Pintasan':'Shortcuts','Tindakan':'Actions','Balasan':'Message','Catatan internal':'Internal note','Catatan':'Notes','Bantu balas':'Draft with AI','Simpan catatan':'Save note','Tulis balasan…':'Type a message…','Tulis catatan untuk tim…':'Write a team note…','Riwayat percakapan':'Chat history','Janji':'Reminder','Referensi pesanan':'Order reference','Balas':'Reply','Teruskan':'Forward','Bintangi pesan':'Star message','Hapus bintang':'Unstar message','Hapus pesan':'Delete message','Edit pesan':'Edit message','Tanya AI':'Ask AI','Pin kutipan':'Pin quote','Lepas pin kutipan':'Unpin quote','Buat tugas dari pesan':'Create task from message','Cari atau jalankan perintah…':'Search or run a command…','Cari percakapan…':'Search chats…','Cari perintah, kontak, atau pesan…':'Search messages, files, groups or commands…','Perintah ruang kerja':'Jump to','Jalankan':'Open','Pilih':'Select','Tutup dialog':'Close dialog','Batal':'Cancel','Simpan':'Save','Tutup':'Close','Hanya tim':'Team only','Media dan dokumen':'Media and documents','Gambar':'Images','Berkas':'Files','Ke pesan':'Go to message','Unduh':'Download','Tautan':'Link','Buka PDF':'Open PDF','Diedit':'Edited','Simulasi lokal':'Local simulation','Pengaturan percakapan':'Chat settings','Aksi cepat':'Quick actions','Tindakan cepat':'Quick actions','Konteks aktif':'Current chat','Pesanan terkait':'Linked order','Belum ada':'None yet','Cari anggota…':'Search members…','Pengiriman hari ini':'Today’s shipments','Tim':'Team','Stok':'Stock','Terbuka':'Open','Notifikasi':'Notifications','SOP':'SOP','MCP':'MCP','Sela':'Sela','WhatsApp':'WhatsApp','Demo':'Demo','Inbox':'Inbox','Kanban':'Kanban','Shift':'Shift','PDF':'PDF','AI':'AI','WIB':'WIB','aktif':'active','hasil':'results','akun terhubung':'accounts connected','Grup WhatsApp':'WhatsApp group','Lainnya':'More','Tanya tentang chat ini…':'Ask about this chat…','Penjualan':'Sales','Retur':'Returns','Lihat semua':'View all','Daftar tersimpan':'Saved lists','Tugas dan janji':'Tasks and reminders','Mode AI':'AI mode','Hasil perintah':'Search results','Cari perintah, kontak, atau pesan':'Search commands, contacts or messages','Tugas & Janji':'Tasks and reminders','Ringkas percakapan':'Summarize chat','Siapkan draf balasan':'Draft a reply','Lihat tindak lanjut':'View follow-ups','Riwayat asisten':'Assistant history','Gunakan draf':'Use draft','Tampilkan lebih banyak':'Show more','Status':'Status','SLA':'SLA','Label':'Label','Mati':'Off','Bantu admin':'Assist admin','Hapus':'Delete','Hapus tugas':'Delete task','Ekspor CSV':'Export CSV','Unggah file CSV':'Upload CSV file','Unduh template CSV':'Download CSV template','Impor pesanan & kontak CSV':'Import orders & contacts (CSV)','Unggah file CSV atau tempel data. Mendukung kolom akun, kontak, pesanan, telepon, label, status, dan admin.':'Upload a CSV file or paste data. Supports account, contact, order, phone, label, status, and admin columns.','Data CSV (mendukung koma atau titik koma)':'CSV data (supports comma or semicolon)','Buat kontak/percakapan baru otomatis jika belum ada':'Automatically create new contact/chat if not found','Tidak ada baris baru untuk diterapkan.':'No new rows to apply.','Tidak ada baris valid untuk diterapkan':'No valid rows to apply','Template CSV diunduh':'CSV template downloaded','Masukkan header dan minimal satu baris data CSV':'Enter a header and minimal one CSV data row','Header wajib memuat akun/account, kontak/contact, dan pesanan/order (atau telepon/phone)':'Header must include account, contact, and order (or phone)','Gagal membaca file CSV':'Failed to read CSV file','Cadangan & data tim':'Team data & backup','Ekspor cadangan JSON':'Export JSON backup','Impor cadangan JSON':'Import JSON backup','Atur ulang demo':'Reset demo','Kosongkan data demo':'Start clean workspace','Konfirmasi atur ulang':'Confirm reset','Mulai ruang kerja kosong':'Start clean workspace','Atur ulang data demo':'Reset demo data','Semua perubahan lokal akan dikembalikan ke data contoh bawaan.':'All local changes will be restored to the default demo data.','Hapus semua percakapan, tugas, dan kasus contoh agar siap dipakai tim Anda (akun dan pengaturan tetap disimpan).':'Remove all sample chats, tasks, and cases so your team can start fresh (accounts and settings are kept).','Data demo dikembalikan':'Demo data restored','Ruang kerja siap digunakan tim':'Workspace cleared and ready for your team','Cadangan ruang kerja diunduh':'Workspace backup downloaded','Data ruang kerja berhasil diimpor':'Workspace data imported','Format file cadangan tidak valid':'Invalid backup file format','Gagal membaca file JSON':'Failed to read JSON file','Kontak diekspor ke CSV':'Contacts exported to CSV','Laporan diekspor ke CSV':'Report exported to CSV','Kontak baru':'New contact','Siap diperbarui':'Ready to update','Sudah cocok':'Already matched','Duplikat':'Duplicate','Akun tidak ditemukan':'Account not found','Nama kontak kosong':'Missing contact name','Kontak belum ada':'Contact not found','Kelola ruang kerja, data tim, dan preferensi.':'Manage workspace, team data, and preferences.','Ringkasan berdasarkan data yang tersimpan di ruang kerja ini.':'Summary based on the data stored in this workspace.','Anggota tim':'Team members','Kelola daftar admin untuk penugasan chat, tugas, dan impor CSV.':'Manage team members for chat assignments, tasks, and CSV imports.','Nama anggota tim baru':'New team member name','Tambah nama anggota tim…':'Add team member name…','Tambah anggota':'Add member','Anggota tim ditambahkan':'Team member added','Anggota tim dihapus':'Team member removed','Nama anggota sudah ada':'Team member already exists','Minimal satu anggota tim harus tersimpan':'At least one team member must remain','Urungkan':'Undo','Tindakan dibatalkan':'Action undone','Filter aktif':'Filters active','Atur ulang filter':'Reset filters','Hapus akun':'Delete account','Hapus aturan':'Delete rule','Konfirmasi hapus':'Confirm delete','Akun dihapus':'Account deleted','Aturan dihapus':'Rule deleted','Tugas dihapus':'Task deleted','Pintasan dihapus':'Shortcut deleted','Kasus dihapus':'Case deleted','Insiden dihapus':'Incident deleted','Agenda rutin dihapus':'Routine deleted','Tampilkan chat di samping':'Show chat beside','Perluas alat':'Expand tool','Belum ada kasus operasional':'No operational cases yet','Belum ada aktivitas':'No activity yet','Belum ada pintasan':'No shortcuts yet','Belum ada percakapan':'No chats yet','Buat percakapan baru untuk mulai menggunakan Asisten AI.':'Create a new chat to start using the AI Assistant.','Minimal satu akun harus tetap aktif':'At least one account must remain active','Tidak ada percakapan yang terpengaruh.':'No conversations are affected.'
+  'Akses cepat':'Quick access','Tampilan layar':'View','dari ruang kerja lokal ini?':'from this local workspace?','Akun chat':'Account','Ringkasan':'Overview','Pekerjaan':'Work','Demo lokal':'Local demo','Media & berkas · Alt J':'Media & files · Alt J','Media & berkas':'Media & files','Ruang kerja & akun':'Workspace & accounts','Akun terhubung':'Connected accounts','Preferensi cepat':'Quick preferences','Mode gelap':'Dark mode','Mode terang':'Light mode','Pengaturan ruang kerja':'Workspace settings','Hapus pencarian':'Clear search','Akun WhatsApp chat ini':'WhatsApp account for this chat','Pilih nomor WhatsApp pengirim':'Choose sending WhatsApp number','Tulis balasan… (ketik / untuk balasan cepat)':'Type a message… (type / for quick replies)','Tulis catatan untuk tim… (tidak dikirim ke pelanggan)':'Write a team note… (never sent to customer)','Hanya tim · Tidak dikirim ke pelanggan':'Team only · Never sent to customer','Pintasan balasan cepat':'Quick reply shortcuts','Aktifkan atau sembunyikan fitur WhatsApp':'Enable or hide WhatsApp features','Tambahkan akun WhatsApp':'Add WhatsApp account','Filter akun WhatsApp':'Filter WhatsApp accounts','Filter daftar percakapan':'Filter chat lists','Stiker WebP':'WebP sticker','Tindak lanjut':'Follow-up','Kotak masuk & daftar':'Inbox & lists','Pesan & keamanan':'Messaging & safety','Media & berbagi':'Media & sharing','Ikuti default (aktif)':'Follow default (on)','Ikuti default (mati)':'Follow default (off)','Resi belum terverifikasi':'Tracking unverified','Catatan & tugas':'Notes & tasks','Hapus percakapan':'Delete chat','Lepas tautan':'Unlink order','Tautan pesanan dilepas':'Order unlinked','Nomor pesanan (kosongkan untuk lepas tautan)':'Order number (leave blank to unlink)','Percakapan dihapus':'Chat deleted','Hapus kelompok':'Delete group','Kelompok pesan dihapus':'Message group deleted','Ketuk pilihan untuk memilih':'Tap an option to vote','Salin nomor':'Copy number','Buka chat':'Open chat','Hapus untuk semua orang':'Delete for everyone','Konfirmasi hapus untuk semua orang':'Confirm delete for everyone','Hanya menyembunyikan pesan di ruang kerja ini':'Only hides the message in this workspace','Menghapus pesan di sisi pelanggan juga (perlu konfirmasi)':'Removes the message for the customer too (requires confirmation)','Pesan ini akan ditarik untuk pelanggan dan tidak dapat dikembalikan.':'This message will be removed for the customer and cannot be undone.','Pesan dihapus untuk saya':'Message deleted for me','Pesan dihapus untuk semua orang':'Message deleted for everyone','Dibaca':'Mark read','Admin':'Assign','Arsip':'Archive','Sertakan arsip':'Include archived','Sembunyikan arsip':'Hide archived','Ulasan mutu dihapus':'Quality review deleted','Alat MCP (Demo lokal)':'MCP tools (Local demo)','Konteks dibatasi ke chat terpilih · Simulasi lokal.':'Context limited to selected chat · Local simulation.','Saat dimatikan, Enter membuat baris baru. Gunakan tombol Kirim atau Ctrl/⌘+Enter untuk mengirim.':'When off, Enter adds a new line. Use Send or Ctrl/⌘+Enter to send.','Semua perubahan lokal akan dikembalikan ke data contoh bawaan (tema dan bahasa tetap disimpan).':'All local changes will be restored to default demo data (theme and language are kept).','Buka Media & berkas (Lompat)':'Open Media & files (Jump)','Cari di percakapan ini':'Search in this chat','Kirim balasan':'Send','Enter / Ctrl Enter':'Enter / Ctrl+Enter','Balasan cepat otomatis':'Quick reply autocomplete','/ atau Tab':'/ or Tab','Pintasan keyboard':'Keyboard shortcuts','Pintasan keyboard · ?':'Keyboard shortcuts · ?','Cari, lompat, atau jalankan perintah…':'Search, jump, or run a command…','Mode demo lokal · tidak mengirim pesan WhatsApp asli':'Local demo mode · no real WhatsApp messages are sent','Fokus':'Focus','Akhiri fokus':'Exit focus','Fokus ke percakapan · F':'Focus mode · F','Akhiri fokus · Esc':'Exit focus · Esc','Toggle conversation details · ]':'Toggle details panel · ]','Chat di samping':'Split chat','Perluas':'Full view','Kembali ke kotak masuk':'Back to Inbox','Beralih mode fokus':'Toggle focus mode','Buka atau tutup panel detail':'Toggle details panel','Ganti balasan / catatan internal':'Switch reply / internal note','Pilih nomor WhatsApp pengirim untuk balasan berikutnya.':'Choose which WhatsApp number to send your next reply from.','Pengirim aktif':'Current sender','Pengirim aktif · Akun utama chat':'Current sender · Primary chat line','Kembalikan ke akun utama chat':'Switch back to primary chat line','Terhubung · Kirim balasan dari nomor ini':'Connected · Send replies from this number','Terputus · Aktifkan di Pengaturan':'Disconnected · Reconnect in Settings','Masukkan nama kontak':'Enter a contact name','Isi pekerjaan dan tenggat waktu':'Enter task description and due date','Masukkan minimal satu label':'Enter at least one label','Pilih percakapan terlebih dahulu':'Select a conversation first','Masukkan nama akun':'Enter an account name','Belum ada percakapan untuk disimulasikan':'No chats available to simulate','Masukkan nama grup':'Enter a group name','Masukkan nama kelompok':'Enter a group name','Belum ada serah terima':'No handovers yet','Tindakan pesan':'Message actions','Beri reaksi':'React','Menu kotak masuk':'Inbox menu','Semua fitur dan tindakan':'All features and actions','Layar penuh':'Fullscreen','Profil head admin':'Head admin profile','Modul ruang kerja':'Workspace modules','Navigasi utama':'Primary navigation','Alat lainnya':'More tools','Tampilan detail':'Detail views','Tab panel':'Inspector tabs','Panel percakapan':'Conversation panel','Daftar percakapan':'Chat list','Mode penulisan':'Composer mode','Buat percakapan baru terlebih dahulu untuk menjalankan simulasi.':'Create a new chat first to run a simulation.','Buat percakapan baru terlebih dahulu untuk menyiapkan serah terima.':'Create a new chat first to prepare a handover.','Buat percakapan baru terlebih dahulu untuk membuat kelompok otomatis.':'Create a new chat first to create a smart group.','Buat percakapan baru terlebih dahulu untuk menggunakan alat media.':'Create a new chat first to use media tools.','Belum ada percakapan untuk diuji':'No chats available to test','Buat tugas':'Create task','Balas cepat':'Quick reply','Chat pribadi':'Direct chat','Gudang':'Warehouse','Belum ada tugas terbuka.':'No open tasks.','Ke pesan terbaru':'Jump to latest message','Tautan disalin':'Link copied','Dijeda':'Paused','Hapus untuk saya':'Delete for me','Rincian tugas':'Task details','Keluarkan':'Remove','Bagikan lokasi':'Share location','Kanban kontak':'Contact board','Kanban percakapan':'Chat board','Alat MCP':'MCP tools','Ajukan serah terima':'Request handover','Sesi akun dijeda. Draf disimpan.':'Account disconnected. Draft saved.','Kotak masuk':'Inbox','Papan Kanban':'Kanban boards','Kontak':'Contacts','Daftar':'Lists','Daftar baru':'New list','Lompat':'Jump','Lompat ke':'Jump to','Tugas':'Tasks','Tugas & janji':'Tasks and reminders','Operasi':'Operations','Asisten':'Assistant','Asisten AI':'AI assistant','Detail':'Details','Otomasi':'Automations','Laporan':'Reports','Setelan':'Settings','Pengaturan':'Settings','Perintah':'Commands','Ruang privat':'Private workspace','Semua akun':'All accounts','Semua':'All','Belum dibaca':'Unread','Favorit':'Favorites','Grup':'Groups','Arsip':'Archived','Disematkan':'Pinned','Semua daftar':'All lists','Percakapan':'Chats','Serah terima':'Handover','Baru':'New','Ditangani':'In progress','Menunggu':'Waiting','Selesai':'Done','Pengiriman':'Shipping','Pesanan':'Orders','Langganan':'Returning customer','Pelanggan':'Customer','Prospek':'Lead','Belum ditugaskan':'Unassigned','Tampilan':'Appearance','Gelap':'Dark','Terang':'Light','Sistem':'System','Akun':'Accounts','Profil':'Profile','Fitur':'Features','Pintasan':'Shortcuts','Tindakan':'Actions','Balasan':'Message','Catatan internal':'Internal note','Catatan':'Notes','Bantu balas':'Draft with AI','Simpan catatan':'Save note','Tulis balasan…':'Type a message…','Tulis catatan untuk tim…':'Write a team note…','Riwayat percakapan':'Chat history','Janji':'Reminder','Referensi pesanan':'Order reference','Balas':'Reply','Teruskan':'Forward','Bintangi pesan':'Star message','Hapus bintang':'Unstar message','Hapus pesan':'Delete message','Edit pesan':'Edit message','Tanya AI':'Ask AI','Pin kutipan':'Pin quote','Lepas pin kutipan':'Unpin quote','Buat tugas dari pesan':'Create task from message','Cari atau jalankan perintah…':'Search or run a command…','Cari percakapan…':'Search chats…','Cari perintah, kontak, atau pesan…':'Search messages, files, groups or commands…','Perintah ruang kerja':'Jump to','Jalankan':'Open','Pilih':'Select','Tutup dialog':'Close dialog','Batal':'Cancel','Simpan':'Save','Tutup':'Close','Hanya tim':'Team only','Media dan dokumen':'Media and documents','Gambar':'Images','Berkas':'Files','Ke pesan':'Go to message','Unduh':'Download','Tautan':'Link','Buka PDF':'Open PDF','Diedit':'Edited','Simulasi lokal':'Local simulation','Pengaturan percakapan':'Chat settings','Aksi cepat':'Quick actions','Tindakan cepat':'Quick actions','Konteks aktif':'Current chat','Pesanan terkait':'Linked order','Belum ada':'None yet','Cari anggota…':'Search members…','Pengiriman hari ini':'Today’s shipments','Tim':'Team','Stok':'Stock','Terbuka':'Open','Notifikasi':'Notifications','SOP':'SOP','MCP':'MCP','Sela':'Sela','WhatsApp':'WhatsApp','Demo':'Demo','Inbox':'Inbox','Kanban':'Kanban','Shift':'Shift','PDF':'PDF','AI':'AI','WIB':'WIB','aktif':'active','hasil':'results','akun terhubung':'accounts connected','Grup WhatsApp':'WhatsApp group','Lainnya':'More','Tanya tentang chat ini…':'Ask about this chat…','Penjualan':'Sales','Retur':'Returns','Lihat semua':'View all','Daftar tersimpan':'Saved lists','Tugas dan janji':'Tasks and reminders','Mode AI':'AI mode','Hasil perintah':'Search results','Cari perintah, kontak, atau pesan':'Search commands, contacts or messages','Tugas & Janji':'Tasks and reminders','Ringkas percakapan':'Summarize chat','Siapkan draf balasan':'Draft a reply','Lihat tindak lanjut':'View follow-ups','Riwayat asisten':'Assistant history','Gunakan draf':'Use draft','Tampilkan lebih banyak':'Show more','Status':'Status','SLA':'SLA','Label':'Label','Mati':'Off','Bantu admin':'Assist admin','Hapus':'Delete','Hapus tugas':'Delete task','Ekspor CSV':'Export CSV','Unggah file CSV':'Upload CSV file','Unduh template CSV':'Download CSV template','Impor pesanan & kontak CSV':'Import orders & contacts (CSV)','Unggah file CSV atau tempel data. Mendukung kolom akun, kontak, pesanan, telepon, label, status, dan admin.':'Upload a CSV file or paste data. Supports account, contact, order, phone, label, status, and admin columns.','Data CSV (mendukung koma atau titik koma)':'CSV data (supports comma or semicolon)','Buat kontak/percakapan baru otomatis jika belum ada':'Automatically create new contact/chat if not found','Tidak ada baris baru untuk diterapkan.':'No new rows to apply.','Tidak ada baris valid untuk diterapkan':'No valid rows to apply','Template CSV diunduh':'CSV template downloaded','Masukkan header dan minimal satu baris data CSV':'Enter a header and minimal one CSV data row','Header wajib memuat akun/account, kontak/contact, dan pesanan/order (atau telepon/phone)':'Header must include account, contact, and order (or phone)','Gagal membaca file CSV':'Failed to read CSV file','Cadangan & data tim':'Team data & backup','Ekspor cadangan JSON':'Export JSON backup','Impor cadangan JSON':'Import JSON backup','Atur ulang demo':'Reset demo','Kosongkan data demo':'Start clean workspace','Konfirmasi atur ulang':'Confirm reset','Mulai ruang kerja kosong':'Start clean workspace','Atur ulang data demo':'Reset demo data','Semua perubahan lokal akan dikembalikan ke data contoh bawaan.':'All local changes will be restored to the default demo data.','Hapus semua percakapan, tugas, dan kasus contoh agar siap dipakai tim Anda (akun dan pengaturan tetap disimpan).':'Remove all sample chats, tasks, and cases so your team can start fresh (accounts and settings are kept).','Data demo dikembalikan':'Demo data restored','Ruang kerja siap digunakan tim':'Workspace cleared and ready for your team','Cadangan ruang kerja diunduh':'Workspace backup downloaded','Data ruang kerja berhasil diimpor':'Workspace data imported','Format file cadangan tidak valid':'Invalid backup file format','Gagal membaca file JSON':'Failed to read JSON file','Kontak diekspor ke CSV':'Contacts exported to CSV','Laporan diekspor ke CSV':'Report exported to CSV','Kontak baru':'New contact','Siap diperbarui':'Ready to update','Sudah cocok':'Already matched','Duplikat':'Duplicate','Akun tidak ditemukan':'Account not found','Nama kontak kosong':'Missing contact name','Kontak belum ada':'Contact not found','Kelola ruang kerja, data tim, dan preferensi.':'Manage workspace, team data, and preferences.','Ringkasan berdasarkan data yang tersimpan di ruang kerja ini.':'Summary based on the data stored in this workspace.','Anggota tim':'Team members','Kelola daftar admin untuk penugasan chat, tugas, dan impor CSV.':'Manage team members for chat assignments, tasks, and CSV imports.','Nama anggota tim baru':'New team member name','Tambah nama anggota tim…':'Add team member name…','Tambah anggota':'Add member','Anggota tim ditambahkan':'Team member added','Anggota tim dihapus':'Team member removed','Nama anggota sudah ada':'Team member already exists','Minimal satu anggota tim harus tersimpan':'At least one team member must remain','Urungkan':'Undo','Tindakan dibatalkan':'Action undone','Filter aktif':'Filters active','Atur ulang filter':'Reset filters','Hapus akun':'Delete account','Hapus aturan':'Delete rule','Konfirmasi hapus':'Confirm delete','Akun dihapus':'Account deleted','Aturan dihapus':'Rule deleted','Tugas dihapus':'Task deleted','Pintasan dihapus':'Shortcut deleted','Kasus dihapus':'Case deleted','Insiden dihapus':'Incident deleted','Agenda rutin dihapus':'Routine deleted','Tampilkan chat di samping':'Show chat beside','Perluas alat':'Expand tool','Belum ada kasus operasional':'No operational cases yet','Belum ada aktivitas':'No activity yet','Belum ada pintasan':'No shortcuts yet','Belum ada percakapan':'No chats yet','Buat percakapan baru untuk mulai menggunakan Asisten AI.':'Create a new chat to start using the AI Assistant.','Minimal satu akun harus tetap aktif':'At least one account must remain active','Tidak ada percakapan yang terpengaruh.':'No conversations are affected.'
 };
 function englishLabel(value){
   const raw=String(value??''),key=raw.trim();
@@ -6669,7 +6688,7 @@ function localizeUI(root){
   if(!root)return;
   if(root.nodeType===3){
     const p=root.parentElement;
-    if(!p||p.closest('script,style,textarea,.msgtext,.preview,.message-quote,.quote-jump,.team-note p,.saved-set summary b,.switch-row b,.shelf-button[data-desk=source],.shelf-button[data-desk=record],.shelf-button[data-desk=media],.set-members span,.message-sender,.line1 b,.switch-name,.tenant,.identity h2,.identity h3,.order-file b,.pal-row[data-result-key^="bubble-"],.pal-row[data-result-key^="set-"],.pal-row[data-result-key^="note-"],.pal-row[data-result-key^="chat-"],.pal-row[data-result-key^="media-"],.acctag,.header-acc-pill,.sent-via-tag'))return;
+    if(!p||p.closest('script,style,textarea,.msgtext,.preview,.message-quote,.quote-jump,.team-note p,.saved-set summary b,.switch-row b,.shelf-button[data-desk=source],.shelf-button[data-desk=record],.shelf-button[data-desk=media],.set-members span,.message-sender,.line1 b,.switch-name,.tenant,.pop-ws-name,.profile-ws,.identity h2,.identity h3,.order-file b,.pal-row[data-result-key^="bubble-"],.pal-row[data-result-key^="set-"],.pal-row[data-result-key^="note-"],.pal-row[data-result-key^="chat-"],.pal-row[data-result-key^="media-"],.acctag,.header-acc-pill,.sent-via-tag'))return;
     const rawTrim=root.nodeValue?.trim();
     if(rawTrim&&(p.matches('.account-switch span,.feature-head h2,.switch-row small,.desk-popup button span,.ui-row-copy b,.ui-row-copy small,.acct-card-meta h2,.team-acc-pill span,.ui-acc-chip span')||(p.tagName==='OPTION'&&p.parentElement?.matches('[data-field="pageAcc"],[name="acc"],[name="account"]')))&&D.accounts.some(a=>a.name===rawTrim))return;
     const en=englishLabel(root.nodeValue);if(root.nodeValue!==en)root.nodeValue=en;

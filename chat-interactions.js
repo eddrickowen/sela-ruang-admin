@@ -2,7 +2,7 @@ function messageRow(id){
   return [...document.querySelectorAll('[data-msg]')].find(row=>row.dataset.msg===id);
 }
 
-function actionMenu(anchor,type,label,sections,style=''){
+function actionMenu(anchor,type,label,sections,style='',headerHtml=''){
   if(popupOpenFor(anchor,type)){closePopup(true);return}
   const actions=new Map();
   const markup=sections.filter(([,items])=>items.length).map(([title,items])=>{
@@ -12,7 +12,7 @@ function actionMenu(anchor,type,label,sections,style=''){
     }).join('');
     return '<div class="pop-group">'+(title?'<span>'+E(title)+'</span>':'')+entries+'</div>';
   }).join('');
-  mountPopup(anchor,type,label,markup,actions,style);
+  mountPopup(anchor,type,label,headerHtml+markup,actions,style);
 }
 
 function accountFilter(anchor=$('.account-switch')){

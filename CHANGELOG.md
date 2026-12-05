@@ -4,6 +4,15 @@ All notable changes to **Sela Ruang Admin** are documented in this file.
 
 This project follows [Semantic Versioning](https://semver.org/) (`v0.x.y` during frontend prototype development prior to backend integration).
 
+## [v0.4.2] - 2026-12-05
+
+### Changed
+- **Focus Shell Without Top Header (`workspace.js`, `commands.js`, `conversation.css`, `ui-components.css`)**: Removed the `.worktop` top header bar across desktop and mobile for a clean, distraction-free full-height layout where the far-left rail, Inbox chat list, Conversation Thread, and Right Inspector sit flush at the top edge with a continuous `56px` horizon across `.threadhead` and `.inspect-tabs`.
+- **All Header Features Relocated & Preserved 100%**:
+  - **Global Search / Command Palette (`Ctrl K` / `⌘ K`)**: Pinned to the top of the left rail (`.railtop > .rail-search`) — shows the shortcut badge when the rail is expanded, plus floating tooltip when collapsed — and added directly to Mobile `More → Search & commands`.
+  - **Work Notifications (unread badge & reminder center)**: Pinned to the bottom utility cluster of the left rail (`.railtail > .rail-notices`) and added as a dedicated `Alerts` tab in Mobile bottom navigation (upgraded from 4 to 5 tabs with a live badge).
+  - **Workspace & Profile Menu (`.rail-profile`)**: Bound directly to `workspaceMenu` opening cleanly to the right of the left rail with the Sela brand mark, Workspace name + connected line count, `Demo` indicator, **Acting as (role preview)** switcher, **WhatsApp accounts** filter, and expanded **Quick settings** (`Manage accounts & access`, `Team & permissions`, `WhatsApp features`, `Dark / Light mode`, `Language switcher`, `Export JSON backup`, `Browser fullscreen`, and `Keyboard shortcuts · ?`), also accessible on mobile via `More → Workspace & access`.
+
 ## [v0.4.1] - 2026-12-05
 
 ### Added
