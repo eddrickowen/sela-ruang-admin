@@ -41,8 +41,17 @@ button, .chatrow, .kanban-card, .rail-btn, .poll-option, .choice, .mini-stat, .o
   font-variant-numeric: tabular-nums;
 }
 
-/* Full-height 1-row desktop shell without top header */
-.studio { grid-template-rows: minmax(0, 1fr); }
+/* Full-height 1-row desktop shell without top header — lock viewport & header scroll */
+html, body { overscroll-behavior: none; }
+.studio { grid-template-rows: minmax(0, 1fr); overflow: hidden; }
+.listhead, .threadhead, .threadchips, .inspect-tabs, .toolpane > .pagehead, .modal-head { flex: none; overscroll-behavior: none; }
+.list-scroll, .page-scroll, .thread-scroll, .detail-scroll, .agent-scroll, .context-shelf, .modal-body { overscroll-behavior: contain; }
+.threadchips { flex-wrap: wrap; overflow: visible; }
+#modal[open] { display: flex; flex-direction: column; overflow: hidden; }
+#modal[open] .modal-head { flex: none; }
+#modal[open] .modal-body { flex: 1; min-height: 0; overflow-y: auto; }
+#modal[open][data-palette="true"] .modal-body { display: flex; flex-direction: column; overflow: hidden; }
+#modal[open]:has(.photo-stage) .modal-body { height: auto; overflow: hidden; }
 .pal-jump-chip { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: var(--r-sm); background: var(--raised); border: 1px solid var(--line); font-size: 11px; font-weight: 500; color: var(--ink); }
 .pal-jump-chip:hover { background: var(--selected); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
 
@@ -130,9 +139,8 @@ button, .chatrow, .kanban-card, .rail-btn, .poll-option, .choice, .mini-stat, .o
 .chatitem:has(.sel) .rowmore { background: var(--selected); }
 .unread { min-width: 18px; height: 18px; line-height: 18px; padding: 0 5px; border-radius: var(--r-pill); font-size: 11px; display: inline-grid; place-items: center; }
 
-/* WhatsApp-style pill filter chips in Inbox */
-.filtertabs { display: flex; align-items: center; gap: 4px; padding: 0; background: transparent; border: 0; overflow-x: auto; scrollbar-width: none; }
-.filtertabs::-webkit-scrollbar { display: none; }
+/* WhatsApp-style pill filter chips in Inbox (wrap cleanly instead of scrolling inside header) */
+.filtertabs { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; padding: 0; background: transparent; border: 0; overflow: visible; }
 .filtertabs button { display: inline-flex; align-items: center; justify-content: center; gap: 3px; height: 28px; min-height: 28px; padding: 0 7px; border-radius: var(--r-pill); border: 1px solid var(--line); background: transparent; font-size: 11px; font-weight: 500; color: var(--sub); line-height: 1; white-space: nowrap; flex: none; }
 .filtertabs button:hover:not(.current) { background: var(--raised); border-color: var(--line-strong); color: var(--ink); }
 .filtertabs button.current { background: var(--selected); color: var(--accent) !important; border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); font-weight: 600; box-shadow: none; }
@@ -357,8 +365,18 @@ button, .chatrow, .kanban-card, .rail-btn, .poll-option, .choice, .mini-stat, .o
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%232e4a3f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
 }
 
+/* Compact rail spacing on standard laptop heights so icons never scroll subtly */
+@media (max-height: 780px) and (min-width: 641px) {
+  .rail { padding: 6px 0; }
+  .railtop, .railnav, .railtail { gap: 2px; }
+  .railtop hr, .railnav hr, .railtail hr { margin: 3px 0; }
+  .rail .rail-btn, .rail-action, .rail-expand, .rail-profile { width: 35px; height: 35px; }
+  .rail.expanded .rail-btn, .rail.expanded .rail-action, .rail.expanded .rail-expand { height: 31px; }
+  .rail.expanded .rail-profile { height: 38px; }
+}
+
 /* Unified, calm Inspector panels (Media, Work, Assistant) matching Details */
-.context-shelf { display: flex; flex-direction: column; gap: 16px; padding: 14px; }
+.context-shelf { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; gap: 16px; padding: 14px; }
 .context-shelf .shelf-section { margin: 0; display: flex; flex-direction: column; gap: 8px; }
 .shelf-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .shelf-head h3 { margin: 0; display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }

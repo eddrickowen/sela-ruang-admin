@@ -36,6 +36,7 @@ function showModal(title,html){
   modal.setAttribute('aria-labelledby','dialog-title');
   if(!modal.open)modal.showModal();
   modal.scrollTop=0;
+  const bodyEl=modal.querySelector('.modal-body');if(bodyEl)bodyEl.scrollTop=0;
 }
 function choice(ic,label,a,id='',desc='',chosen=false,cls=''){
   return UI.pickerRow({leading:I(ic,17),title:label,subtitle:desc,selected:chosen,attrs:action(a,id),cls});
