@@ -4,6 +4,14 @@ All notable changes to **Sela Ruang Admin** are documented in this file.
 
 This project follows [Semantic Versioning](https://semver.org/) (`v0.x.y` during frontend prototype development prior to backend integration).
 
+## [v0.4.4] - 2026-12-07
+
+### Fixed
+- **Head Admin protection (`ui-components.js`, `views.js`, `actions.js`)**: Added `isHeadAdmin()`, `isViewer()`, and `canEditMember()` governance helpers. Supervisors can no longer remove Head Admins, demote/modify another Head Admin's role or account access, or elevate themselves/others to `head_admin` (both UI controls and `removeStaff` / `[data-role-member]` handlers enforce this).
+- **Viewer read-only enforcement (`views.js`, `actions.js`, `forms.js`, `chat-features.js`, `product-settings.js`, `operations.js`, `workflow.js`)**: Viewer role can continue read-only monitoring, posting internal notes (`Catatan`), and exporting workspace JSON backups, while blocking workspace profile edits, WhatsApp feature toggles (`featureSettings` / `setFeature`), automation rules & MCP tool toggles, smart-group creation, autofill snippet edits, account authorization/edit/delete, workspace import/reset/clear, chat deletion, and CSV contact imports.
+- **Rename & CSV assignment synchronization (`forms.js`, `operations.js`)**: Renaming the Head Admin in `#profile-form` now cascades across `chat.owner`, `chat.notes[].who`, `task.owner`, `handover.from`/`to`, and `ops.cases[].owner`; CSV import (`csvApply`) now immediately synchronizes newly introduced owners into `D.team` via `ensureGovernance()`.
+- **Task group-link cleanup & Undo (`conversation.js`, `workflow.js`)**: Deleting a manual or smart message group (`deleteSet`, `deleteSmart`) now clears orphaned `task.setId` references and restores them if Undo (`runUndo`) is triggered.
+
 ## [v0.4.3] - 2026-12-05
 
 ### Fixed

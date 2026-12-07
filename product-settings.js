@@ -22,10 +22,14 @@ function appearanceSettings(){
     <button role="switch" type="button" class="switch ${D.prefs.enterSend!==false?'on':''}" aria-checked="${D.prefs.enterSend!==false}" aria-label="Enter untuk mengirim" ${wbAct('toggleEnterSend')}><i></i></button></div></section>`;
 }
 function dataBackupSettings(){
-  return `<section class="record feature-panel">
+  const isMgr=canManageWorkspace();
+  const warn=!isMgr?UI.callout({tone:'amber',icon:'lock-keyhole',title:uiT('Read-only workspace data','Data ruang kerja baca-saja'),text:uiT('Only Head Admin or Supervisor can import, reset, or clear workspace data.','Hanya Head Admin atau Supervisor yang dapat mengimpor, mengatur ulang, atau mengosongkan data ruang kerja.')}):'';
+  const acts=btn('download','Ekspor cadangan JSON','exportWorkspace')+
+    (isMgr?btn('upload','Impor cadangan JSON','importWorkspace')+btn('rotate-ccw','Atur ulang demo','resetDemo')+btn('trash-2','Kosongkan data demo','clearWorkspace','','danger'):'');
+  return warn+`<section class="record feature-panel">
     ${cardTitle('download',uiT('Workspace backup & reset','Cadangan & reset ruang kerja'),uiT('Export, import, or reset local prototype data.','Ekspor, impor, atau atur ulang data prototipe lokal.'))}
     ${storageMeta()}
-    <div class="tools-line wrap">${btn('download','Ekspor cadangan JSON','exportWorkspace')}${btn('upload','Impor cadangan JSON','importWorkspace')}${btn('rotate-ccw','Atur ulang demo','resetDemo')}${btn('trash-2','Kosongkan data demo','clearWorkspace','','danger')}</div>
+    <div class="tools-line wrap">${acts}</div>
   </section>`;
 }
 function setTheme(id){
@@ -33,6 +37,7 @@ function setTheme(id){
   D.prefs.theme=id;applyTheme();refresh();
 }
 function editAccount(id){
+  if(!canManageWorkspace()){notify(uiT('Only Head Admin or Supervisor can manage accounts','Hanya Head Admin atau Supervisor yang dapat mengelola akun'));return;}
   const a=D.accounts.find(item=>item.id===id);
   if(!a)return;
   UI.accountFormModal(a);
@@ -55,6 +60,7 @@ function editContact(id){
 }
 function saveProductSettings(kind,id,data,formEl){
   if(kind==='accountEdit'||kind==='accountCreate'){
+    if(!canManageWorkspace()){notify(uiT('Only Head Admin or Supervisor can manage accounts','Hanya Head Admin atau Supervisor yang dapat mengelola akun'));return;}
     ensureGovernance();
     if(!data.name){modalError(uiT('Enter an account display name','Masukkan nama tampilan akun'));return;}
     if(D.accounts.some(item=>item.id!==id&&item.name.toLowerCase()===data.name.toLowerCase())){

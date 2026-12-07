@@ -1965,6 +1965,20 @@ function canManageWorkspace() {
   return r === 'head_admin' || r === 'supervisor';
 }
 
+function isHeadAdmin() {
+  return currentRole() === 'head_admin';
+}
+
+function isViewer() {
+  return currentRole() === 'viewer';
+}
+
+function canEditMember(targetMember) {
+  if (!canManageWorkspace() || !targetMember) return false;
+  if (targetMember.role === 'head_admin' && !isHeadAdmin()) return false;
+  return true;
+}
+
 function isStaffAuthorizedOnAccount(acc, memberName = currentAdmin()) {
   if (!acc) return false;
   ensureGovernance();
@@ -2501,14 +2515,20 @@ function contactsPage(){
 function tasksPage(){const rows=D.tasks.filter(t=>U.tasktab==='Semua'||(U.tasktab==='Selesai'?t.done:!t.done)).filter(t=>pageAccounts()==='all'||chat(t.chat)?.acc===pageAccounts()).sort((a,b)=>a.due.localeCompare(b.due));return wrap(heading('Tugas & janji','Tenggat, tindak lanjut, dan siapa yang bertanggung jawab.',btn('plus','Buat tugas','addTask','','primary')),subBar(T('taskTab',U.tasktab,['Terbuka','Selesai','Semua']),accountSelect(pageAccounts(),'pageAcc'))+`<div class="tablebox"><table><thead><tr><th>Tugas</th><th>Percakapan</th><th>Penanggung jawab</th><th>Tenggat · WIB</th></tr></thead><tbody>${rows.map(t=>{const mc=t.messageIds?.length||0;return `<tr><td><div class="tools-line">${iconBtn(t.done?'circle-check':'circle-dot',t.done?'Buka kembali':'Selesaikan tugas','toggleTask',t.id,t.done?'is-pinned':'') }<button type="button" class="plainlink ${t.done?'completed':''}" ${action('taskView',t.id)}>${E(t.text)}</button>${mc?`<span class="pill neutral">${I('message-square-text',11)}${mc}</span>`:''}</div></td><td>${chat(t.chat)?`<button type="button" class="textlink" ${action('linkedChat',t.chat)}>${E(chat(t.chat).name)}</button>`:'Pribadi'}</td><td>${E(t.owner)}</td><td>${E(formatDate(t.due))}</td></tr>`;}).join('')}</tbody></table>${rows.length?'':empty('clipboard-check','Tidak ada tugas dalam daftar ini')}</div>`+allScheduled())}
 function shiftPage(){const pending=D.handovers.filter(h=>!h.done);return wrap(heading('Serah terima','Alihkan penanganan kasus beserta catatan tindakan berikutnya.',btn('plus','Siapkan serah terima','newShift','','primary')),`<div class="statgrid">${stat('repeat-2','Menunggu diterima',pending.length,'amber')}${stat('circle-check','Sudah diterima',D.handovers.length-pending.length,'fern')}${stat('calendar-check-2','Tugas terbuka',D.tasks.filter(t=>!t.done).length,'blue')}</div><div class="sectiontitle"><h2>Daftar serah terima</h2></div><div class="stack">${D.handovers.map(h=>`<section class="record">${cardTitle('repeat-2',chat(h.chat)?.name||'Kasus',h.from+' → '+h.to)}<p>${E(h.text)}</p><div class="line">${pill(h.done?'Diterima':'Menunggu diterima',h.done?'fern':'amber')}${h.done?btn('message-circle','Buka chat','linkedChat',h.chat):btn('check','Terima kasus','acceptShift',h.id,'primary')}</div></section>`).join('')||empty('repeat-2','Belum ada serah terima')}</div>`)}
 function stat(ic,title,val,tone){return `<div class="stat"><div class="stat-title"><span class="stat-icon ${tone}">${I(ic,18)}</span>${E(title)}</div><b>${E(val)}</b></div>`}
-function rulesPage(){return wrap(heading('Otomasi','Atur kondisi dan tindakan menurut akun dan jenis percakapan.',btn('plus','Buat aturan','newRule','','primary')),subBar(`${pill(D.rules.filter(r=>r.on).length+' aturan aktif','fern','workflow')}`,btn('play','Uji pesan masuk','simulate'))+smartRuleList()+`<div class="stack">${D.rules.map(r=>`<section class="record"><div class="line">${cardTitle('git-branch',r.name,account(r.account).name+' · '+r.scope)}<button type="button" class="switch ${r.on?'on':''}" role="switch" aria-label="${E(r.name)}" aria-checked="${r.on}" ${action('toggleRule',r.id)}><i></i></button></div><div class="ruleparts"><span>Jika berisi <b>${E(r.keyword)}</b></span>${I('chevron-right',15)}<span>${E(r.action==='Labeli Pengiriman'?'Apply label · '+(r.label||'Shipping'):r.action)}</span></div><div class="line">${pill(r.on?'Aktif':'Dijeda',r.on?'fern':'neutral')}<span class="tools-line">${btn('pen-line','Ubah aturan','editRule',r.id)}${btn('trash-2','Hapus','deleteRule',r.id,'danger')}</span></div></section>`).join('')}</div>`)}
-function aiPage(){const c=chat(U.aiChat)||D.chats[0];if(!c)return wrap(heading('Asisten AI','Asisten percakapan, panduan tim, dan alat MCP dalam mode simulasi.'),empty('sparkles','Belum ada percakapan','Buat percakapan baru untuk mulai menggunakan Asisten AI.'));const history=D.aiHistory[c.id]||[];return wrap(heading('Asisten AI','Asisten percakapan, panduan tim, dan alat MCP dalam mode simulasi.',pill('Demo lokal','neutral','sparkles')),subBar(T('aiTab',U.aiTab,['Asisten','Panduan SOP','Alat MCP']))+(U.aiTab==='Asisten'?`<section class="ai-panel"><div class="line"><div class="feature-head"><span class="feature-icon purple">${I('sparkles',24)}</span><div><h2>Asisten percakapan</h2><small>Konteks dibatasi ke chat terpilih · Simulasi lokal.</small></div></div></div><label class="field">Konteks percakapan<select data-field="aiChat" class="select">${D.chats.map(x=>opt(x.id,account(x.acc).name+' · '+x.name,c.id)).join('')}</select></label><div class="tools-line wrap">${['Ringkas chat','Tindakan berikutnya','Susun balasan'].map(s=>btn('sparkles',s,'aiPrompt',s)).join('')}</div><div class="ai-history">${history.map(h=>`<div class="ai-pair"><b>${E(h.q)}</b><p>${E(h.answer)}</p></div>`).join('')||empty('sparkles','Pilih pertanyaan atau tulis permintaan')}</div><form class="inlineform" id="ask-ai"><input name="q" aria-label="Tanya tentang chat ini" placeholder="Tanya tentang chat ini…" required><button type="submit" class="btn primary">Tanya</button></form></section>`:U.aiTab==='Panduan SOP'?`<div class="stack">${SOPS.map(([t,s])=>`<section class="record">${cardTitle('book-open',t,'Panduan tim · Versi 1')}<p>${E(s)}</p></section>`).join('')}</div>`:`<section class="tablebox"><table><thead><tr><th>Alat MCP (Demo lokal)</th><th>Akses</th><th>Uji lokal</th></tr></thead><tbody>${D.tools.map(t=>`<tr><td><code>${t.key}</code></td><td><button type="button" class="switch ${t.on?'on':''}" role="switch" aria-checked="${t.on}" aria-label="Aktifkan ${t.key}" ${action('toolToggle',t.key)}><i></i></button></td><td>${btn('play','Uji alat','testTool',t.key)}</td></tr>`).join('')}</tbody></table></section>`))}
+function rulesPage(){
+  const isMgr=canManageWorkspace();
+  const warn=!isMgr?UI.callout({tone:'amber',icon:'lock-keyhole',title:uiT('Read-only automation rules','Aturan otomasi baca-saja'),text:uiT('Only Head Admin or Supervisor can create, toggle, edit, or delete automation rules.','Hanya Head Admin atau Supervisor yang dapat membuat, mengaktifkan, mengubah, atau menghapus aturan otomasi.')}):'';
+  return wrap(heading('Otomasi','Atur kondisi dan tindakan menurut akun dan jenis percakapan.',isMgr?btn('plus','Buat aturan','newRule','','primary'):''),subBar(`${pill(D.rules.filter(r=>r.on).length+' aturan aktif','fern','workflow')}`,btn('play','Uji pesan masuk','simulate'))+warn+smartRuleList()+`<div class="stack">${D.rules.map(r=>`<section class="record"><div class="line">${cardTitle('git-branch',r.name,account(r.account).name+' · '+r.scope)}<button type="button" class="switch ${r.on?'on':''}" role="switch" aria-label="${E(r.name)}" aria-checked="${r.on}" ${action('toggleRule',r.id)} ${isMgr?'':'disabled'}><i></i></button></div><div class="ruleparts"><span>Jika berisi <b>${E(r.keyword)}</b></span>${I('chevron-right',15)}<span>${E(r.action==='Labeli Pengiriman'?'Apply label · '+(r.label||'Shipping'):r.action)}</span></div><div class="line">${pill(r.on?'Aktif':'Dijeda',r.on?'fern':'neutral')}${isMgr?`<span class="tools-line">${btn('pen-line','Ubah aturan','editRule',r.id)}${btn('trash-2','Hapus','deleteRule',r.id,'danger')}</span>`:''}</div></section>`).join('')}</div>`);
+}
+function aiPage(){const isMgr=canManageWorkspace();const c=chat(U.aiChat)||D.chats[0];if(!c)return wrap(heading('Asisten AI','Asisten percakapan, panduan tim, dan alat MCP dalam mode simulasi.'),empty('sparkles','Belum ada percakapan','Buat percakapan baru untuk mulai menggunakan Asisten AI.'));const history=D.aiHistory[c.id]||[];return wrap(heading('Asisten AI','Asisten percakapan, panduan tim, dan alat MCP dalam mode simulasi.',pill('Demo lokal','neutral','sparkles')),subBar(T('aiTab',U.aiTab,['Asisten','Panduan SOP','Alat MCP']))+(U.aiTab==='Asisten'?`<section class="ai-panel"><div class="line"><div class="feature-head"><span class="feature-icon purple">${I('sparkles',24)}</span><div><h2>Asisten percakapan</h2><small>Konteks dibatasi ke chat terpilih · Simulasi lokal.</small></div></div></div><label class="field">Konteks percakapan<select data-field="aiChat" class="select">${D.chats.map(x=>opt(x.id,account(x.acc).name+' · '+x.name,c.id)).join('')}</select></label><div class="tools-line wrap">${['Ringkas chat','Tindakan berikutnya','Susun balasan'].map(s=>btn('sparkles',s,'aiPrompt',s)).join('')}</div><div class="ai-history">${history.map(h=>`<div class="ai-pair"><b>${E(h.q)}</b><p>${E(h.answer)}</p></div>`).join('')||empty('sparkles','Pilih pertanyaan atau tulis permintaan')}</div><form class="inlineform" id="ask-ai"><input name="q" aria-label="Tanya tentang chat ini" placeholder="Tanya tentang chat ini…" required><button type="submit" class="btn primary">Tanya</button></form></section>`:U.aiTab==='Panduan SOP'?`<div class="stack">${SOPS.map(([t,s])=>`<section class="record">${cardTitle('book-open',t,'Panduan tim · Versi 1')}<p>${E(s)}</p></section>`).join('')}</div>`:`<section class="tablebox"><table><thead><tr><th>Alat MCP (Demo lokal)</th><th>Akses</th><th>Uji lokal</th></tr></thead><tbody>${D.tools.map(t=>`<tr><td><code>${t.key}</code></td><td><button type="button" class="switch ${t.on?'on':''}" role="switch" aria-checked="${t.on}" aria-label="Aktifkan ${t.key}" ${action('toolToggle',t.key)} ${isMgr?'':'disabled'}><i></i></button></td><td>${btn('play','Uji alat','testTool',t.key)}</td></tr>`).join('')}</tbody></table></section>`))}
 const SOPS=[['Pelacakan kiriman','Cocokkan nomor pesanan dan kontak. Konfirmasi resi dari catatan Gudang sebelum menyampaikan status. Jika belum tersedia, buat janji tindak lanjut.'],['Retur dan penukaran','Minta nomor pesanan, alasan, dan bukti kondisi barang. Teruskan ke supervisor untuk peninjauan sebelum memberikan keputusan.'],['Serah terima shift','Catat tindakan terakhir, hambatan, dan tindakan berikutnya. Penerima mengonfirmasi pengalihan, lalu memeriksa tenggat yang masih terbuka.']];
 function reportsPage(){const rows=scoped(),tasks=D.tasks.filter(t=>pageAccounts()==='all'||chat(t.chat)?.acc===pageAccounts());const staff=staffList();const hasArchived=D.chats.some(archived);const logs=rows.flatMap(c=>c.log.slice(0,3).map(l=>({c,l}))).sort((a,b)=>(b.l.at||0)-(a.l.at||0)||String(b.l.time||'').localeCompare(String(a.l.time||''))).slice(0,8);return wrap(heading('Laporan operasional','Ringkasan berdasarkan data yang tersimpan di ruang kerja ini.',`<span class="tools-line">${hasArchived?btn('archive',U.includeArchived?'Sembunyikan arsip':'Sertakan arsip','toggleIncludeArchived'):''}${accountSelect(pageAccounts(),'pageAcc')}${btn('download','Ekspor CSV','exportReportsCSV')}</span>`),`<div class="statgrid">${stat('messages-square','Percakapan',rows.length,'fern')}${stat('circle-check','Kasus selesai',rows.filter(c=>c.status==='Selesai').length,'blue')}${stat('calendar-check-2','Tugas terbuka',tasks.filter(t=>!t.done).length,'amber')}</div><div class="reportgrid">${[['Distribusi status',STATUS.map(s=>[s,rows.filter(c=>c.status===s).length,tagTone(s)])],['Beban admin',staff.map(s=>[s,rows.filter(c=>c.owner===s).length,s==='Belum ditugaskan'?'rose':'fern'])]].map(([title,arr])=>`<section class="record"><h2>${title}</h2>${arr.map(([label,n,tone])=>`<div class="barline"><div class="line"><span>${E(label)}</span><b>${n}</b></div><div class="track"><i class="tone-${tone}" style="width:${num(n,rows.length)}%"></i></div></div>`).join('')}</section>`).join('')}</div><section class="record"><h2>Aktivitas terbaru</h2>${logs.map(({c,l})=>`<button type="button" class="reportrow" ${action('linkedChat',c.id)}><span>${E(c.name)}</span><span>${E(l.text)}</span><small>${E(l.time)}</small></button>`).join('')||empty('activity','Belum ada aktivitas')}</section>`)}
 function settingsPage(){
   ensureGovernance();
   const activeAdm=currentAdmin();
   const isMgr=canManageWorkspace();
+  const viewer=isViewer();
+  const headCount=D.team.filter(x=>x.role==='head_admin').length;
   const tabs=[
     ['Akun',uiT('Accounts','Akun')],
     ['Profil',uiT('Team & access','Tim & akses')],
@@ -2519,14 +2539,15 @@ function settingsPage(){
   ];
   const tabBar=`<div class="seg wrap" role="tablist" aria-label="${E(uiT('Settings sections','Bagian pengaturan'))}">${tabs.map(([k,lbl])=>`<button type="button" role="tab" aria-selected="${U.settings===k}" class="${U.settings===k?'on':''}" ${action('settingsTab',k)}>${E(lbl)}</button>`).join('')}</div>`;
   const rightAct=U.settings==='Akun'&&isMgr?btn('plus',uiT('Add account','Tambah akun'),'addAccount','','primary')
-    :U.settings==='Autofill'?btn('plus','Tambah pintasan','newSnippet','','primary'):'';
+    :U.settings==='Autofill'&&!viewer?btn('plus','Tambah pintasan','newSnippet','','primary'):'';
 
   let body='';
   if(U.settings==='Tampilan')body=appearanceSettings();
   else if(U.settings==='Fitur WhatsApp')body=featureSettings();
   else if(U.settings==='Cadangan')body=dataBackupSettings();
   else if(U.settings==='Autofill'){
-    body=`<div class="stack">${D.snippets.map(s=>`<section class="record"><div class="line"><b>${E(s.key)}</b><span class="tools-line">${btn('pen-line','Ubah','editSnippet',s.key)}${btn('trash-2','Hapus','deleteSnippet',s.key,'danger')}</span></div><p>${E(s.text)}</p></section>`).join('')||empty('zap','Belum ada pintasan')}</div>`;
+    const warn=viewer?UI.callout({tone:'amber',icon:'lock-keyhole',title:uiT('Read-only quick replies','Pintasan balasan baca-saja'),text:uiT('Viewer role cannot add, edit, or delete autofill snippets.','Peran pemantau tidak dapat menambah, mengubah, atau menghapus pintasan autofill.')}):'';
+    body=`<div class="stack">${warn}${D.snippets.map(s=>`<section class="record"><div class="line"><b>${E(s.key)}</b>${!viewer?`<span class="tools-line">${btn('pen-line','Ubah','editSnippet',s.key)}${btn('trash-2','Hapus','deleteSnippet',s.key,'danger')}</span>`:''}</div><p>${E(s.text)}</p></section>`).join('')||empty('zap','Belum ada pintasan')}</div>`;
   }else if(U.settings==='Akun'){
     const roleWarn=!isMgr?UI.callout({tone:'amber',icon:'lock-keyhole',title:uiT(`Viewing as ${activeAdm} (${roleLabel(currentRole())})`,`Melihat sebagai ${activeAdm} (${roleLabel(currentRole())})`),text:uiT('Only Head Admin or Supervisor can add, edit, or disconnect WhatsApp accounts. Switch acting admin in Team & access or the Workspace menu.','Hanya Head Admin atau Supervisor yang dapat menambah, mengubah, atau memutus akun WhatsApp. Ganti admin aktif di Tim & akses atau menu Ruang kerja.')}):'';
     body=`<div class="stack">${roleWarn}${D.accounts.map(a=>{
@@ -2569,8 +2590,9 @@ function settingsPage(){
         ${cardTitle('users-round',uiT('Team members & account authorization','Anggota tim & otorisasi akun'),uiT('Assign roles and click WhatsApp account pills to grant or revoke Reply as access per team member.','Atur peran dan klik pil akun WhatsApp untuk memberi atau mencabut izin Balas sebagai per anggota tim.'))}
         <div class="stack">${D.team.map(m=>{
           const isHead=m.role==='head_admin';
-          const isViewer=m.role==='viewer';
+          const isMemberViewer=m.role==='viewer';
           const isSelf=m.name===activeAdm;
+          const editableMember=canEditMember(m);
           return `<div class="team-row">
             <div class="team-person">
               ${who({img:'initial',name:m.name},32)}
@@ -2582,21 +2604,21 @@ function settingsPage(){
             <div class="team-controls">
               <div class="team-acc-toggles" aria-label="${E(uiT('Authorized accounts','Akun terotorisasi'))}">
                 ${D.accounts.map(a=>{
-                  const has=isHead||(!isViewer&&(a.allowedStaff||[]).includes(m.name));
-                  const lockAcc=isHead||isViewer||!isMgr;
-                  return `<button type="button" class="team-acc-pill ${has?'is-on':''}" ${action('toggleStaffAcc',`${a.id}|${m.name}`)} ${lockAcc?'disabled':''} title="${E(isHead?uiT('Head Admin always has access','Head Admin selalu punya akses'):isViewer?uiT('Viewer role cannot send replies','Pemantau tidak bisa membalas'):uiT(`Toggle ${m.name}'s access to ${a.name}`,`Ubah akses ${m.name} ke ${a.name}`))}"><i class="tiny-dot ${E(a.tone)}"></i><span>${E(a.name)}</span>${has?I('check',12):''}</button>`;
+                  const has=isHead||(!isMemberViewer&&(a.allowedStaff||[]).includes(m.name));
+                  const lockAcc=isHead||isMemberViewer||!editableMember;
+                  return `<button type="button" class="team-acc-pill ${has?'is-on':''}" ${action('toggleStaffAcc',`${a.id}|${m.name}`)} ${lockAcc?'disabled':''} title="${E(isHead?uiT('Head Admin always has access','Head Admin selalu punya akses'):isMemberViewer?uiT('Viewer role cannot send replies','Pemantau tidak bisa membalas'):uiT(`Toggle ${m.name}'s access to ${a.name}`,`Ubah akses ${m.name} ke ${a.name}`))}"><i class="tiny-dot ${E(a.tone)}"></i><span>${E(a.name)}</span>${has?I('check',12):''}</button>`;
                 }).join('')}
               </div>
-              <select class="select team-role-sel" data-role-member="${E(m.name)}" aria-label="${E(uiT('Role for ','Peran untuk ')+m.name)}" ${!isMgr||(isHead&&D.team.filter(x=>x.role==='head_admin').length<=1)?'disabled':''}>
-                ${Object.keys(ROLE_META).map(rk=>opt(rk,roleLabel(rk),m.role)).join('')}
+              <select class="select team-role-sel" data-role-member="${E(m.name)}" aria-label="${E(uiT('Role for ','Peran untuk ')+m.name)}" ${!editableMember||(isHead&&headCount<=1)?'disabled':''}>
+                ${Object.keys(ROLE_META).map(rk=>`<option value="${E(rk)}" ${m.role===rk?'selected':''} ${!isHeadAdmin()&&rk==='head_admin'?'disabled':''}>${E(roleLabel(rk))}</option>`).join('')}
               </select>
-              ${isMgr&&D.team.length>1&&!isSelf?btn('trash-2',uiT('Remove','Hapus'),'removeStaff',m.name,'danger'):''}
+              ${editableMember&&D.team.length>1&&!isSelf&&!(isHead&&headCount<=1)?btn('trash-2',uiT('Remove','Hapus'),'removeStaff',m.name,'danger'):''}
             </div>
           </div>`;
         }).join('')}</div>
         ${isMgr?`<form class="inlineform" id="staff-form"><input name="member" aria-label="${E(uiT('New team member name','Nama anggota tim baru'))}" placeholder="${E(uiT('Add team member name…','Tambah nama anggota tim…'))}" required><button class="btn secondary" type="submit">${uiT('Add member','Tambah anggota')}</button></form>`:''}
       </section>
-      <form class="record formstack" id="profile-form">${cardTitle('briefcase-business',D.prefs.workspace,uiT('Workspace profile','Profil ruang kerja'))}<label class="field">Nama ruang kerja<input name="workspace" required value="${E(D.prefs.workspace)}"></label><label class="field">Nama head admin<input name="name" required value="${E(D.prefs.name)}"></label><div><button type="submit" class="btn primary">Simpan profil</button></div></form>
+      <form class="record formstack" id="profile-form">${cardTitle('briefcase-business',D.prefs.workspace,uiT('Workspace profile','Profil ruang kerja'))}<label class="field">Nama ruang kerja<input name="workspace" required value="${E(D.prefs.workspace)}" ${isMgr?'':'disabled'}></label><label class="field">Nama head admin<input name="name" required value="${E(D.prefs.name)}" ${isMgr?'':'disabled'}></label>${isMgr?`<div><button type="submit" class="btn primary">Simpan profil</button></div>`:`<small>${E(uiT('Only Head Admin or Supervisor can edit workspace profile.','Hanya Head Admin atau Supervisor yang dapat mengubah profil ruang kerja.'))}</small>`}</form>
     </div>`;
   }
   return wrap(heading('Pengaturan','Kelola ruang kerja, data tim, dan preferensi.'),subBar(tabBar,rightAct)+body);
@@ -2919,11 +2941,13 @@ function runAction(a,id){
    break;
  }
  case 'connectAccount':{
+   if(!canManageWorkspace()){notify(uiT('Only Head Admin or Supervisor can manage accounts','Hanya Head Admin atau Supervisor yang dapat mengelola akun'));return}
    const acct=D.accounts.find(x=>x.id===id);
    if(acct)UI.connectAccountModal(acct,false);
    break;
  }
  case 'authorizeAccount':{
+   if(!canManageWorkspace()){notify(uiT('Only Head Admin or Supervisor can manage accounts','Hanya Head Admin atau Supervisor yang dapat mengelola akun'));return}
    const acct=D.accounts.find(x=>x.id===id);
    if(!acct)return;
    acct.online=true;
@@ -2959,8 +2983,10 @@ function runAction(a,id){
    if(id===currentAdmin()){notify(uiT('You cannot remove the active admin','Tidak dapat menghapus admin yang sedang aktif'));return}
    const members=staffList().filter(s=>s!=='Belum ditugaskan');
    if(members.length<=1){notify('Minimal satu anggota tim harus tersimpan');return}
-   const idx=D.staff.indexOf(id);if(idx<0)return;
    const prevMember=D.team.find(m=>m.name===id);
+   if(prevMember?.role==='head_admin'&&!isHeadAdmin()){notify(uiT('Only Head Admin can remove another Head Admin','Hanya Head Admin yang dapat menghapus Head Admin lain'));return}
+   if(prevMember?.role==='head_admin'&&D.team.filter(m=>m.role==='head_admin').length<=1){notify(uiT('At least one Head Admin is required','Minimal satu Head Admin diperlukan'));return}
+   const idx=D.staff.indexOf(id);if(idx<0)return;
    const prevChats=D.chats.filter(x=>x.owner===id).map(x=>x.id);
    const prevTasks=D.tasks.filter(t=>t.owner===id).map(t=>t.id);
    const prevCases=(D.ops?.cases||[]).filter(k=>k.owner===id).map(k=>k.id);
@@ -3067,6 +3093,7 @@ function runAction(a,id){
    break;
  }
  case 'deleteChat':{
+   if(isViewer()){notify(uiT('Viewer role is read-only','Peran pemantau hanya baca'));return}
    const x=chat(id)||c;if(!x)return;
    UI.confirmDialog({
      title:uiT('Delete conversation','Hapus percakapan'),
@@ -3078,6 +3105,7 @@ function runAction(a,id){
    break;
  }
  case 'confirmDeleteChat':{
+   if(isViewer()){notify(uiT('Viewer role is read-only','Peran pemantau hanya baca'));return}
    const idx=D.chats.findIndex(x=>x.id===id);if(idx<0)return;
    const removed=D.chats[idx],prevChat=U.chat;
    const removedTasks=D.tasks.filter(t=>t.chat===id);
@@ -3126,7 +3154,7 @@ function runAction(a,id){
    done('Tugas dihapus',()=>{D.tasks.splice(Math.min(idx,D.tasks.length),0,removed)});
    break;
  }
- case 'editAccount':editAccount(id);break;
+ case 'editAccount':if(!canManageWorkspace()){notify(uiT('Only Head Admin or Supervisor can manage accounts','Hanya Head Admin atau Supervisor yang dapat mengelola akun'));return}editAccount(id);break;
  case 'deleteAccount':{
    if(!canManageWorkspace()){notify(uiT('Only Head Admin or Supervisor can delete accounts','Hanya Head Admin atau Supervisor yang dapat menghapus akun'));return}
    const acct=D.accounts.find(a=>a.id===id);if(!acct)return;
@@ -3156,14 +3184,16 @@ function runAction(a,id){
  case 'acceptShift':{const h=D.handovers.find(x=>x.id===id);if(!h||h.done)return;h.done=true;const x=chat(h.chat);if(x){x.owner=h.to;D.tasks.filter(t=>t.chat===h.chat&&!t.done&&t.owner===h.from).forEach(t=>t.owner=h.to);log(x,'Serah terima diterima oleh '+h.to);}refresh('Kasus dan tugas terkait dialihkan');break}
  case 'aiTab':U.aiTab=id;render();break;
  case 'aiPrompt':askAssistant(id);break;
- case 'toolToggle':{const t=D.tools.find(t=>t.key===id);if(!t)return;t.on=!t.on;refresh('Izin alat disimpan');break}
+ case 'toolToggle':{if(!canManageWorkspace()){notify(uiT('Only Head Admin or Supervisor can manage automation & tools','Hanya Head Admin atau Supervisor yang dapat mengelola otomasi & alat'));return}const t=D.tools.find(t=>t.key===id);if(!t)return;t.on=!t.on;refresh('Izin alat disimpan');break}
  case 'testTool':{
    const t=D.tools.find(t=>t.key===id);if(!t.on){notify('Aktifkan alat sebelum menguji');return}
    if(!D.chats.length){notify('Belum ada percakapan untuk diuji');return}
    showModal('Uji alat '+id,form('tool',selField('Batasi ke percakapan','chat',chatChoices(),U.aiChat)+(id==='cari_pesan'?field('Kata yang dicari','q','pesanan'):''),'Jalankan alat',id));break;
  }
- case 'newRule':setupRule('');break;case 'editRule':setupRule(id);break;
+ case 'newRule':if(!canManageWorkspace()){notify(uiT('Only Head Admin or Supervisor can manage automation & tools','Hanya Head Admin atau Supervisor yang dapat mengelola otomasi & alat'));return}setupRule('');break;
+ case 'editRule':if(!canManageWorkspace()){notify(uiT('Only Head Admin or Supervisor can manage automation & tools','Hanya Head Admin atau Supervisor yang dapat mengelola otomasi & alat'));return}setupRule(id);break;
  case 'deleteRule':{
+   if(!canManageWorkspace()){notify(uiT('Only Head Admin or Supervisor can manage automation & tools','Hanya Head Admin atau Supervisor yang dapat mengelola otomasi & alat'));return}
    const r=D.rules.find(x=>x.id===id);if(!r)return;
    UI.confirmDialog({
      title:uiT('Delete automation rule','Hapus aturan otomasi'),
@@ -3175,13 +3205,14 @@ function runAction(a,id){
    break;
  }
  case 'confirmDeleteRule':{
+   if(!canManageWorkspace()){notify(uiT('Only Head Admin or Supervisor can manage automation & tools','Hanya Head Admin atau Supervisor yang dapat mengelola otomasi & alat'));return}
    const idx=D.rules.findIndex(r=>r.id===id);if(idx<0)return;
    const removed=D.rules[idx];
    D.rules.splice(idx,1);
    done('Aturan dihapus',()=>{D.rules.splice(Math.min(idx,D.rules.length),0,removed)});
    break;
  }
- case 'toggleRule':{const r=D.rules.find(r=>r.id===id);if(!r)return;r.on=!r.on;refresh(r.on?'Aturan diaktifkan':'Aturan dijeda');break}
+ case 'toggleRule':{if(!canManageWorkspace()){notify(uiT('Only Head Admin or Supervisor can manage automation & tools','Hanya Head Admin atau Supervisor yang dapat mengelola otomasi & alat'));return}const r=D.rules.find(r=>r.id===id);if(!r)return;r.on=!r.on;refresh(r.on?'Aturan diaktifkan':'Aturan dijeda');break}
  case 'simulate':simulateForm();break;
  case 'settingsTab':closeModal();U.settings=id;go('settings');break;
  case 'addAccount':{
@@ -3198,8 +3229,9 @@ function runAction(a,id){
    notify(acct.online?uiT('Session connected','Sesi demo terhubung'):uiT('Session paused — drafts & schedules safely held','Sesi dijeda — draf & jadwal ditahan aman'));
    break;
  }
- case 'newSnippet':case 'editSnippet':{const s=D.snippets.find(x=>x.key===id);showModal('Pintasan autofill',form('snippet',field('Pintasan','key',s?.key||'/')+field('Isi teks','text',s?.text||'','area')+'<small>Variabel yang tersedia: {nama} dan {pesanan}.</small>','Simpan pintasan',id));break}
+ case 'newSnippet':case 'editSnippet':{if(isViewer()){notify(uiT('Viewer role is read-only','Peran pemantau hanya baca'));return}const s=D.snippets.find(x=>x.key===id);showModal('Pintasan autofill',form('snippet',field('Pintasan','key',s?.key||'/')+field('Isi teks','text',s?.text||'','area')+'<small>Variabel yang tersedia: {nama} dan {pesanan}.</small>','Simpan pintasan',id));break}
  case 'deleteSnippet':{
+   if(isViewer()){notify(uiT('Viewer role is read-only','Peran pemantau hanya baca'));return}
    const idx=D.snippets.findIndex(s=>s.key===id);if(idx<0)return;
    const removed=D.snippets[idx];
    D.snippets.splice(idx,1);
@@ -3230,6 +3262,7 @@ function runAction(a,id){
    break;
  }
  case 'importWorkspace':{
+   if(!canManageWorkspace()){notify(uiT('Only Head Admin or Supervisor can import or reset workspace data','Hanya Head Admin atau Supervisor yang dapat mengimpor atau mengatur ulang data ruang kerja'));return}
    const picker=document.createElement('input');picker.type='file';picker.accept='.json,application/json';
    picker.onchange=async()=>{
      const file=picker.files?.[0];if(!file)return;
@@ -3253,6 +3286,7 @@ function runAction(a,id){
    picker.click();break;
  }
  case 'confirmImportWorkspace':{
+   if(!canManageWorkspace()){notify(uiT('Only Head Admin or Supervisor can import or reset workspace data','Hanya Head Admin atau Supervisor yang dapat mengimpor atau mengatur ulang data ruang kerja'));return}
    const parsed=U.pendingImport;U.pendingImport=null;
    if(!parsed)return;
    (async()=>{
@@ -3271,6 +3305,7 @@ function runAction(a,id){
    break;
  }
  case 'resetDemo':{
+   if(!canManageWorkspace()){notify(uiT('Only Head Admin or Supervisor can import or reset workspace data','Hanya Head Admin atau Supervisor yang dapat mengimpor atau mengatur ulang data ruang kerja'));return}
    UI.confirmDialog({
      title:uiT('Reset demo data','Atur ulang data demo'),
      message:uiT('Restore all sample chats, accounts, and tasks back to the default demo dataset?','Kembalikan semua percakapan, akun, dan tugas contoh ke data bawaan?'),
@@ -3283,6 +3318,7 @@ function runAction(a,id){
    break;
  }
  case 'confirmResetDemo':{
+   if(!canManageWorkspace()){notify(uiT('Only Head Admin or Supervisor can import or reset workspace data','Hanya Head Admin atau Supervisor yang dapat mengimpor atau mengatur ulang data ruang kerja'));return}
    const keptPrefs={theme:D.prefs.theme,accent:D.prefs.accent,language:D.prefs.language,enterSend:D.prefs.enterSend};
    D=baseData();Object.assign(D.prefs,keptPrefs);ensureGovernance();D.ops=structuredClone(seedOps);U.chat=D.chats[0]?.id||'';U.acc='all';U.tab='Semua';U.q='';U.page='inbox';
    desk.focus=false;desk.hidden=autoInspectorHidden();
@@ -3294,6 +3330,7 @@ function runAction(a,id){
    applyTheme();done('Data demo dikembalikan');break;
  }
  case 'clearWorkspace':{
+   if(!canManageWorkspace()){notify(uiT('Only Head Admin or Supervisor can import or reset workspace data','Hanya Head Admin atau Supervisor yang dapat mengimpor atau mengatur ulang data ruang kerja'));return}
    UI.confirmDialog({
      title:uiT('Start clean workspace','Mulai ruang kerja kosong'),
      message:uiT('Remove all sample chats, tasks, handovers, and cases?','Hapus semua percakapan, tugas, serah terima, dan kasus contoh?'),
@@ -3305,6 +3342,7 @@ function runAction(a,id){
    break;
  }
  case 'confirmClearWorkspace':{
+   if(!canManageWorkspace()){notify(uiT('Only Head Admin or Supervisor can import or reset workspace data','Hanya Head Admin atau Supervisor yang dapat mengimpor atau mengatur ulang data ruang kerja'));return}
    D.chats=[];D.tasks=[];D.handovers=[];D.aiHistory={};D.ops={cases:[],inc:[],ratings:[],routines:[],media:[]};
    D.demoAssetsReady=true;U.chat='';U.acc='all';U.tab='Semua';U.q='';
    try{sessionStorage.removeItem(UI_KEY)}catch{}
@@ -3347,6 +3385,14 @@ document.addEventListener('change',e=>{
     const m=D.team.find(x=>x.name===e.target.dataset.roleMember);
     const nextRole=e.target.value;
     if(!m||!ROLE_META[nextRole])return;
+    if(!canEditMember(m)){
+      notify(uiT('Only Head Admin can modify another Head Admin','Hanya Head Admin yang dapat mengubah Head Admin lain'));
+      render();return;
+    }
+    if(!isHeadAdmin()&&nextRole==='head_admin'){
+      notify(uiT('Only Head Admin can assign the Head Admin role','Hanya Head Admin yang dapat menetapkan peran Head Admin'));
+      render();return;
+    }
     if(m.role==='head_admin'&&nextRole!=='head_admin'&&D.team.filter(x=>x.role==='head_admin').length<=1){
       notify(uiT('At least one Head Admin is required','Minimal satu Head Admin diperlukan'));
       render();return;
@@ -3378,7 +3424,7 @@ modal.addEventListener('click',e=>{if(e.target===modal){const r=modal.getBoundin
 
 
 // === forms.js ===
-document.addEventListener('submit',e=>{const f=e.target;const d=Object.fromEntries(new FormData(f));for(const key of Object.keys(d))if(typeof d[key]==='string')d[key]=d[key].trim();if(f.id==='ask-ai'){e.preventDefault();if(d.q)askAssistant(d.q);return}if(f.id==='staff-form'){e.preventDefault();if(!d.member)return;ensureGovernance();if(D.staff.some(s=>s.toLowerCase()===d.member.toLowerCase())){notify('Nama anggota sudah ada');return}D.staff.push(d.member);D.team.push({name:d.member,role:'agent'});if(D.accounts[0]&&!D.accounts[0].allowedStaff.includes(d.member))D.accounts[0].allowedStaff.push(d.member);refresh('Anggota tim ditambahkan');return}if(f.id==='profile-form'){e.preventDefault();if(!d.name||!d.workspace)return;ensureGovernance();const oldName=D.prefs.name;D.prefs.name=d.name;D.prefs.workspace=d.workspace;if(oldName!==d.name){const ix=D.staff.indexOf(oldName);if(ix>=0&&!D.staff.some(s=>s.toLowerCase()===d.name.toLowerCase())){D.staff[ix]=d.name;const tm=D.team.find(m=>m.name===oldName);if(tm)tm.name=d.name;D.accounts.forEach(a=>{a.allowedStaff=(a.allowedStaff||[]).map(n=>n===oldName?d.name:n)});if(D.prefs.activeAdmin===oldName)D.prefs.activeAdmin=d.name;}else if(!D.staff.some(s=>s.toLowerCase()===d.name.toLowerCase())){D.staff.unshift(d.name);D.team.unshift({name:d.name,role:'head_admin'});}}refresh('Profil ruang kerja disimpan');return}if(f.id!=='workspace-form')return;e.preventDefault();clearModalError();const id=f.dataset.id,c=active();if(['accountEdit','accountCreate','taskEdit','contactEdit'].includes(f.dataset.kind)){saveProductSettings(f.dataset.kind,id,d,f);return}if(f.dataset.kind.startsWith('collection')){saveCollection(f,d);return}if(f.dataset.kind.startsWith('wa')){handleChatForm(f,d);return}switch(f.dataset.kind){
+document.addEventListener('submit',e=>{const f=e.target;const d=Object.fromEntries(new FormData(f));for(const key of Object.keys(d))if(typeof d[key]==='string')d[key]=d[key].trim();if(f.id==='ask-ai'){e.preventDefault();if(d.q)askAssistant(d.q);return}if(f.id==='staff-form'){e.preventDefault();if(!canManageWorkspace()){notify(uiT('Only Head Admin or Supervisor can add team members','Hanya Head Admin atau Supervisor yang dapat menambah anggota tim'));return}if(!d.member)return;ensureGovernance();if(D.staff.some(s=>s.toLowerCase()===d.member.toLowerCase())){notify('Nama anggota sudah ada');return}D.staff.push(d.member);D.team.push({name:d.member,role:'agent'});if(D.accounts[0]&&!D.accounts[0].allowedStaff.includes(d.member))D.accounts[0].allowedStaff.push(d.member);refresh('Anggota tim ditambahkan');return}if(f.id==='profile-form'){e.preventDefault();if(!canManageWorkspace()){notify(uiT('Only Head Admin or Supervisor can update workspace profile','Hanya Head Admin atau Supervisor yang dapat memperbarui profil ruang kerja'));return}if(!d.name||!d.workspace)return;ensureGovernance();const oldName=D.prefs.name;D.prefs.name=d.name;D.prefs.workspace=d.workspace;if(oldName!==d.name){const ix=D.staff.indexOf(oldName);if(ix>=0&&!D.staff.some(s=>s.toLowerCase()===d.name.toLowerCase())){D.staff[ix]=d.name;const tm=D.team.find(m=>m.name===oldName);if(tm)tm.name=d.name;D.accounts.forEach(a=>{a.allowedStaff=(a.allowedStaff||[]).map(n=>n===oldName?d.name:n)});if(D.prefs.activeAdmin===oldName)D.prefs.activeAdmin=d.name;D.chats.forEach(ch=>{if(ch.owner===oldName)ch.owner=d.name;(ch.notes||[]).forEach(n=>{if(n.who===oldName||n.who===oldName.split(' ')[0])n.who=d.name;});});D.tasks.forEach(t=>{if(t.owner===oldName)t.owner=d.name;});D.handovers.forEach(h=>{if(h.from===oldName)h.from=d.name;if(h.to===oldName)h.to=d.name;});(D.ops?.cases||[]).forEach(k=>{if(k.owner===oldName)k.owner=d.name;});}else if(!D.staff.some(s=>s.toLowerCase()===d.name.toLowerCase())){D.staff.unshift(d.name);D.team.unshift({name:d.name,role:'head_admin'});}}refresh('Profil ruang kerja disimpan');return}if(f.id!=='workspace-form')return;e.preventDefault();clearModalError();const id=f.dataset.id,c=active();if(['accountEdit','accountCreate','taskEdit','contactEdit'].includes(f.dataset.kind)){saveProductSettings(f.dataset.kind,id,d,f);return}if(f.dataset.kind.startsWith('collection')){saveCollection(f,d);return}if(f.dataset.kind.startsWith('wa')){handleChatForm(f,d);return}switch(f.dataset.kind){
 case 'newChat':{if(!d.name){modalError('Masukkan nama kontak');return}const now=Date.now();const x={id:makeId(),createdAt:now,sentAt:now,name:d.name,img:'initial',acc:d.acc,time:clockNow(),tag:'Umum',status:'Baru',unread:0,group:false,star:false,vip:false,owner:'Belum ditugaskan',rel:'Prospek',phone:d.phone,order:'',tags:['Umum'],draft:'',aiMode:'Bantu admin',notes:[],pins:[],log:[{text:'Percakapan demo dibuat',at:now,time:clockNow()}],messages:[]};D.chats.unshift(x);save();navigateToChat(x.id);notify('Percakapan baru dibuat');break}
 case 'task':{if(!d.text||!d.due){modalError('Isi pekerjaan dan tenggat waktu');return}const msgIds=[...new Set(new FormData(f).getAll('messageIds').map(v=>String(v).trim()).filter(Boolean))];const taskObj={id:makeId(),text:d.text,chat:d.chat,owner:d.owner,due:d.due,done:false};if(d.chat&&msgIds.length)taskObj.messageIds=msgIds;if(d.chat&&d.setId)taskObj.setId=d.setId;D.tasks.unshift(taskObj);D.noticesRead=false;const x=chat(d.chat);if(x)log(x,'Tugas dibuat · '+d.text+(msgIds.length?` (${msgIds.length} pesan)`:''));done('Tugas dan tenggat tersimpan');break}
 case 'card':{const x=chat(id);if(!x)return;const ck=U.page==='contacts'||U.board==='Kontak';x[ck?'rel':'status']=d.stage;x.owner=d.owner;log(x,'Tahap diperbarui ke '+d.stage);done('Kartu diperbarui');break}
@@ -3388,6 +3434,7 @@ case 'tags':{if(!c)return;const arr=d.tags.split(',').map(x=>x.trim()).filter(Bo
 case 'aiMode':{const x=chat(id);if(!x)return;x.aiMode=d.mode;log(x,'Mode AI · '+d.mode);done('Mode AI disimpan untuk chat ini');break}
 case 'shift':{const x=chat(d.chat);if(!x){modalError('Pilih percakapan terlebih dahulu');return}if(x.owner===d.to){modalError('Pilih penerima yang berbeda dari pemilik saat ini');return}if(D.handovers.some(h=>!h.done&&h.chat===d.chat)){modalError('Kasus ini memiliki serah terima yang masih menunggu');return}D.handovers.unshift({id:makeId(),from:x.owner,to:d.to,chat:d.chat,text:d.text,done:false});D.noticesRead=false;log(x,'Serah terima diajukan ke '+d.to);done('Serah terima diajukan');break}
 case 'accountDelete':{
+  if(!canManageWorkspace()){modalError(uiT('Insufficient permissions','Izin tidak mencukupi'));return}
   if(D.accounts.length<=1){modalError(uiT('At least one account must stay active','Minimal satu akun harus tetap aktif'));return}
   const idx=D.accounts.findIndex(a=>a.id===id);if(idx<0)return;
   const target=D.accounts.find(a=>a.id===d.targetAcc&&a.id!==id)||D.accounts.find(a=>a.id!==id);
@@ -3417,9 +3464,9 @@ case 'accountDelete':{
   });
   break;
 }
-case 'rule':{if(!d.keyword){modalError(uiT('Enter a trigger keyword','Masukkan kata kunci pemicu'));return}if(d.effect==='Balas cepat'&&!d.reply){modalError('Isi teks balasan untuk tindakan ini');return}let r=D.rules.find(r=>r.id===id);if(!r){r={id:makeId(),on:false};D.rules.unshift(r)}Object.assign(r,{name:d.name,account:d.account,scope:d.scope,keyword:d.keyword,action:d.effect,label:d.label?.trim()||'Pengiriman',reply:d.reply});done('Aturan disimpan');break}
+case 'rule':{if(!canManageWorkspace()){modalError(uiT('Only Head Admin or Supervisor can save rules','Hanya Head Admin atau Supervisor yang dapat menyimpan aturan'));return}if(!d.keyword){modalError(uiT('Enter a trigger keyword','Masukkan kata kunci pemicu'));return}if(d.effect==='Balas cepat'&&!d.reply){modalError('Isi teks balasan untuk tindakan ini');return}let r=D.rules.find(r=>r.id===id);if(!r){r={id:makeId(),on:false};D.rules.unshift(r)}Object.assign(r,{name:d.name,account:d.account,scope:d.scope,keyword:d.keyword,action:d.effect,label:d.label?.trim()||'Pengiriman',reply:d.reply});done('Aturan disimpan');break}
 case 'simulate':{const x=chat(d.chat);if(!x){modalError('Belum ada percakapan untuk disimulasikan');return}if(!account(x.acc).online){modalError('Aktifkan sesi akun demo untuk simulasi');return}const rules=previewRule(x,d.text);const result=rules.map(r=>r.name+' · '+(r.action==='Labeli Pengiriman'?'Apply label · '+(r.label||'Pengiriman'):r.action==='Balas cepat'&&x.aiMode!=='Otomatis'?'Balasan ditahan sesuai mode chat':r.action)).join('\n')||'Tidak ada aturan yang cocok.';if(d.mode==='apply'){const time=clockNow();x.messages.push({id:makeId(),kind:'in',text:d.text,time,sentAt:Date.now(),...expiryForChat(x)});x.time=time;if(x.id!==U.chat||U.page!=='inbox')x.unread++;for(const r of rules){if(r.action==='Labeli Pengiriman'){const label=r.label||'Pengiriman';x.tags=[...new Set([label,...x.tags])];x.tag=label;log(x,'Applied label · '+label+' · '+r.name)}else if(r.action==='Buat tugas'){D.tasks.unshift({id:makeId(),chat:x.id,owner:x.owner,text:d.text,due:localInput(Date.now()+3600000),done:false});D.noticesRead=false;}else if(r.action==='Balas cepat'&&x.aiMode==='Otomatis'){pushDemoMessage(x,{text:fillText(x,r.reply)})}}log(x,'Pesan masuk disimulasikan');processQueue(Date.now());save();render()}showModal('Hasil simulasi',`<p>${E(d.mode==='apply'?'Pesan tercatat pada inbox demo.':'Pratinjau selesai tanpa mengubah inbox.')}</p><div class="sim-result">${E(result)}</div>${btn('message-circle','Buka percakapan','linkedChat',x.id)}`);break}
-case 'snippet':{if(!/^\/[\w-]+$/.test(d.key)){modalError('Awali pintasan dengan / lalu huruf atau angka');return}if(D.snippets.some(s=>s.key===d.key&&s.key!==id)){modalError('Pintasan ini sudah ada');return}let s=D.snippets.find(x=>x.key===id);if(!s){s={};D.snippets.push(s)}s.key=d.key;s.text=d.text;done('Pintasan autofill disimpan');break}
+case 'snippet':{if(isViewer()){modalError(uiT('Viewer role is read-only','Peran pemantau hanya baca'));return}if(!/^\/[\w-]+$/.test(d.key)){modalError('Awali pintasan dengan / lalu huruf atau angka');return}if(D.snippets.some(s=>s.key===d.key&&s.key!==id)){modalError('Pintasan ini sudah ada');return}let s=D.snippets.find(x=>x.key===id);if(!s){s={};D.snippets.push(s)}s.key=d.key;s.text=d.text;done('Pintasan autofill disimpan');break}
 case 'tool':{const x=chat(d.chat),tool=D.tools.find(t=>t.key===id);if(!tool?.on)return;if(!x){modalError('Pilih percakapan terlebih dahulu');return}if(x.aiMode==='Mati'){modalError('Chat ini menonaktifkan akses AI');return}let result;if(id==='lihat_tugas')result=D.tasks.filter(t=>t.chat===x.id).map(t=>`${t.done?'Selesai':'Terbuka'} · ${t.text}`).join('\n')||'Tidak ada tugas.';else if(id==='buat_draf')result=aiAnswer(x,'Susun balasan');else result=visibleMessages(x).filter(m=>m.text.toLowerCase().includes((d.q||'').toLowerCase())).map(m=>m.time+' · '+m.text).join('\n')||'Tidak ada pesan yang cocok.';showModal('Hasil alat · '+id,`<small>${E(account(x.acc).name)} · ${E(x.name)}</small><div class="sim-result">${E(result)}</div>`);break}
 case 'askSelection':aiSheet(chat(id),d.question,U.selectedText);break;
 }})
@@ -3558,6 +3605,7 @@ case 'csvPreview':{
   break;
 }
 case 'csvApply':{
+  if(isViewer()){notify(uiT('Viewer role is read-only','Peran pemantau hanya baca'));return}
   const rows=(U.csv||[]).filter(r=>r.state==='Siap diperbarui'||r.state==='Kontak baru');
   if(!rows.length){notify('Tidak ada baris valid untuk diterapkan');return}
   staffList();
@@ -3565,6 +3613,10 @@ case 'csvApply':{
   rows.forEach(r=>{
     if(r.owner&&r.owner!=='Belum ditugaskan'&&!D.staff.some(s=>s.toLowerCase()===r.owner.toLowerCase())){
       D.staff.push(r.owner);
+      if(!D.team?.some(m=>m.name.toLowerCase()===r.owner.toLowerCase())){
+        D.team||=[];
+        D.team.push({name:r.owner,role:'agent'});
+      }
     }
     if(r.cid){
       const c=chat(r.cid);if(!c)return;
@@ -3583,6 +3635,7 @@ case 'csvApply':{
       created++;
     }
   });
+  ensureGovernance();
   U.csv=[];
   refresh(`${updated} diperbarui, ${created} kontak baru ditambahkan`);
   break;
@@ -4403,23 +4456,27 @@ const FEATURE_GROUPS=[
 ];
 function featureSettings() {
   const id = featureState.account;
+  const isMgr = canManageWorkspace();
+  const dis = isMgr ? '' : ' disabled';
   const overrides = D.prefs.whatsapp?.accounts?.[id] || {};
   const description = id === 'all' ? 'Pengaturan ini dipakai oleh akun yang mengikuti default.' : 'Pilih Ikuti default untuk memakai pengaturan workspace.';
+  const warn = !isMgr ? UI.callout({tone:'amber',icon:'lock-keyhole',title:uiT('Read-only feature settings','Pengaturan fitur baca-saja'),text:uiT('Only Head Admin or Supervisor can change WhatsApp feature toggles.','Hanya Head Admin atau Supervisor yang dapat mengubah fitur WhatsApp.')}) : '';
   const rowHtml=key=>{
     const [name,desc]=CHAT_FEATURES[key];
     const enabled = hasFeature(key,id);
     const control = id === 'all'
-      ? '<button type="button" class="switch '+(enabled?'on':'')+'" role="switch" aria-label="'+E(name)+'" aria-checked="'+enabled+'" '+wbAct('featureToggle',key)+'><i></i></button>'
-      : '<select class="select" aria-label="'+E(name)+'" data-feature="'+key+'">' + opt('inherit','Ikuti default ('+(hasFeature(key,'all')?'aktif':'mati')+')',overrides[key]===undefined?'inherit':String(overrides[key])) + opt('true','Aktif',String(overrides[key])) + opt('false','Mati',String(overrides[key])) + '</select>';
+      ? '<button type="button" class="switch '+(enabled?'on':'')+'" role="switch" aria-label="'+E(name)+'" aria-checked="'+enabled+'" '+wbAct('featureToggle',key)+dis+'><i></i></button>'
+      : '<select class="select" aria-label="'+E(name)+'" data-feature="'+key+'"'+dis+'>' + opt('inherit','Ikuti default ('+(hasFeature(key,'all')?'aktif':'mati')+')',overrides[key]===undefined?'inherit':String(overrides[key])) + opt('true','Aktif',String(overrides[key])) + opt('false','Mati',String(overrides[key])) + '</select>';
     return '<div class="feature-row"><div><b>'+E(name)+'</b><small>'+E(desc)+'</small></div>'+control+'</div>';
   };
-  return '<section class="record feature-panel">' + cardTitle('sliders-horizontal','Fitur WhatsApp',description) +
+  return warn + '<section class="record feature-panel">' + cardTitle('sliders-horizontal','Fitur WhatsApp',description) +
     '<label class="field">Cakupan pengaturan<select id="feature-scope">' + opt('all','Default workspace',id) +
     D.accounts.map(a=>opt(a.id,a.name,id)).join('') + '</select></label>' +
     FEATURE_GROUPS.map(([groupName,keys])=>'<div class="feature-group"><h3>'+E(groupName)+'</h3><div class="feature-list">'+keys.map(rowHtml).join('')+'</div></div>').join('') +
     '<small>Perubahan berlaku di menu, toolbar, dan palet perintah. Data demo tetap tersimpan.</small></section>';
 }
 function setFeature(key, value) {
+  if (!canManageWorkspace()) { notify(uiT('Only Head Admin or Supervisor can change WhatsApp features','Hanya Head Admin atau Supervisor yang dapat mengubah fitur WhatsApp')); return; }
   if (!CHAT_FEATURES[key]) return;
   D.prefs.whatsapp ||= {defaults:{},accounts:{}};
   const id=featureState.account;
@@ -5800,10 +5857,14 @@ function appearanceSettings(){
     <button role="switch" type="button" class="switch ${D.prefs.enterSend!==false?'on':''}" aria-checked="${D.prefs.enterSend!==false}" aria-label="Enter untuk mengirim" ${wbAct('toggleEnterSend')}><i></i></button></div></section>`;
 }
 function dataBackupSettings(){
-  return `<section class="record feature-panel">
+  const isMgr=canManageWorkspace();
+  const warn=!isMgr?UI.callout({tone:'amber',icon:'lock-keyhole',title:uiT('Read-only workspace data','Data ruang kerja baca-saja'),text:uiT('Only Head Admin or Supervisor can import, reset, or clear workspace data.','Hanya Head Admin atau Supervisor yang dapat mengimpor, mengatur ulang, atau mengosongkan data ruang kerja.')}):'';
+  const acts=btn('download','Ekspor cadangan JSON','exportWorkspace')+
+    (isMgr?btn('upload','Impor cadangan JSON','importWorkspace')+btn('rotate-ccw','Atur ulang demo','resetDemo')+btn('trash-2','Kosongkan data demo','clearWorkspace','','danger'):'');
+  return warn+`<section class="record feature-panel">
     ${cardTitle('download',uiT('Workspace backup & reset','Cadangan & reset ruang kerja'),uiT('Export, import, or reset local prototype data.','Ekspor, impor, atau atur ulang data prototipe lokal.'))}
     ${storageMeta()}
-    <div class="tools-line wrap">${btn('download','Ekspor cadangan JSON','exportWorkspace')}${btn('upload','Impor cadangan JSON','importWorkspace')}${btn('rotate-ccw','Atur ulang demo','resetDemo')}${btn('trash-2','Kosongkan data demo','clearWorkspace','','danger')}</div>
+    <div class="tools-line wrap">${acts}</div>
   </section>`;
 }
 function setTheme(id){
@@ -5811,6 +5872,7 @@ function setTheme(id){
   D.prefs.theme=id;applyTheme();refresh();
 }
 function editAccount(id){
+  if(!canManageWorkspace()){notify(uiT('Only Head Admin or Supervisor can manage accounts','Hanya Head Admin atau Supervisor yang dapat mengelola akun'));return;}
   const a=D.accounts.find(item=>item.id===id);
   if(!a)return;
   UI.accountFormModal(a);
@@ -5833,6 +5895,7 @@ function editContact(id){
 }
 function saveProductSettings(kind,id,data,formEl){
   if(kind==='accountEdit'||kind==='accountCreate'){
+    if(!canManageWorkspace()){notify(uiT('Only Head Admin or Supervisor can manage accounts','Hanya Head Admin atau Supervisor yang dapat mengelola akun'));return;}
     ensureGovernance();
     if(!data.name){modalError(uiT('Enter an account display name','Masukkan nama tampilan akun'));return;}
     if(D.accounts.some(item=>item.id!==id&&item.name.toLowerCase()===data.name.toLowerCase())){
@@ -6184,9 +6247,15 @@ document.addEventListener('click',e=>{
       if(!c||!Array.isArray(c.messageSets))return;
       const idx=c.messageSets.findIndex(s=>s.id===id);if(idx<0)return;
       const removed=c.messageSets[idx];
+      const affectedTasks=D.tasks.filter(t=>t.setId===id);
+      affectedTasks.forEach(t=>delete t.setId);
       c.messageSets.splice(idx,1);
       closeModal();
-      refresh('Kelompok pesan dihapus',()=>{c.messageSets||=[];c.messageSets.splice(Math.min(idx,c.messageSets.length),0,removed)});
+      refresh('Kelompok pesan dihapus',()=>{
+        c.messageSets||=[];
+        c.messageSets.splice(Math.min(idx,c.messageSets.length),0,removed);
+        affectedTasks.forEach(t=>{t.setId=id;});
+      });
       break;
     }
     case 'record':revealRecord(c.id,id);break;
@@ -7087,7 +7156,7 @@ function membersForSet(c,s){
 }
 function smartRuleList(){
   const items=D.chats.flatMap(c=>(c.messageSets||[]).filter(s=>s.rule).map(s=>`<button type="button" class="btn secondary" data-desk="smartEdit" data-id="${E(c.id+'|'+s.id)}">${I('sparkles',15)}${E(s.name+' · '+c.name)}</button>`));
-  return `<section class="record"><div class="line"><h2>Smart groups</h2><button type="button" class="btn secondary" data-desk="smart">${I('plus',15)}New smart group</button></div>${items.length?`<div class="tools-line wrap">${items.join('')}</div>`:''}</section>`;
+  return `<section class="record"><div class="line"><h2>Smart groups</h2>${isViewer()?'':`<button type="button" class="btn secondary" data-desk="smart">${I('plus',15)}New smart group</button>`}</div>${items.length?`<div class="tools-line wrap">${items.join('')}</div>`:''}</section>`;
 }
 function smartEditor(c,s){
   const target=c||active()||D.chats[0];
@@ -7164,8 +7233,14 @@ document.addEventListener('click',e=>{
     if(!c||!Array.isArray(c.messageSets))return;
     const idx=c.messageSets.findIndex(s=>s.id===id);if(idx<0)return;
     const removed=c.messageSets[idx];
+    const affectedTasks=D.tasks.filter(t=>t.setId===id);
+    affectedTasks.forEach(t=>delete t.setId);
     c.messageSets.splice(idx,1);
-    done('Kelompok pesan dihapus',()=>{c.messageSets||=[];c.messageSets.splice(Math.min(idx,c.messageSets.length),0,removed)});
+    done('Kelompok pesan dihapus',()=>{
+      c.messageSets||=[];
+      c.messageSets.splice(Math.min(idx,c.messageSets.length),0,removed);
+      affectedTasks.forEach(t=>{t.setId=id;});
+    });
   }
 });
 function languageSelect(){

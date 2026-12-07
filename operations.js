@@ -129,6 +129,7 @@ case 'csvPreview':{
   break;
 }
 case 'csvApply':{
+  if(isViewer()){notify(uiT('Viewer role is read-only','Peran pemantau hanya baca'));return}
   const rows=(U.csv||[]).filter(r=>r.state==='Siap diperbarui'||r.state==='Kontak baru');
   if(!rows.length){notify('Tidak ada baris valid untuk diterapkan');return}
   staffList();
@@ -136,6 +137,10 @@ case 'csvApply':{
   rows.forEach(r=>{
     if(r.owner&&r.owner!=='Belum ditugaskan'&&!D.staff.some(s=>s.toLowerCase()===r.owner.toLowerCase())){
       D.staff.push(r.owner);
+      if(!D.team?.some(m=>m.name.toLowerCase()===r.owner.toLowerCase())){
+        D.team||=[];
+        D.team.push({name:r.owner,role:'agent'});
+      }
     }
     if(r.cid){
       const c=chat(r.cid);if(!c)return;
@@ -154,6 +159,7 @@ case 'csvApply':{
       created++;
     }
   });
+  ensureGovernance();
   U.csv=[];
   refresh(`${updated} diperbarui, ${created} kontak baru ditambahkan`);
   break;

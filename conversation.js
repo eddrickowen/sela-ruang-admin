@@ -298,9 +298,15 @@ document.addEventListener('click',e=>{
       if(!c||!Array.isArray(c.messageSets))return;
       const idx=c.messageSets.findIndex(s=>s.id===id);if(idx<0)return;
       const removed=c.messageSets[idx];
+      const affectedTasks=D.tasks.filter(t=>t.setId===id);
+      affectedTasks.forEach(t=>delete t.setId);
       c.messageSets.splice(idx,1);
       closeModal();
-      refresh('Kelompok pesan dihapus',()=>{c.messageSets||=[];c.messageSets.splice(Math.min(idx,c.messageSets.length),0,removed)});
+      refresh('Kelompok pesan dihapus',()=>{
+        c.messageSets||=[];
+        c.messageSets.splice(Math.min(idx,c.messageSets.length),0,removed);
+        affectedTasks.forEach(t=>{t.setId=id;});
+      });
       break;
     }
     case 'record':revealRecord(c.id,id);break;

@@ -28,23 +28,27 @@ const FEATURE_GROUPS=[
 ];
 function featureSettings() {
   const id = featureState.account;
+  const isMgr = canManageWorkspace();
+  const dis = isMgr ? '' : ' disabled';
   const overrides = D.prefs.whatsapp?.accounts?.[id] || {};
   const description = id === 'all' ? 'Pengaturan ini dipakai oleh akun yang mengikuti default.' : 'Pilih Ikuti default untuk memakai pengaturan workspace.';
+  const warn = !isMgr ? UI.callout({tone:'amber',icon:'lock-keyhole',title:uiT('Read-only feature settings','Pengaturan fitur baca-saja'),text:uiT('Only Head Admin or Supervisor can change WhatsApp feature toggles.','Hanya Head Admin atau Supervisor yang dapat mengubah fitur WhatsApp.')}) : '';
   const rowHtml=key=>{
     const [name,desc]=CHAT_FEATURES[key];
     const enabled = hasFeature(key,id);
     const control = id === 'all'
-      ? '<button type="button" class="switch '+(enabled?'on':'')+'" role="switch" aria-label="'+E(name)+'" aria-checked="'+enabled+'" '+wbAct('featureToggle',key)+'><i></i></button>'
-      : '<select class="select" aria-label="'+E(name)+'" data-feature="'+key+'">' + opt('inherit','Ikuti default ('+(hasFeature(key,'all')?'aktif':'mati')+')',overrides[key]===undefined?'inherit':String(overrides[key])) + opt('true','Aktif',String(overrides[key])) + opt('false','Mati',String(overrides[key])) + '</select>';
+      ? '<button type="button" class="switch '+(enabled?'on':'')+'" role="switch" aria-label="'+E(name)+'" aria-checked="'+enabled+'" '+wbAct('featureToggle',key)+dis+'><i></i></button>'
+      : '<select class="select" aria-label="'+E(name)+'" data-feature="'+key+'"'+dis+'>' + opt('inherit','Ikuti default ('+(hasFeature(key,'all')?'aktif':'mati')+')',overrides[key]===undefined?'inherit':String(overrides[key])) + opt('true','Aktif',String(overrides[key])) + opt('false','Mati',String(overrides[key])) + '</select>';
     return '<div class="feature-row"><div><b>'+E(name)+'</b><small>'+E(desc)+'</small></div>'+control+'</div>';
   };
-  return '<section class="record feature-panel">' + cardTitle('sliders-horizontal','Fitur WhatsApp',description) +
+  return warn + '<section class="record feature-panel">' + cardTitle('sliders-horizontal','Fitur WhatsApp',description) +
     '<label class="field">Cakupan pengaturan<select id="feature-scope">' + opt('all','Default workspace',id) +
     D.accounts.map(a=>opt(a.id,a.name,id)).join('') + '</select></label>' +
     FEATURE_GROUPS.map(([groupName,keys])=>'<div class="feature-group"><h3>'+E(groupName)+'</h3><div class="feature-list">'+keys.map(rowHtml).join('')+'</div></div>').join('') +
     '<small>Perubahan berlaku di menu, toolbar, dan palet perintah. Data demo tetap tersimpan.</small></section>';
 }
 function setFeature(key, value) {
+  if (!canManageWorkspace()) { notify(uiT('Only Head Admin or Supervisor can change WhatsApp features','Hanya Head Admin atau Supervisor yang dapat mengubah fitur WhatsApp')); return; }
   if (!CHAT_FEATURES[key]) return;
   D.prefs.whatsapp ||= {defaults:{},accounts:{}};
   const id=featureState.account;

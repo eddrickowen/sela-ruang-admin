@@ -102,6 +102,20 @@ function canManageWorkspace() {
   return r === 'head_admin' || r === 'supervisor';
 }
 
+function isHeadAdmin() {
+  return currentRole() === 'head_admin';
+}
+
+function isViewer() {
+  return currentRole() === 'viewer';
+}
+
+function canEditMember(targetMember) {
+  if (!canManageWorkspace() || !targetMember) return false;
+  if (targetMember.role === 'head_admin' && !isHeadAdmin()) return false;
+  return true;
+}
+
 function isStaffAuthorizedOnAccount(acc, memberName = currentAdmin()) {
   if (!acc) return false;
   ensureGovernance();

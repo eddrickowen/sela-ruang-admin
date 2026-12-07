@@ -60,7 +60,7 @@ function membersForSet(c,s){
 }
 function smartRuleList(){
   const items=D.chats.flatMap(c=>(c.messageSets||[]).filter(s=>s.rule).map(s=>`<button type="button" class="btn secondary" data-desk="smartEdit" data-id="${E(c.id+'|'+s.id)}">${I('sparkles',15)}${E(s.name+' · '+c.name)}</button>`));
-  return `<section class="record"><div class="line"><h2>Smart groups</h2><button type="button" class="btn secondary" data-desk="smart">${I('plus',15)}New smart group</button></div>${items.length?`<div class="tools-line wrap">${items.join('')}</div>`:''}</section>`;
+  return `<section class="record"><div class="line"><h2>Smart groups</h2>${isViewer()?'':`<button type="button" class="btn secondary" data-desk="smart">${I('plus',15)}New smart group</button>`}</div>${items.length?`<div class="tools-line wrap">${items.join('')}</div>`:''}</section>`;
 }
 function smartEditor(c,s){
   const target=c||active()||D.chats[0];
@@ -137,8 +137,14 @@ document.addEventListener('click',e=>{
     if(!c||!Array.isArray(c.messageSets))return;
     const idx=c.messageSets.findIndex(s=>s.id===id);if(idx<0)return;
     const removed=c.messageSets[idx];
+    const affectedTasks=D.tasks.filter(t=>t.setId===id);
+    affectedTasks.forEach(t=>delete t.setId);
     c.messageSets.splice(idx,1);
-    done('Kelompok pesan dihapus',()=>{c.messageSets||=[];c.messageSets.splice(Math.min(idx,c.messageSets.length),0,removed)});
+    done('Kelompok pesan dihapus',()=>{
+      c.messageSets||=[];
+      c.messageSets.splice(Math.min(idx,c.messageSets.length),0,removed);
+      affectedTasks.forEach(t=>{t.setId=id;});
+    });
   }
 });
 function languageSelect(){
