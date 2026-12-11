@@ -88,6 +88,8 @@
   animation: popup-in .13s cubic-bezier(.2,.75,.25,1) both;
 }
 .popup-enter.opens-above { transform-origin: bottom right; }
+.popup-enter.opens-left { transform-origin: top left; }
+.popup-enter.opens-above.opens-left { transform-origin: bottom left; }
 .message.is-swiping::before { color: var(--ink); opacity: .68; }
 .message.is-swiping.swipe-ready::before { color: var(--ink); background: var(--primary-fill); opacity: 1; }
 

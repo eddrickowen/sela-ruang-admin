@@ -128,6 +128,7 @@ function updatePalette(q){
 function moveSelection(delta){if(!paletteItems.length)return;const before=$('#cmd-'+cursor);before?.classList.remove('picked');before?.setAttribute('aria-selected','false');cursor=(cursor+delta+paletteItems.length)%paletteItems.length;const next=$('#cmd-'+cursor);next.classList.add('picked');next.setAttribute('aria-selected','true');$('#cmd-query').setAttribute('aria-activedescendant',next.id);next.scrollIntoView({block:'nearest'})}
 function executePalette(i){const r=paletteItems[i];if(!r)return;closeModal();r.run()}
 let popupSource=null;
+let popupPoint=null;
 let popupCommands=new Map();
 function closePopup(restore=false){
  const el=$('#desk-popup');
@@ -137,6 +138,7 @@ function closePopup(restore=false){
    if(restore&&popupSource.isConnected)popupSource.focus();
  }
  popupSource=null;
+ popupPoint=null;
  popupCommands.clear();
 }
 const menuGroups={
@@ -152,7 +154,7 @@ function popupItem(icon,title,key,tail='') {
  return `<button type="button" role="menuitem" class="${key==='deleteChat'?'danger-item':''}" ${wbAct('popRun',key)}>${icon?I(icon,15):''}<span>${E(title)}</span>${tail}</button>`;
 }
 function popupOpenFor(anchor,type){return Boolean(anchor)&&popupSource===anchor&&anchor.dataset.menu===type&&Boolean($('#desk-popup'))}
-function mountPopup(anchor,type,label,markup,rows,style=''){
+function mountPopup(anchor,type,label,markup,rows,style='',point=null){
  closePopup();
  if(!anchor?.isConnected)return;
  popupCommands=rows;
@@ -164,15 +166,30 @@ function mountPopup(anchor,type,label,markup,rows,style=''){
  popup.innerHTML=markup;
  document.body.append(popup);
  popupSource=anchor;
+ popupPoint=point&&Number.isFinite(point.x)&&Number.isFinite(point.y)?{x:point.x,y:point.y}:null;
  anchor.dataset.menu=type;
  anchor.setAttribute('aria-expanded','true');
- placePopup(anchor,popup);
+ placePopup(anchor,popup,popupPoint);
  popup.classList.add('popup-enter');
  popup.querySelector('button')?.focus({preventScroll:true});
 }
-function placePopup(anchor,popup){
- const rect=anchor.getBoundingClientRect();
+function placePopup(anchor,popup,point=popupPoint){
  const width=popup.offsetWidth||0,height=popup.offsetHeight||0;
+ if(point&&Number.isFinite(point.x)&&Number.isFinite(point.y)){
+   const pad=8;
+   const opensLeft=point.x+width+2<=window.innerWidth-pad;
+   const idealX=opensLeft?(point.x+2):(point.x-width-2);
+   const x=Math.max(pad,Math.min(window.innerWidth-width-pad,idealX));
+   const below=point.y+2,above=point.y-height-2;
+   const opensAbove=below+height>window.innerHeight-pad&&above>=pad;
+   const y=opensAbove?above:Math.max(pad,Math.min(window.innerHeight-height-pad,below));
+   popup.style.left=Math.round(x)+'px';
+   popup.style.top=Math.round(y)+'px';
+   popup.classList.toggle('opens-above',opensAbove);
+   popup.classList.toggle('opens-left',opensLeft);
+   return;
+ }
+ const rect=anchor.getBoundingClientRect();
  const railEl=anchor.closest('.rail');
  if(railEl&&window.innerWidth>640){
    const railRect=railEl.getBoundingClientRect();
@@ -180,7 +197,7 @@ function placePopup(anchor,popup){
    const y=Math.max(8,Math.min(window.innerHeight-height-8,rect.bottom-height));
    popup.style.left=Math.round(x)+'px';
    popup.style.top=Math.round(y)+'px';
-   popup.classList.add('opens-above');
+   popup.classList.add('opens-above','opens-left');
    return;
  }
  const alignLeft=rect.left<window.innerWidth/2;
@@ -192,6 +209,7 @@ function placePopup(anchor,popup){
  popup.style.left=Math.round(x)+'px';
  popup.style.top=Math.round(opensAbove?above:Math.max(6,Math.min(window.innerHeight-height-6,below)))+'px';
  popup.classList.toggle('opens-above',opensAbove);
+ popup.classList.toggle('opens-left',alignLeft);
 }
 function openWorkspaceMenu(anchor){
  ensureGovernance();
@@ -233,10 +251,10 @@ function openMediaViewMenu(anchor){
    ]]
  ]);
 }
-function openPopup(anchor,type,target=active()){
- if(popupOpenFor(anchor,type)){closePopup(true);return}
+function openPopup(anchor,type,target=active(),point=null){
+ if(!point&&popupOpenFor(anchor,type)){closePopup(true);return}
  const rows=new Map(registry(false,target).map(r=>[r.key,r]));
- if(type==='context')rows.set('moreChat',{title:'Pengaturan & media',icon:'ellipsis',run:()=>openPopup(anchor,'moreChat')});
+ if(type==='context')rows.set('moreChat',{title:'Pengaturan & media',icon:'ellipsis',run:()=>openPopup(anchor,'moreChat',target,point)});
  if(type==='rowMenu')rows.set('openRow',{title:'Buka percakapan',icon:'message-circle',run:()=>openChat(target.id)});
  if(type==='mobileMenu'){
    rows.set('wsMenu',{title:`${D.prefs.workspace} · ${uiT('Workspace & access','Ruang kerja & akses')}`,icon:'layers-3',run:()=>openWorkspaceMenu(anchor)});
@@ -248,7 +266,7 @@ function openPopup(anchor,type,target=active()){
      return popupItem(r.icon,r.title,k);
    }).join('')}</div>`
  ).join('')+`<button type="button" class="allcommands" role="menuitem" ${action('search')}>${I('square-terminal',15)}Semua perintah <kbd>${keyHint()}</kbd></button>`;
- mountPopup(anchor,type,type==='rowMenu'?'Tindakan untuk '+target.name:anchor.getAttribute('aria-label')||'Menu',markup,rows);
+ mountPopup(anchor,type,type==='rowMenu'?'Tindakan untuk '+target.name:anchor.getAttribute('aria-label')||'Menu',markup,rows,'',point);
 }
 function workspaceAction(el){const key=el.dataset.w,id=el.dataset.id;
  if(key.startsWith('col:')){runCollection(key.slice(4),id,el);return}
@@ -275,7 +293,7 @@ function workspaceAction(el){const key=el.dataset.w,id=el.dataset.id;
  if(key==='featureToggle'){setFeature(id,!hasFeature(id,'all'));return}
  if(key==='rowMenu'){openRowMenu(id);return}
  if(menuGroups[key]){openPopup(el,key);return}
- if(key==='popRun'){const r=popupCommands.get(id);closePopup(true);r?.run();return}
+ if(key==='popRun'){const r=popupCommands.get(id),prevPoint=popupPoint;closePopup(true);window._lastPopupPoint=prevPoint;try{r?.run()}finally{window._lastPopupPoint=null}return}
  if(key==='full')fullScreen();
  if(key==='toolMax'){desk.toolMax=!desk.toolMax;render()}
  if(key==='closeTool'){U.page='inbox';saveUIState();render()}
@@ -352,6 +370,7 @@ let updatingPopup=false;
 document.addEventListener('scroll',event=>{
  const anchor=popupSource,popup=$('#desk-popup');
  if(!anchor||!popup||popup.contains(event.target)||updatingPopup)return;
+ if(popupPoint){closePopup();return;}
  updatingPopup=true;
  requestAnimationFrame(()=>{
    updatingPopup=false;
@@ -367,10 +386,10 @@ document.addEventListener('scroll',event=>{
 },true);
 
 
-function openRowMenu(id){
+function openRowMenu(id,point=null,fallbackAnchor=null){
  const c=chat(id);
- const source=[...document.querySelectorAll('.rowmore')].find(el=>el.dataset.id===id);
- if(c&&source)openPopup(source,'rowMenu',c);
+ const source=[...document.querySelectorAll('.rowmore')].find(el=>el.dataset.id===id)||fallbackAnchor;
+ if(c&&source)openPopup(source,'rowMenu',c,point);
 }
 function showKeys(){showModal('Pintasan keyboard',[
  ['Cari fitur atau jalankan perintah',keyHint()],['Buka Media & berkas (Lompat)','Alt J'],['Cari di percakapan ini','Ctrl Shift F'],
@@ -378,7 +397,33 @@ function showKeys(){showModal('Pintasan keyboard',[
  ['Chat berikut / sebelumnya','J / K'],['Kirim balasan','Enter / Ctrl Enter'],['Baris baru di chat','Shift Enter'],
  ['Balasan cepat otomatis','/ atau Tab'],['Pintasan keyboard','?'],['Tutup alat atau menu','Esc']
  ].map(([title,key])=>`<div class="keyline"><span>${E(title)}</span><kbd>${E(key)}</kbd></div>`).join(''))}
-document.addEventListener('contextmenu',e=>{const row=e.target.closest('.chatrow');if(row){e.preventDefault();openRowMenu(row.dataset.id)}});
+document.addEventListener('contextmenu',e=>{
+ if(e.target.closest('input,textarea,select,[contenteditable=true]'))return;
+ const point={x:e.clientX,y:e.clientY};
+ const item=e.target.closest('.chatitem');
+ if(item){
+   const id=item.querySelector('.chatrow[data-id], .rowmore[data-id]')?.dataset.id;
+   if(id){e.preventDefault();openRowMenu(id,point,item);}
+   return;
+ }
+ const card=e.target.closest('.kanban-card[data-drag]');
+ if(card){
+   e.preventDefault();
+   openRowMenu(card.dataset.drag,point,card);
+   return;
+ }
+ const contactTr=e.target.closest('#contacts-tablebox tbody tr');
+ if(contactTr){
+   const id=contactTr.querySelector('[data-act="linkedChat"], [data-id]')?.dataset.id;
+   if(id){e.preventDefault();openRowMenu(id,point,contactTr);}
+   return;
+ }
+ const head=e.target.closest('.threadhead');
+ if(head&&active()){
+   e.preventDefault();
+   openPopup(head.querySelector('[data-w="context"]')||head,'context',active(),point);
+ }
+});
 document.addEventListener('keydown',e=>{
  if(e.altKey||e.ctrlKey||e.metaKey||modal.open||$('#desk-popup')||e.target.closest('input,textarea,select,[contenteditable=true]'))return;
  if(e.key==='?'){e.preventDefault();showKeys();return}

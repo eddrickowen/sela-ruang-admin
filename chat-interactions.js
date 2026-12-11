@@ -2,8 +2,8 @@ function messageRow(id){
   return [...document.querySelectorAll('[data-msg]')].find(row=>row.dataset.msg===id);
 }
 
-function actionMenu(anchor,type,label,sections,style='',headerHtml=''){
-  if(popupOpenFor(anchor,type)){closePopup(true);return}
+function actionMenu(anchor,type,label,sections,style='',headerHtml='',point=null){
+  if(!point&&popupOpenFor(anchor,type)){closePopup(true);return}
   const actions=new Map();
   const markup=sections.filter(([,items])=>items.length).map(([title,items])=>{
     const entries=items.map(([key,icon,text,run,tail=''])=>{
@@ -12,7 +12,7 @@ function actionMenu(anchor,type,label,sections,style='',headerHtml=''){
     }).join('');
     return '<div class="pop-group">'+(title?'<span>'+E(title)+'</span>':'')+entries+'</div>';
   }).join('');
-  mountPopup(anchor,type,label,headerHtml+markup,actions,style);
+  mountPopup(anchor,type,label,headerHtml+markup,actions,style,point);
 }
 
 function accountFilter(anchor=$('.account-switch')){
@@ -43,7 +43,7 @@ function showAttachmentMenu(c,anchor=$('[data-w="attachmentDropdown"]')){
   ]).concat([['schedule','calendar-clock',uiT('Schedule message','Jadwalkan pesan'),()=>scheduleEditor(c)]])]],'attachment-popup');
 }
 
-function msgMenu(c,id,anchor){
+function msgMenu(c,id,anchor,point=null){
   const m=c&&selectedMessage(c,id);
   if(!m)return;
   if(!anchor){
@@ -76,7 +76,7 @@ function msgMenu(c,id,anchor){
       sela('pinMessage','pin',pinned?'Lepas pin kutipan':'Pin kutipan'),
       sela('taskFromMsg','calendar-check-2','Buat tugas dari pesan')
     ]]
-  ],'message-popup');
+  ],'message-popup','',point);
 }
 
 let messageSelection=null;
@@ -101,9 +101,9 @@ function readMessageSelection(c,id){
 const REACTION_CHOICES=[
   ['👍','Suka'],['❤️','Hati'],['😂','Tertawa'],['😮','Terkejut'],['😢','Sedih'],['🙏','Terima kasih']
 ];
-function openReactionPicker(c,m,anchor=messageRow(m.id)?.querySelector('.message-reaction')){
+function openReactionPicker(c,m,anchor=messageRow(m.id)?.querySelector('.message-reaction'),point=null){
   if(!anchor||!can(c,'reactions'))return;
-  if(popupOpenFor(anchor,'reaction')){closePopup(true);return}
+  if(!point&&popupOpenFor(anchor,'reaction')){closePopup(true);return}
   const options=new Map();
   const rows=REACTION_CHOICES.map(([emoji,label],i)=>{
     const id=String(i);
@@ -111,7 +111,7 @@ function openReactionPicker(c,m,anchor=messageRow(m.id)?.querySelector('.message
     options.set(id,{run:()=>whatsCommand('applyReaction',m.id+'|'+emoji,c)});
     return `<button type="button" role="menuitemradio" aria-checked="${selected}" aria-label="${selected?'Hapus reaksi ':''}${label}" title="${label}" ${wbAct('popRun',id)}>${emoji}</button>`;
   }).join('');
-  mountPopup(anchor,'reaction','Reaksi pesan',rows,options,'reaction-popup');
+  mountPopup(anchor,'reaction','Reaksi pesan',rows,options,'reaction-popup',point);
 }
 
 function currentMessageEdit(c){
@@ -147,11 +147,11 @@ function saveMessageEdit(c,text){
 
 document.addEventListener('contextmenu',event=>{
   const row=event.target.closest('[data-msg]');
-  if(!row||event.target.closest('a'))return;
+  if(!row||event.target.closest('a,input,textarea,select,[contenteditable="true"]'))return;
   const anchor=row.querySelector('.message-dropdown');
   if(anchor){
     event.preventDefault();
-    if(!popupOpenFor(anchor,'message'))msgMenu(active(),row.dataset.msg,anchor);
+    msgMenu(active(),row.dataset.msg,anchor,{x:event.clientX,y:event.clientY});
   }
 });
 
@@ -184,8 +184,8 @@ document.addEventListener('pointerdown',event=>{
     gesture.pressed=true;
     suppressTouchClick=target;
     if(row){
-      if(!popupOpenFor(options,'rowMenu'))openRowMenu(row.dataset.id);
-    }else if(!popupOpenFor(options,'message'))msgMenu(active(),message.dataset.msg,options);
+      openRowMenu(row.dataset.id,{x:gesture.x,y:gesture.y},options);
+    }else msgMenu(active(),message.dataset.msg,options,{x:gesture.x,y:gesture.y});
   },510);
 });
 

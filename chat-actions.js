@@ -119,7 +119,7 @@ function whatsCommand(key,id='',c=active()) {
     }
     case 'unquote':
       delete c.replyTo;save();syncReply(c);$('#composer')?.focus({preventScroll:true});break;
-    case 'react':openReactionPicker(c,m,messageRow(m.id)?.querySelector('.message-dropdown'));break;
+    case 'react':openReactionPicker(c,m,messageRow(m.id)?.querySelector('.message-dropdown'),window._lastPopupPoint||null);break;
     case 'applyReaction': {
       const emoji=id.split('|')[1]||'';
       m.reaction=m.reaction===emoji?'':emoji;
