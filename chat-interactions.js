@@ -77,6 +77,7 @@ function msgMenu(c,id,anchor,point=null){
     ['',standard],
     ['Sela',[
       ...(can(c,'quotes')?[['schedule-reply','calendar-clock',uiT('Schedule reply','Jadwalkan balasan'),()=>scheduleEditor(c,m.id)]]:[]),
+      ['save-list','folder',uiT('Save to list','Simpan ke daftar'),()=>saveMessagesDialog(c,new Set([id]))],
       ['select-set','square-check',uiT('Select messages','Pilih pesan'),()=>startPicking(c,null,id)],
       sela('askSelected','sparkles','Tanya AI'),
       sela('pinMessage','pin',pinned?'Lepas pin kutipan':'Pin kutipan'),

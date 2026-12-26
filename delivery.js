@@ -76,10 +76,10 @@ function processQueue(now){
       if(j.due>now)continue;
       const id='scheduled-'+j.id;
       if(!c.messages.some(m=>m.id===id)){
-        pushDemoMessage(c,{id,text:j.text,file:j.file,scheduledFor:j.due,...(j.account!==c.acc?{fromAcc:j.account}:{}),...(quote?{quote:{id:quote.id,who:ownerLabel(c,quote),text:quotedText(quote)}}:{})});
+        pushDemoMessage(c,{id,by:operator.name,text:j.text,file:j.file,scheduledFor:j.due,...(j.account!==c.acc?{fromAcc:j.account}:{}),...(quote?{quote:{id:quote.id,who:ownerLabel(c,quote),text:quotedText(quote)}}:{})});
       }
       j.state='sent';j.deliveredAt=now;delete j.file;j.text='';
-      log(c,'Scheduled message sent in demo');changed=true;
+      log(c,'Scheduled message sent in demo',operator.name);changed=true;
     }
     if(list.length>20){
       let sentCount=0;

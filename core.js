@@ -7,10 +7,11 @@ try {
   const stored=JSON.parse(savedWorkspace);
   D=stored?.ver===3?stored:baseData();
 } catch { D=baseData() }
-const U={page:'inbox',chat:'c0',acc:'all',tab:'Semua',q:'',detail:'Detail',compose:'Balasan',board:'Percakapan',tasktab:'Terbuka',settings:'Akun',mobile:'list',nav:false,side:false,contactQ:'',aiTab:'Asisten',globalQ:'',aiChat:'c0',aiResponse:'',modal:null,selectedText:'',contactTab:'Semua',includeArchived:false};
+const U={work:'team',page:'inbox',chat:'c0',acc:'all',tab:'Semua',q:'',detail:'Detail',compose:'Balasan',board:'Percakapan',tasktab:'Terbuka',settings:'Akun',mobile:'list',nav:false,side:false,contactQ:'',aiTab:'Asisten',globalQ:'',aiChat:'c0',aiResponse:'',modal:null,selectedText:'',contactTab:'Semua',includeArchived:false};
 try{
   const saved=JSON.parse(sessionStorage.getItem(UI_KEY));
   if(saved&&typeof saved==='object'){
+    if(Object.hasOwn(WORK_VIEWS,saved.work))U.work=saved.work;
     if(saved.page&&PAGES[saved.page])U.page=saved.page;
     if(saved.acc==='all'||D.accounts.some(a=>a.id===saved.acc))U.acc=saved.acc;
     if(typeof saved.tab==='string')U.tab=saved.tab;
@@ -22,7 +23,7 @@ try{
   }
 }catch{}
 function saveUIState(){
-  try{sessionStorage.setItem(UI_KEY,JSON.stringify({page:U.page,acc:U.acc,tab:U.tab,q:U.q,chat:U.chat,board:U.board,settings:U.settings,opsTab:U.opsTab}))}catch{}
+  try{sessionStorage.setItem(UI_KEY,JSON.stringify({work:U.work,page:U.page,acc:U.acc,tab:U.tab,q:U.q,chat:U.chat,board:U.board,settings:U.settings,opsTab:U.opsTab}))}catch{}
 }
 const $=s=>document.querySelector(s);
 const E=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -95,7 +96,7 @@ function save(){
 }
 window.addEventListener('pagehide',()=>{if(draftTimer!==null&&draftTimer!==undefined)save()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&draftTimer!==null&&draftTimer!==undefined)save()});
-function log(c,text){c.log.unshift({text,at:Date.now(),time:clockNow()});if(c.log.length>60)c.log.length=60;}
+function log(c,text,by=currentAdmin()){c.log.unshift({text,by,at:Date.now(),time:clockNow()});if(c.log.length>60)c.log.length=60;}
 let pendingUndo=null;
 function notify(text,undoFn=null){
  if(saveError)return;
@@ -129,10 +130,13 @@ function chatMatchesQuery(c,query){
   }
   return false;
 }
-function filtered(){
+function filtered(work=workIndex()){
   const query=U.q.trim().toLowerCase();
-  const membership=savedList(collectionState.filter)?.members;
-  return D.chats.filter(c=>(!membership||membership.includes(c.id))&&chatVisible(c)&&chatMatchesQuery(c,query)).sort(chatSort);
+  const membership=listChatIds(savedList(collectionState.filter));
+  return D.chats.filter(c=>(!membership||membership.includes(c.id))&&chatVisible(c)&&inWorkView(c,U.work,work)&&chatMatchesQuery(c,query))
+    .sort((a,b)=>U.work==='overdue'||U.work==='today'
+      ? work.deadlines.get(a.id).due.localeCompare(work.deadlines.get(b.id).due)
+      : chatSort(a,b));
 }
 function detail(c){
   const tracking=c.tracking;
@@ -141,7 +145,7 @@ function detail(c){
 <div class="detsection"><h3>Informasi chat</h3><div class="keyval"><span>${I('circle-dot',14)}Status</span><button type="button" ${action('changeStatus')}>${pill(c.status,tagTone(c.status),'circle-dot')}</button></div><div class="keyval"><span>${I('user-round',14)}${uiT('Assignee','Penanggung jawab')}</span><button type="button" ${action('assign')}>${E(ownerShort)} ${I('chevron-down',12)}</button></div><div class="keyval"><span>${I('smartphone',14)}Akun chat</span>${accountTag(c.acc)}</div><div class="keyval"><span>${I('tag',14)}Label</span><button type="button" ${action('tags')}>${pill(c.tags[0]||'Tambah',tagTone(c.tags[0]))}${c.tags.length>1?' +'+(c.tags.length-1):''}</button></div></div>
 <div class="detsection"><div class="line"><h3>Pesanan terkait</h3>${iconBtn('plus','Tautkan pesanan','linkOrder')}</div>${c.order?`<button type="button" class="order-card" ${action('order',c.id)}><span class="boxglyph">${I('package',21)}</span><span class="grow"><b>#${E(c.order)}</b><small>${tracking?E(tracking.courier+' '+tracking.number):'Resi belum terverifikasi'}</small></span>${I('chevron-right',15)}</button>`:'<small>Belum ada pesanan.</small>'}</div>
 <div class="detsection"><div class="line"><h3>Catatan & tugas</h3><button type="button" class="smalllink" ${wbAct('inspector','Work')}>Lihat semua</button></div><div class="overview-counts"><button type="button" class="mini-stat" ${wbAct('inspector','Work')}>${I('calendar-check-2',14)}<span>${D.tasks.filter(t=>t.chat===c.id&&!t.done).length} tugas terbuka</span></button><button type="button" class="mini-stat" ${wbAct('inspector','Work')}>${I('lock-keyhole',14)}<span>${c.notes.length} catatan tim</span></button></div></div>
-<div class="detsection"><details class="activity-disclosure"><summary>${I('history',14)}<span>Riwayat percakapan</span><small>${c.log.length}</small>${I('chevron-down',13)}</summary><div class="activity-list">${c.log.map(l=>`<p class="timeline">${I('clock-3',13)}<span>${E(l.text)}<small>${E(l.at?whenText(l.at):l.time+' WIB')}</small></span></p>`).join('')||'<small>Belum ada aktivitas</small>'}</div></details></div>
+<div class="detsection"><details class="activity-disclosure"><summary>${I('history',14)}<span>Riwayat percakapan</span><small>${c.log.length}</small>${I('chevron-down',13)}</summary><div class="activity-list">${c.log.map(l=>`<p class="timeline">${I('clock-3',13)}<span>${E(l.text)}<small>${l.by?E(l.by)+' · ':''}${E(l.at?whenText(l.at):l.time+' WIB')}</small></span></p>`).join('')||'<small>Belum ada aktivitas</small>'}</div></details></div>
 ${c.group?'':`<div class="detsection"><div class="tools-line wrap">${btn('pen-line','Ubah kontak','editContact',c.id)}${btn('badge-check',c.vip?uiT('Remove VIP','Hapus VIP'):uiT('Mark VIP','Tandai VIP'),'toggleVip',c.id)}</div></div>`}</div></aside>`;
 }
 function empty(ic,t,d=''){return `<div class="empty">${I(ic,27)}<b>${E(t)}</b>${d?`<p>${E(d)}</p>`:''}</div>`}

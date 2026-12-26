@@ -95,7 +95,7 @@ function pruneExpired() {
 const quotedText = m => m.removed||isExpired(m)?'Pesan tidak tersedia':m.revoked?'Pesan telah dihapus':m.text||m.file?.name||m.share?.label||'Lampiran';
 const ownerLabel = (c,m) => m.kind==='out'?'Anda':c.name;
 function pushDemoMessage(c,fields) {
-  const record={id:makeId(),kind:'out',time:clockNow(),sentAt:Date.now(),text:'',...expiryForChat(c),...fields};
+  const record={id:makeId(),kind:'out',by:currentAdmin(),time:clockNow(),sentAt:Date.now(),text:'',...expiryForChat(c),...fields};
   c.messages.push(record);
   c.time=record.time;
   return record;

@@ -4,7 +4,8 @@ const REL=['Prospek','Pelanggan','Langganan'];
 const STAFF=['Alya Ramadhan','Rani Wulandari','Dimas Prasetyo','Belum ditugaskan'];
 const PAGES={inbox:['Kotak masuk','messages-square'],boards:['Papan Kanban','columns-3'],contacts:['Kontak','users-round'],lists:['Daftar','folder'],jump:['Lompat ke','compass'],tasks:['Tugas & janji','calendar-check-2'],shift:['Serah terima','repeat-2'],ops:['Operasi tim','clipboard-list'],ai:['Asisten AI','sparkles'],rules:['Otomasi','workflow'],reports:['Laporan','chart-no-axes-column-increasing'],settings:['Pengaturan','settings-2']};
 const pad=v=>String(v).padStart(2,'0');
-const demoDate='2026-11-19';
+const demoDay=offset=>new Date(Date.now()+(7+24*offset)*3600000).toISOString().slice(0,10);
+const demoDate=demoDay(0);
 const CLOCK_FMT=new Intl.DateTimeFormat('id-ID',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Jakarta'});
 const clockNow=()=>CLOCK_FMT.format(new Date()).replace(':','.');
 const makeId=()=>globalThis.crypto?.randomUUID?.()||String(Date.now())+Math.random().toString(36).slice(2,8);
@@ -30,13 +31,13 @@ function baseData(){
  {id:'seed'+i,kind:'in',text:last,time}]}));
  return {ver:3,accounts:[{id:'cs',name:'CS Utama',icon:'headset',tone:'fern',online:true},{id:'gd',name:'Gudang',icon:'warehouse',tone:'blue',online:true},{id:'pj',name:'Penjualan',icon:'shopping-bag',tone:'violet',online:true}],chats,tasks:[
  {id:'t1',text:'Konfirmasi resi pesanan NS-1042',chat:'c0',owner:STAFF[0],due:demoDate+'T14:00',done:false},
- {id:'t2',text:'Cek stok varian sage',chat:'c1',owner:STAFF[2],due:demoDate+'T13:30',done:false},
- {id:'t3',text:'Tindak lanjuti penawaran grosir',chat:'c3',owner:STAFF[1],due:'2026-11-20T09:00',done:false},
+ {id:'t2',text:'Cek stok varian sage',chat:'c1',owner:STAFF[2],due:demoDay(-1)+'T13:30',done:false},
+ {id:'t3',text:'Tindak lanjuti penawaran grosir',chat:'c3',owner:STAFF[1],due:demoDay(1)+'T09:00',done:false},
  {id:'t4',text:'Verifikasi bukti terima pelanggan',chat:'c2',owner:STAFF[0],due:demoDate+'T09:00',done:true}],
  rules:[{id:'r1',name:'Tandai pertanyaan resi',account:'cs',scope:'Chat pribadi',keyword:'resi',action:'Labeli Pengiriman',on:true},
  {id:'r2',name:'Sambutan pelanggan penjualan',account:'pj',scope:'Chat pribadi',keyword:'halo',action:'Balas cepat',reply:'Halo, terima kasih sudah menghubungi tim Penjualan. Ada yang bisa kami bantu?',on:false},
  {id:'r3',name:'Tugas cek stok dari Gudang',account:'gd',scope:'Grup',keyword:'cek stok',action:'Buat tugas',on:true}],
- handovers:[{id:'h1',from:STAFF[2],to:STAFF[0],chat:'c4',text:'Label sudah dicetak. Pastikan pickup sore terkonfirmasi.',done:false}],
+ handovers:[{id:'h1',from:chats[4].owner,to:STAFF[0],chat:'c4',text:'Label sudah dicetak. Pastikan pickup sore terkonfirmasi.',done:false}],
  snippets:[{key:'/resi',text:'Halo, Kak {nama}. Saya cek pengiriman untuk pesanan {pesanan} dan akan mengabari Kakak setelah ada konfirmasi.'},{key:'/alamat',text:'Kak {nama}, boleh konfirmasi alamat lengkap beserta kode pos pengiriman?'},{key:'/followup',text:'Halo, Kak {nama}. Saya ingin menindaklanjuti percakapan kita sebelumnya.'}],
  tools:[{key:'cari_pesan',on:true},{key:'buat_draf',on:true},{key:'lihat_tugas',on:true}],noticesRead:false,aiHistory:{},prefs:{name:STAFF[0],workspace:'Nusa Studio'},seen:[]};
 }

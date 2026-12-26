@@ -10,6 +10,16 @@ function loadCollections(){
   ];
 }
 function savedList(id){return D.collections.find(list=>list.id===id)}
+function listChatIds(list){
+  if(!list)return null;
+  const ids=new Set(list.members);
+  for(const ref of list.saved||[]){
+    if(ids.has(ref.chat))continue;
+    const c=chat(ref.chat);
+    if(c&&selectedMessage(c,ref.mid))ids.add(c.id);
+  }
+  return [...ids];
+}
 function setListMembers(list,ids){
   const now=Date.now(),prior=new Set(list.members),times=list.memberSavedAt||{};
   list.members=[...new Set(ids)];
@@ -59,23 +69,29 @@ function collectionMembersHtml(current){
 function collectionPage(){
   const current=savedList(collectionState.focused)||D.collections[0];
   const en=D.prefs.language!=='id';
-  const rail=D.collections.map(list=>`<button type="button" class="collection-tab ${current?.id===list.id?'current':''}" ${wbAct('col:choose',list.id)}>${listDot(list)}<span>${E(list.name)}</span><small>${list.members.length}</small></button>`).join('');
-  const metaParts=[listCounts(current)];
+  const rail=D.collections.map(list=>`<button type="button" class="collection-tab ${current?.id===list.id?'current':''}" ${wbAct('col:choose',list.id)}>${listDot(list)}<span>${E(list.name)}</span><small>${list.members.length+(list.saved?.length||0)}</small></button>`).join('');
+  const metaParts=current?[listCounts(current), ...(current.rule?.word?[current.rule.word]:[]), ...(current.rule?.kind?[current.rule.kind==='image'?uiT('Images','Gambar'):uiT('Documents','Dokumen')]:[])]:[];
   if(current&&Number.isFinite(current.createdAt))metaParts.push((en?'Created · ':'Dibuat · ')+whenText(current.createdAt));
   if(current&&Number.isFinite(current.updatedAt))metaParts.push((en?'Updated · ':'Diperbarui · ')+whenText(current.updatedAt));
   const detail=current?`<section class="record collection-detail"><div class="line"><h2>${E(current.name)}</h2>${collectionButton('pen-line','Atur daftar','edit',current.id)}</div>
     <small>${E(metaParts.join(' · '))}</small>
+    <div class="tools-line">${isViewer()?'':collectionButton('plus',uiT('Add source chats','Tambah chat sumber'),'members',current.id,'primary')}${listChatIds(current).length?collectionButton('message-circle','Buka di inbox','open',current.id):''}</div>
+    <details class="feed-sources" ${selectionMode()?'open':''}><summary>${uiT('Source chats','Chat sumber')} (${current.members.length})</summary>
     <label class="searchfield compact">${I('search',15)}<input id="collection-search" aria-label="Cari anggota daftar" placeholder="Cari anggota…" value="${E(collectionState.memberSearch)}"></label>
     ${selectionToolbar('lists')}<div id="collection-members">${collectionMembersHtml(current)}</div>
-    <div class="tools-line">${collectionButton('plus','Tambah anggota','members',current.id,'primary')}${collectionButton('message-circle','Buka di inbox','open',current.id)}${collectionButton('square-check',selectionMode()?'Selesai memilih':'Pilih beberapa','toggle')}</div></section>`:
+    ${collectionButton('square-check',selectionMode()?'Selesai memilih':'Pilih beberapa','toggle')}</details>
+    ${listTimeline(current)}</section>`:
     empty('folder','Belum ada daftar','Buat daftar untuk mengelompokkan percakapan dan kontak.');
-  return wrap(heading('Daftar','Kelompokkan percakapan dan kontak lintas akun.',collectionButton('plus','Daftar baru','new','','primary')),
+  return wrap(heading('Daftar',uiT('Group messages, files and tasks by day across accounts.','Kelompokkan pesan, berkas dan tugas lintas akun per hari.'),collectionButton('plus','Daftar baru','new','','primary')),
     `<div class="collection-layout"><nav class="collection-tabs" aria-label="Daftar tersimpan">${rail}</nav>${detail}</div>`);
 }
 function editList(list,selected=false){
   const id=list?.id||'';
   const fields=field('Nama daftar','name',list?.name||'')+
     selField('Warna','color',Object.entries(LIST_COLORS).map(([key,[label]])=>[key,label]),list?.color||'green')+
+    '<p class="dialog-copy">'+uiT('Automatically include matching messages from source chats. Leave filters empty for all messages. Manually saved messages always appear.','Otomatis sertakan pesan yang cocok dari chat sumber. Kosongkan filter untuk semua pesan. Pesan yang disimpan manual selalu muncul.')+'</p>'+
+    field(uiT('Text or file name · separate alternatives with commas','Teks atau nama file · pisahkan dengan koma'),'word',list?.rule?.word||'','text',false)+
+    selField(uiT('Include','Sertakan'),'kindFilter',[['',uiT('All messages','Semua pesan')],['image',uiT('Images','Gambar')],['document',uiT('Documents','Dokumen')]],list?.rule?.kind||'')+
     `<input type="hidden" name="selected" value="${selected?'yes':'no'}">`+
     (list?collectionButton('trash-2','Hapus daftar','confirmDelete',list.id,'danger'):selected?`<p class="dialog-copy">${selectedChats().length} pilihan akan ditambahkan ke daftar.</p>`:'');
   showModal(list?'Atur daftar':'Daftar baru',form('collection',fields,'Simpan daftar',id));
@@ -86,15 +102,22 @@ function openList(id){
   closeModal();closePopup();
   collectionState.filter=id;
   if(U.page==='contacts'){render();return;}
-  if(list&&active()&&!list.members.includes(U.chat)){U.chat=list.members.find(mid=>chat(mid))||'';desk.messageEdit=null;}
-  U.acc='all';U.q='';U.tab='Semua';U.mobile='list';
+  const ids=listChatIds(list);
+  if(ids&&!ids.includes(U.chat)){
+    U.chat=ids.find(mid=>chat(mid)&&!archived(chat(mid)))||'';
+    U.compose=active()?.delivery||'Balasan';
+    desk.messageEdit=null;picking=null;
+  }
+  U.work='team';U.acc='all';U.q='';U.tab='Semua';U.mobile='list';
   go('inbox');
 }
 function collectionFilterMenu(anchor){
   actionMenu(anchor,'collection-filter','Filter daftar',[['Daftar',[
     ['all-lists','layers-3','Semua daftar',()=>openList(''),!collectionState.filter?I('check',15):''],
     ...D.collections.map(list=>[list.id,'folder',list.name,()=>openList(list.id),collectionState.filter===list.id?I('check',15):''])
-  ]],['',[['manage-lists','settings-2','Kelola daftar',()=>go('lists')]]]]);
+  ]],['',[
+    ...(collectionState.filter?[['timeline','calendar-clock',uiT('View by day','Lihat per hari'),()=>openTimeline(collectionState.filter)]]:[]),
+    ['manage-lists','settings-2','Kelola daftar',()=>go('lists')]]]]);
 }
 function collectionMembers(list){
   if(!list)return;
@@ -222,6 +245,8 @@ function runCollection(key,id,anchor){
 function saveCollection(formNode,data){
   const {kind,id}=formNode.dataset;
   const current=savedList(id);
+  if(!requireEditor())return;
+  if(kind==='collectionMessages'){saveListMessages(formNode,data);return}
   if(kind==='collectionDelete'){
     if(!current)return;
     const idx=D.collections.findIndex(list=>list.id===id);
@@ -254,6 +279,8 @@ function saveCollection(formNode,data){
     modalError('Nama daftar sudah dipakai');return;
   }
   const list=current||{id:makeId(),createdAt:Date.now(),members:[]};
+  resetTimeline(list.id);
+  list.rule={word:data.word||'',kind:data.kindFilter||''};
   Object.assign(list,{name:data.name,color:data.color,updatedAt:Date.now()});
   if(!current)D.collections.push(list);
   collectionState.focused=list.id;

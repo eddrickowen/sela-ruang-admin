@@ -74,7 +74,7 @@ function addTask(id,presetText='',opts={}){
     field('Pekerjaan yang perlu dilakukan','text',presetText)+
     selField('Percakapan terkait','chat',[['','Tugas pribadi'],...chatChoices()],linkedId)+
     taskMessagePicker(linkedId,messageIds,setId)+
-    selField('Penanggung jawab','owner',members,members.includes(active()?.owner)?active().owner:members[0])+
+    selField('Penanggung jawab','owner',members,members.includes(chat(linkedId)?.owner)?chat(linkedId).owner:currentAdmin())+
     field('Tenggat · WIB','due',localInput(Date.now()+3600000),'datetime-local'),
     'Buat tugas'));
 }

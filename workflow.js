@@ -18,7 +18,7 @@ function selectionBox(m){
 }
 function selectionFooter(c){
   const n=picking.ids.size;
-  return '<div class="selection-footer">'+deskButton('pickCancel',uiT('Cancel','Batal'))+'<strong aria-live="polite">'+n+' '+uiT('selected','dipilih')+'</strong>'+(can(c,'reactions')?deskButton('pickStar',uiT('Star','Bintangi')):'')+deskButton('pickTask',uiT('Create task','Buat tugas'))+deskButton('pickSave',uiT('Group messages','Kelompokkan'))+'</div>';
+  return '<div class="selection-footer">'+deskButton('pickCancel',uiT('Cancel','Batal'))+'<strong aria-live="polite">'+n+' '+uiT('selected','dipilih')+'</strong>'+(can(c,'reactions')?deskButton('pickStar',uiT('Star','Bintangi')):'')+deskButton('pickTask',uiT('Create task','Buat tugas'))+deskButton('pickList',uiT('Save to list','Simpan ke daftar'))+deskButton('pickSave',uiT('Group messages','Kelompokkan'))+'</div>';
 }
 function togglePick(row){
   const id=row.dataset.msg,box=row.querySelector('.message-check');if(!box)return;
@@ -130,6 +130,7 @@ document.addEventListener('click',e=>{
     picking=null;render();
     addTask(c.id,preset,{messageIds:ids});
   }
+  if(b.dataset.desk==='pickList'&&picking)saveMessagesDialog(chat(picking.cid),picking.ids);
   if(b.dataset.desk==='pickSave'&&picking){
     if(!picking.ids.size){notify(uiT('Select at least one message','Pilih minimal satu pesan'));return}
     showModal(uiT('Group messages','Kelompokkan pesan'),'<form id="pick-name">'+field(uiT('Group name','Nama kelompok'),'name',picking.set?.name||'')+'<div class="formfoot">'+btn('',uiT('Cancel','Batal'),'close')+'<button class="btn primary" type="submit">'+uiT('Save group','Simpan kelompok')+'</button></div></form>');

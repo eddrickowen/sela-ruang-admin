@@ -58,7 +58,7 @@ function navigateToChat(cid,mid='',preview=false){
   if(preview&&(!can(c,'media')||!attachmentSource(m?.file)))return false;
   closeModal();closePopup();
   collectionState.filter='';
-  U.acc='all';U.tab=archived(c)?'Arsip':'Semua';U.q='';
+  U.work='team';U.acc='all';U.tab=archived(c)?'Arsip':'Semua';U.q='';
   openChat(c.id);
   refreshJumpScope();
   updateChatList(false);
@@ -198,5 +198,5 @@ function initializeProduct(){
   applyTheme();
   save();
   render();
-  followJumpHash();
+  if(!active()||location.hash!==jumpAnchor(active()))followJumpHash();
 }

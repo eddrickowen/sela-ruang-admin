@@ -10,7 +10,7 @@ const num=(a,b)=>b?Math.round(100*a/b):0;
 function boardsPage(){const ck=U.board==='Kontak',field=ck?'rel':'status',stages=ck?REL:STATUS,rows=scoped().filter(c=>!ck||!c.group);const hasArchived=D.chats.some(archived);return wrap(heading('Papan Kanban','Pindahkan kartu untuk memperbarui tahap pekerjaan.',btn('plus','Tambah percakapan','newChat','','primary')),subBar(T('boardTab',U.board,['Percakapan','Kontak']),`${hasArchived?btn('archive',U.includeArchived?'Sembunyikan arsip':'Sertakan arsip','toggleIncludeArchived'):''}${accountSelect(pageAccounts(),'pageAcc')}`)+`<div class="board" style="--cols:${stages.length}">${stages.map(s=>{const cards=rows.filter(c=>c[field]===s);return `<section class="lane" data-drop="${E(s)}"><div class="lanehead"><i class="lanedot ${tagTone(s)}"></i><h2>${s}</h2><span class="counter">${cards.length}</span></div><div class="cards">${cards.map(c=>`<button type="button" class="kanban-card" draggable="true" data-drag="${E(c.id)}" ${action('boardCard',c.id)}><span class="line">${accountTag(c.acc)}<span class="ic-grip">${I('grip-vertical',14)}</span></span><span class="contact-title">${who(c,28)}<b>${E(c.name)}</b></span><span class="card-preview">${E(visibleMessages(c).length?quotedText(visibleMessages(c).at(-1)):'Percakapan baru')}</span><span class="line">${pill(c.tag,tagTone(c.tag))}<small>${E(c.owner.split(' ')[0])}</small></span></button>`).join('')||'<p class="lane-empty">Belum ada kartu</p>'}</div></section>`}).join('')}</div>`)}
 function contactRecords(){
  const query=U.contactQ.trim().toLowerCase();
- const membership=savedList(collectionState.filter)?.members;
+ const membership=listChatIds(savedList(collectionState.filter));
  const favOnly=U.contactTab==='Favorit'||U.contactTab==='Dipin';
  return scoped().filter(c=>!c.group&&(!membership||membership.includes(c.id))&&
    (!query||[c.name,c.phone,c.tag,...c.tags,c.order].join(' ').toLowerCase().includes(query))&&(!favOnly||Boolean(c.favorite??c.star)));
@@ -39,8 +39,34 @@ function contactsPage(){
  return wrap(heading('Kontak','Profil, hubungan pelanggan, dan riwayat percakapan.',actions),
    subBar(T('contactTab',U.contactTab,['Semua','Favorit']),controls)+selectionToolbar('contacts')+table);
 }
-function tasksPage(){const viewer=isViewer();const rows=D.tasks.filter(t=>U.tasktab==='Semua'||(U.tasktab==='Selesai'?t.done:!t.done)).filter(t=>pageAccounts()==='all'||chat(t.chat)?.acc===pageAccounts()).sort((a,b)=>a.due.localeCompare(b.due));return wrap(heading('Tugas & janji','Tenggat, tindak lanjut, dan siapa yang bertanggung jawab.',viewer?'':btn('plus','Buat tugas','addTask','','primary')),subBar(T('taskTab',U.tasktab,['Terbuka','Selesai','Semua']),accountSelect(pageAccounts(),'pageAcc'))+`<div class="tablebox"><table><thead><tr><th>Tugas</th><th>Percakapan</th><th>Penanggung jawab</th><th>Tenggat · WIB</th></tr></thead><tbody>${rows.map(t=>{const mc=t.messageIds?.length||0;return `<tr><td><div class="tools-line">${viewer?'':iconBtn(t.done?'circle-check':'circle-dot',t.done?'Buka kembali':'Selesaikan tugas','toggleTask',t.id,t.done?'is-pinned':'') }<button type="button" class="plainlink ${t.done?'completed':''}" ${action('taskView',t.id)}>${E(t.text)}</button>${mc?`<span class="pill neutral">${I('message-square-text',11)}${mc}</span>`:''}</div></td><td>${chat(t.chat)?`<button type="button" class="textlink" ${action('linkedChat',t.chat)}>${E(chat(t.chat).name)}</button>`:'Pribadi'}</td><td>${E(t.owner)}</td><td>${E(formatDate(t.due))}</td></tr>`;}).join('')}</tbody></table>${rows.length?'':empty('clipboard-check','Tidak ada tugas dalam daftar ini')}</div>`+allScheduled())}
-function shiftPage(){const pending=D.handovers.filter(h=>!h.done);return wrap(heading('Serah terima','Alihkan penanganan kasus beserta catatan tindakan berikutnya.',btn('plus','Siapkan serah terima','newShift','','primary')),`<div class="statgrid">${stat('repeat-2','Menunggu diterima',pending.length,'amber')}${stat('circle-check','Sudah diterima',D.handovers.length-pending.length,'fern')}${stat('calendar-check-2','Tugas terbuka',D.tasks.filter(t=>!t.done).length,'blue')}</div><div class="sectiontitle"><h2>Daftar serah terima</h2></div><div class="stack">${D.handovers.map(h=>`<section class="record">${cardTitle('repeat-2',chat(h.chat)?.name||'Kasus',h.from+' → '+h.to)}<p>${E(h.text)}</p><div class="line">${pill(h.done?'Diterima':'Menunggu diterima',h.done?'fern':'amber')}${h.done?btn('message-circle','Buka chat','linkedChat',h.chat):btn('check','Terima kasus','acceptShift',h.id,'primary')}</div></section>`).join('')||empty('repeat-2','Belum ada serah terima')}</div>`)}
+let taskQuery='';
+function taskSearchText(t){
+  const c=chat(t.chat);
+  const sources=c&&t.messageIds?.length?visibleMessages(c).filter(m=>!m.revoked&&t.messageIds.includes(m.id)):[];
+  return [t.text,t.owner,t.due,c?.name,c?.order,c&&account(c.acc).name,
+    ...sources.flatMap(m=>[m.text,can(c,'media')&&m.file?.name])].filter(Boolean).join(' ').toLowerCase();
+}
+function taskRows(){
+  const viewer=isViewer(),terms=taskQuery.toLowerCase().trim().split(/\s+/);
+  const rows=D.tasks.filter(t=>U.tasktab==='Semua'||(U.tasktab==='Selesai'?t.done:!t.done))
+    .filter(t=>pageAccounts()==='all'||chat(t.chat)?.acc===pageAccounts())
+    .filter(t=>{if(!taskQuery)return true;const haystack=taskSearchText(t);return terms.every(term=>haystack.includes(term))})
+    .sort((a,b)=>a.due.localeCompare(b.due));
+  return `<table><thead><tr><th>Tugas</th><th>Percakapan</th><th>Penanggung jawab</th><th>Tenggat · WIB</th></tr></thead><tbody>${rows.map(t=>{const mc=t.messageIds?.length||0;return `<tr><td><div class="tools-line">${viewer?'':iconBtn(t.done?'circle-check':'circle-dot',t.done?'Buka kembali':'Selesaikan tugas','toggleTask',t.id,t.done?'is-pinned':'') }<button type="button" class="plainlink task-summary ${t.done?'completed':''}" ${action('taskView',t.id)}>${E(t.text)}</button>${mc?`<span class="pill neutral">${I('message-square-text',11)}${mc}</span>`:''}</div></td><td>${chat(t.chat)?`<button type="button" class="textlink" ${action('linkedChat',t.chat)}>${E(chat(t.chat).name)}</button><small class="task-account">${E(account(chat(t.chat).acc).name)}</small>`:'Pribadi'}</td><td data-label="${uiT('Owner','Pemilik')}">${E(t.owner)}</td><td data-label="${uiT('Due · WIB','Tenggat · WIB')}">${E(formatDate(t.due))}</td></tr>`;}).join('')}</tbody></table>${rows.length?'':empty('clipboard-check','Tidak ada tugas dalam daftar ini')}`;
+}
+function tasksPage(){
+  const hint=uiT('Search tasks, people, accounts or linked messages…','Cari tugas, orang, akun atau pesan terkait…');
+  return wrap(heading('Tugas & janji','Tenggat, tindak lanjut, dan siapa yang bertanggung jawab.',isViewer()?'':btn('plus','Buat tugas','addTask','','primary')),
+    subBar(T('taskTab',U.tasktab,['Terbuka','Selesai','Semua']),accountSelect(pageAccounts(),'pageAcc'))+
+    `<label class="searchfield task-filter">${I('search',16)}<input type="search" id="task-search" value="${E(taskQuery)}" placeholder="${hint}" aria-label="${hint}"></label>
+    <div id="task-results" class="tablebox">${taskRows()}</div>`+allScheduled());
+}
+document.addEventListener('input',e=>{
+  if(e.target.id!=='task-search')return;
+  taskQuery=e.target.value;
+  $('#task-results').innerHTML=taskRows();
+});
+function shiftPage(){const pending=D.handovers.filter(h=>!h.done);return wrap(heading('Serah terima','Alihkan penanganan kasus beserta catatan tindakan berikutnya.',btn('plus','Siapkan serah terima','newShift','','primary')),`<div class="statgrid">${stat('repeat-2','Menunggu diterima',pending.length,'amber')}${stat('circle-check','Sudah diterima',D.handovers.length-pending.length,'fern')}${stat('calendar-check-2','Tugas terbuka',D.tasks.filter(t=>!t.done).length,'blue')}</div><div class="sectiontitle"><h2>Daftar serah terima</h2></div><div class="stack">${D.handovers.map(h=>`<section class="record">${cardTitle('repeat-2',chat(h.chat)?.name||'Kasus',h.from+' → '+h.to)}<p>${E(h.text)}</p><div class="line">${pill(h.done?'Diterima':'Menunggu diterima',h.done?'fern':'amber')}${handoverButtons(h)}</div></section>`).join('')||empty('repeat-2','Belum ada serah terima')}</div>`)}
 function stat(ic,title,val,tone){return `<div class="stat"><div class="stat-title"><span class="stat-icon ${tone}">${I(ic,18)}</span>${E(title)}</div><b>${E(val)}</b></div>`}
 function rulesPage(){
   const isMgr=canManageWorkspace();

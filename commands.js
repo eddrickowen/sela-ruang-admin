@@ -55,8 +55,9 @@ function registry(entities=false,c=active()){
  add('shortcuts','Pintasan keyboard','Tampilan layar','square-terminal',showKeys,'bantuan keyboard navigasi');
  add('filter','Filter akun inbox','Kotak masuk','list-filter',act('accountsFilter'));
  for(const [key,label,tab,icon] of [['unreadList','Chat belum dibaca','Belum dibaca','circle-dot'],['favoriteList','Chat favorit','Favorit','star'],['groupList','Daftar chat grup','Grup','users-round'],['archivedList','Buka arsip chat','Arsip','archive']]){
-  if(inboxTabs().includes(tab))add(key,label,'Kotak masuk',icon,()=>{U.tab=tab;U.mobile='list';go('inbox')});
+  if(inboxTabs().includes(tab))add(key,label,'Kotak masuk',icon,()=>{if(tab==='Arsip')U.work='team';U.tab=tab;U.mobile='list';go('inbox')});
  }
+ for(const key of Object.keys(WORK_VIEWS))add('work-'+key,workLabel(key),'Kotak masuk','inbox',()=>selectWorkView(key));
  add('notices','Lihat notifikasi','Tampilan layar','bell',act('notices'));
  add('focus',desk.focus?'Akhiri fokus chat':'Fokus ke percakapan','Tampilan layar','panels-top-left',toggleFocus,'sembunyikan panel fokus chat');
  if(U.page!=='inbox')add('toolMax',desk.toolMax?'Tampilkan chat di samping':'Perluas panel alat','Tampilan layar','maximize',()=>{desk.toolMax=!desk.toolMax;render()});
@@ -65,7 +66,8 @@ function registry(entities=false,c=active()){
  addTimelineResults(add);
  for(const x of D.chats)add('chat-'+x.id,x.name,'Kontak dan grup',x.group?'users-round':'message-circle',act('linkedChat',x.id),[account(x.acc).name,x.order,x.tag,...visibleMessages(x).map(quotedText)].join(' '));
  for(const r of jumpRecords().filter(x=>x.mid))add('media-'+r.cid+'-'+r.mid,r.title,r.type,r.icon,()=>navigateToChat(r.cid,r.mid,true),[r.description,...r.search].join(' '));
- for(const t of D.tasks)add('task-'+t.id,t.text,'Tugas dan janji','calendar-check-2',act('taskView',t.id),t.owner);
+ for(const list of D.collections)add('list-'+list.id,list.name,uiT('Lists','Daftar'),'folder',()=>openTimeline(list.id),list.rule?.word||'');
+ for(const t of D.tasks)add('task-'+t.id,t.text,'Tugas dan janji','calendar-check-2',act('taskView',t.id),taskSearchText(t));
  for(const r of D.rules)add('rule-'+r.id,'Ubah '+r.name,'Aturan','workflow',act('editRule',r.id),r.keyword);
  for(const x of D.ops.cases)add('case-'+x.id,x.title,'Kasus','briefcase-business',()=>{U.opsTab='Kasus & retur';go('ops');operation('case',x.id)},x.id);
  }
@@ -216,7 +218,7 @@ function openWorkspaceMenu(anchor){
  const activeAdm=currentAdmin();
  const en=uiEn();
  const onlineCount=D.accounts.filter(a=>a.online).length;
- const headerHtml=`<div class="pop-admin-card"><img class="pop-ws-logo" src="assets/sela.svg" alt="" width="22" height="22"><div><b class="pop-ws-name">${E(D.prefs.workspace)}</b><small>${onlineCount}/${D.accounts.length} ${en?'accounts connected':'akun terhubung'}</small></div><span class="mode-demo" title="${E(en?'Local demo mode · no real WhatsApp messages are sent':'Mode demo lokal · tidak mengirim pesan WhatsApp asli')}">Demo</span></div>`;
+ const headerHtml=`<div class="pop-admin-card"><img class="pop-ws-logo" src="assets/sela.svg" alt="" width="22" height="22"><div><b class="pop-ws-name">${E(D.prefs.workspace)}</b><small>${onlineCount}/${D.accounts.length} ${en?'accounts connected':'akun terhubung'}</small></div><span class="mode-demo" title="${E(en?'Local demo mode · no real WhatsApp messages are sent':'Mode demo lokal · tidak mengirim pesan WhatsApp asli')}">Demo · v0.5.0</span></div>`;
  const acctRows=[
    ['acc-all','layers-3',en?'All accounts':'Semua akun',()=>runAction('filterAccount','all'),U.acc==='all'?I('check',14):''],
    ...D.accounts.map(a=>['acc-'+a.id,a.icon,a.name,()=>runAction('filterAccount',a.id),`<span class="tiny-status ${a.online&&a.authState==='connected'?'on':''}">${accountStatusMeta(a).label}</span>`])

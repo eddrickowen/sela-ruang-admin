@@ -73,7 +73,8 @@ function validBackup(data){
     !identified(data.handovers,h=>fields(h,'from','to','text','chat'))||
     !identified(data.rules,r=>fields(r,'name','keyword','action','account'))||
     !list(data.snippets,s=>fields(s,'key','text'))||!list(data.tools,t=>fields(t,'key'))||
-    !identified(data.collections??[],l=>fields(l,'name')&&strings(l.members)))return false;
+    !identified(data.collections??[],l=>fields(l,'name')&&strings(l.members)&&
+      list(l.saved??[],r=>fields(r,'chat','mid'))&&(!l.rule||fields(l.rule,'kind','word'))))return false;
   if(!record(data.aiHistory)||!Object.values(data.aiHistory).every(rows=>list(rows,record)))return false;
   if(data.ops!==undefined){
     const linked=x=>fields(x,'title')&&strings(x.chats);
@@ -108,7 +109,7 @@ async function replaceWorkspace(candidate){
     loadCollections();
     prepareConversationData();
     loadDemoAttachments();
-    Object.assign(U,{chat:D.chats[0]?.id||'',acc:'all',pageAcc:'all',tab:'Semua',q:'',
+    Object.assign(U,{work:'team',chat:D.chats[0]?.id||'',acc:'all',pageAcc:'all',tab:'Semua',q:'',
       page:'inbox',mobile:'list',csv:[],aiChat:D.chats[0]?.id||''});
     U.compose=active()?.delivery||'Balasan';
     desk.messageEdit=null;

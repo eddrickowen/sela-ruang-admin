@@ -282,7 +282,7 @@ const UI = {
           ['rose', uiT('Rose', 'Merah muda')]
         ], acc?.tone || ACCENTS[D.accounts.length % ACCENTS.length])}
       </div>
-      ${selField(uiT('Connection method', 'Metode koneksi'), 'provider', [
+      ${selField(uiT('Connection method (demo)', 'Metode koneksi (demo)'), 'provider', [
         ['qr', uiT('WhatsApp Web (QR pairing)', 'WhatsApp Web (pindai QR)')],
         ['cloud', uiT('WhatsApp Business Cloud API', 'WhatsApp Business Cloud API')]
       ], provider)}
@@ -316,44 +316,18 @@ const UI = {
   connectAccountModal(acc, isNew = false) {
     if (!acc) return;
     const isCloud = acc.provider === 'cloud';
-    const qrSvg = `<svg class="ui-qr-svg" viewBox="0 0 120 120" width="136" height="136" aria-hidden="true">
-      <rect width="120" height="120" rx="10" fill="#ffffff"/>
-      <g fill="#11181c">
-        <rect x="10" y="10" width="28" height="28" rx="3"/><rect x="15" y="15" width="18" height="18" rx="1" fill="#fff"/><rect x="19" y="19" width="10" height="10" rx="1"/>
-        <rect x="82" y="10" width="28" height="28" rx="3"/><rect x="87" y="15" width="18" height="18" rx="1" fill="#fff"/><rect x="91" y="19" width="10" height="10" rx="1"/>
-        <rect x="10" y="82" width="28" height="28" rx="3"/><rect x="15" y="87" width="18" height="18" rx="1" fill="#fff"/><rect x="19" y="91" width="10" height="10" rx="1"/>
-        <rect x="46" y="12" width="8" height="8"/><rect x="60" y="12" width="14" height="8"/><rect x="46" y="26" width="14" height="8"/><rect x="66" y="26" width="8" height="14"/>
-        <rect x="12" y="46" width="14" height="8"/><rect x="32" y="46" width="8" height="14"/><rect x="46" y="46" width="20" height="20" rx="3" fill="#18a36e"/>
-        <rect x="72" y="46" width="12" height="8"/><rect x="90" y="46" width="18" height="8"/><rect x="12" y="60" width="12" height="14"/>
-        <rect x="30" y="66" width="10" height="10"/><rect x="72" y="60" width="8" height="16"/><rect x="86" y="60" width="10" height="10"/><rect x="100" y="60" width="8" height="16"/>
-        <rect x="46" y="74" width="14" height="8"/><rect x="64" y="82" width="12" height="12"/><rect x="46" y="88" width="10" height="20"/><rect x="82" y="82" width="14" height="8"/>
-        <rect x="100" y="82" width="8" height="26"/><rect x="64" y="100" width="18" height="8"/><rect x="86" y="96" width="10" height="12"/>
-      </g>
-    </svg>`;
     const html = `
       <div class="ui-connect-head">${UI.accountIconBox(acc)}<div><b>${E(acc.name)}</b><small>${E(acc.phone || '')} · ${E(isCloud ? 'WhatsApp Business Cloud API' : 'WhatsApp Web QR')}</small></div>${pill(accountStatusMeta(acc).label, accountStatusMeta(acc).tone)}</div>
-      ${isCloud ? `
-        <div class="ui-connect-box">
-          ${field(uiT('Meta Phone Number ID (demo)', 'ID Nomor Telepon Meta (demo)'), 'phoneId', '109283746510293', 'text', false)}
-          ${field(uiT('Permanent Access Token (demo)', 'Token Akses Permanen (demo)'), 'token', 'EAAJ-sela-demo-token-••••••••', 'text', false)}
-          <small class="ui-field-hint">${uiT('Prototype simulation — no live WhatsApp webhook is called until backend integration.', 'Simulasi prototipe — belum memanggil webhook WhatsApp asli sebelum integrasi backend.')}</small>
-        </div>
-      ` : `
-        <div class="ui-qr-stage">
-          ${qrSvg}
-          <ol class="ui-qr-steps">
-            <li>${uiT('Open WhatsApp on the business phone for', 'Buka WhatsApp di ponsel bisnis untuk')} <b>${E(acc.name)}</b></li>
-            <li>${uiT('Tap Settings → Linked Devices → Link a Device', 'Ketuk Setelan → Perangkat Tertaut → Tautkan Perangkat')}</li>
-            <li>${uiT('Point your phone camera at this code to authorize Sela', 'Arahkan kamera ponsel ke kode ini untuk mengotorisasi Sela')}</li>
-          </ol>
-        </div>
-      `}
+      <div class="ui-connect-box">
+        <b>${uiT('Local demo only','Hanya demo lokal')}</b>
+        <p>${uiT('Test this sender and its team permissions using sample chats. No phone is linked and no WhatsApp messages are sent or imported.', 'Uji pengirim dan izin tim dengan chat contoh. Tidak ada ponsel yang ditautkan atau pesan WhatsApp yang dikirim atau diimpor.')}</p>
+      </div>
       ${UI.dialogFooter(
         isNew ? `<button type="button" class="btn secondary" ${action('editAccount', acc.id)}>${I('chevron-left', 14)}${uiT('Back to access', 'Kembali ke akses')}</button>` : '',
-        `${btn('', uiT('Later', 'Nanti'), 'close')}<button type="button" class="btn primary" ${action('authorizeAccount', acc.id)}>${I('check', 15)}${isCloud ? uiT('Verify & connect API', 'Verifikasi & hubungkan API') : uiT('Simulate QR scan & authorize', 'Simulasikan pindai QR & otorisasi')}</button>`
+        `${btn('', uiT('Later', 'Nanti'), 'close')}<button type="button" class="btn primary" ${action('authorizeAccount', acc.id)}>${I('check', 15)}${uiT('Simulate connection', 'Simulasikan koneksi')}</button>`
       )}
     `;
-    showModal(uiT('Connect & authorize WhatsApp', 'Hubungkan & otorisasi WhatsApp'), html);
+    showModal(uiT('Test account connection', 'Uji koneksi akun'), html);
   },
 
   /* Safe Delete Account Modal with Target Account Migration Chooser */

@@ -83,29 +83,29 @@ function noticeCount(){
   return openTasks+openHandovers+pausedJobs;
 }
 let chatListLimit=60;
-function chatRows(rows=filtered()){
+function chatRows(rows=filtered(),work=workIndex()){
   if(!rows.length)return empty('search-x','Tidak ada percakapan','Ubah kata pencarian atau pilih akun lain.');
   const shown=rows.slice(0,chatListLimit);
   if(U.chat&&!shown.some(c=>c.id===U.chat)){const sel=rows.find(c=>c.id===U.chat);if(sel)shown.push(sel);}
-  const html=shown.map(c=>`<div class="chatitem ${selectionMode()?'in-selection':''}">${selectionMode()?selectInput(c):''}<button type="button" class="chatrow ${U.chat===c.id?'sel':''}" ${selectionMode()?wbAct('col:selectRow',c.id):action('chat',c.id)} ${U.chat===c.id?'aria-current="true"':''}>${who(c,32)}<span class="rowbody"><span class="line1"><b>${E(c.name)}</b><time>${E(c.time)}</time></span><span class="preview">${E(chatPreview(c))}</span><span class="rowmeta">${accountTag(c.acc)}<span class="row-icons">${isPinned(c)?I('pin',11):''}${can(c,'favorites')&&(c.favorite??c.star)?I('star',11):''}${c.unread?`<i class="unread">${c.unread}</i>`:''}</span></span></span></button>${selectionMode()?'':wbBtn('chevron-down','Tindakan untuk '+c.name,'rowMenu',c.id,'rowmore')}</div>`).join('');
+  const html=shown.map(c=>`<div class="chatitem ${selectionMode()?'in-selection':''}">${selectionMode()?selectInput(c):''}<button type="button" class="chatrow ${U.chat===c.id?'sel':''}" ${selectionMode()?wbAct('col:selectRow',c.id):action('chat',c.id)} ${U.chat===c.id?'aria-current="true"':''}>${who(c,32)}<span class="rowbody"><span class="line1"><b>${E(c.name)}</b><time>${E(c.time)}</time></span><span class="preview">${E(chatPreview(c))}</span><span class="rowmeta">${accountTag(c.acc)}${workBadge(c,work)}<span class="row-icons">${isPinned(c)?I('pin',11):''}${can(c,'favorites')&&(c.favorite??c.star)?I('star',11):''}${c.unread?`<i class="unread">${c.unread}</i>`:''}</span></span></span></button>${selectionMode()?'':wbBtn('chevron-down','Tindakan untuk '+c.name,'rowMenu',c.id,'rowmore')}</div>`).join('');
   const rem=rows.length-chatListLimit;
   const more=rem>0?`<button type="button" class="btn secondary list-more-btn" ${action('moreChats')}>${uiT(`Show more (${rem} remaining)`,`Tampilkan lagi (${rem} tersisa)`)}</button>`:'';
   return html+more;
 }
-function hasActiveInboxFilter(){return U.acc!=='all'||U.tab!=='Semua'||Boolean(U.q.trim())||Boolean(collectionState.filter)}
-function scopedUnreadCount(){
+function hasActiveInboxFilter(){return U.work!=='team'||U.acc!=='all'||U.tab!=='Semua'||Boolean(U.q.trim())||Boolean(collectionState.filter)}
+function scopedUnreadCount(work=workIndex()){
   const query=U.q.trim().toLowerCase();
-  const membership=savedList(collectionState.filter)?.members;
+  const membership=listChatIds(savedList(collectionState.filter));
   let n=0;
   for(const c of D.chats){
-    if((U.acc==='all'||c.acc===U.acc)&&(!membership||membership.includes(c.id))&&!archived(c)&&c.unread&&chatMatchesQuery(c,query))n++;
+    if((U.acc==='all'||c.acc===U.acc)&&(!membership||membership.includes(c.id))&&!archived(c)&&inWorkView(c,U.work,work)&&c.unread&&chatMatchesQuery(c,query))n++;
   }
   return n;
 }
-function listPane(){const rows=filtered();return `<section class="chatlist" aria-label="Kotak masuk"><div class="listhead"><div class="listtitle"><h1>Kotak masuk <span class="counter" id="chat-count" aria-live="polite" aria-label="Jumlah hasil">${rows.length}</span></h1>${selectionToggle()}${iconBtn('square-pen','Percakapan baru','newChat')}${wbBtn('ellipsis','Menu kotak masuk','inboxMenu')}</div>
-<div class="inbox-filters"><button type="button" class="account-switch" aria-haspopup="menu" aria-expanded="false" title="Filter akun WhatsApp" ${wbAct('accountDropdown')}>${I('layers-3',15)}<span>${U.acc==='all'?'Semua akun':E(account(U.acc).name)}</span>${I('chevron-down',13)}</button>${listSwitcher()}</div>
+function listPane(){const work=workIndex(),rows=filtered(work);return `<section class="chatlist" aria-label="Kotak masuk"><div class="listhead"><div class="listtitle"><h1>Kotak masuk <span class="counter" id="chat-count" aria-live="polite" aria-label="Jumlah hasil">${rows.length}</span></h1>${selectionToggle()}${iconBtn('square-pen','Percakapan baru','newChat')}${wbBtn('ellipsis','Menu kotak masuk','inboxMenu')}</div>
+${workPicker(work)}<div class="inbox-filters"><button type="button" class="account-switch" aria-haspopup="menu" aria-expanded="false" title="Filter akun WhatsApp" ${wbAct('accountDropdown')}>${I('layers-3',15)}<span>${U.acc==='all'?'Semua akun':E(account(U.acc).name)}</span>${I('chevron-down',13)}</button>${listSwitcher()}</div>
 <label class="searchfield">${I('search',14)}<input id="search-list" placeholder="Cari percakapan…" aria-label="Cari percakapan" value="${E(U.q)}">${U.q?`<button type="button" class="search-clear" ${action('clearSearch')} aria-label="Hapus pencarian">${I('x',14)}</button>`:''}</label>
-<div class="filtertabs" role="tablist" aria-label="Filter percakapan">${inboxTabs().map(t=>`<button type="button" role="tab" aria-selected="${U.tab===t}" class="${U.tab===t?'current':''}" ${action('listTab',t)}>${t}${t==='Belum dibaca'?` <span id="unread-tab-count">${scopedUnreadCount()}</span>`:''}</button>`).join('')}</div><div id="filter-reset-slot">${hasActiveInboxFilter()?`<div class="filter-reset-bar"><span>Filter aktif</span><button type="button" ${action('resetInboxFilters')}>Atur ulang filter</button></div>`:''}</div>${selectionToolbar('inbox')}</div><div class="list-scroll">${chatRows(rows)}</div></section>`}
+<div class="filtertabs" role="tablist" aria-label="Filter percakapan">${inboxTabs().map(t=>`<button type="button" role="tab" aria-selected="${U.tab===t}" class="${U.tab===t?'current':''}" ${action('listTab',t)}>${t}${t==='Belum dibaca'?` <span id="unread-tab-count">${scopedUnreadCount(work)}</span>`:''}</button>`).join('')}</div><div id="filter-reset-slot">${hasActiveInboxFilter()?`<div class="filter-reset-bar"><span>Filter aktif</span><button type="button" ${action('resetInboxFilters')}>Atur ulang filter</button></div>`:''}</div>${selectionToolbar('inbox')}</div><div class="list-scroll">${chatRows(rows,work)}</div></section>`}
 function message(m,c,justSent=false){
   const mine=m.kind==='out';
   const title=m.revoked?'<em>Pesan telah dihapus</em>':E(m.text);
@@ -124,6 +124,7 @@ function message(m,c,justSent=false){
     m.starred?I('star',11):'',
     m.edited?'<small>Diedit</small>':'',
     `<time title="${E(sourceTime(m))}">${E(m.time)}</time>`,
+    mine&&m.by&&!m.revoked?'<span class="sent-by">'+E(m.by)+'</span>':'',
     mine&&!m.revoked?`<span class="sent-check" aria-label="Terkirim di demo">${I('check',13)}</span>`:''
   ].join('');
   return `<div class="message ${mine?'out':'in'}${justSent?' just-sent':''}" data-msg="${E(m.id)}">${pickFor(c)&&!m.revoked?selectionBox(m):''}<div class="msggroup">
@@ -139,14 +140,14 @@ function thread(c){
  const note=U.compose==='Catatan';
  const sender=replyAccount(c);
  const chatAcct=account(c.acc);
- const task=D.tasks.find(t=>t.chat===c.id&&!t.done);
+ const task=workIndex().deadlines.get(c.id);
  const timelineHtml=conversationTimeline(c)+scheduleCards(c);
  const detailsOpen=!desk.hidden&&!desk.focus&&U.page==='inbox';
  return `<section class="thread" aria-label="Percakapan ${E(c.name)}"><header class="threadhead">${iconBtn('chevron-left','Daftar percakapan','backList','','back-list')}${who(c,32)}<div class="grow"><div class="thread-title-row"><h2 class="thread-title"><button type="button" class="switch-name" data-desk="switch" title="Switch chat">${E(c.name)} ${I('chevron-down',13)}</button></h2><span class="header-acc-pill" title="Akun WhatsApp chat ini"><i class="tiny-dot ${E(chatAcct.tone)}"></i>${E(chatAcct.name)}</span></div><div class="threadsub"><span>${E(c.status)}</span><em>·</em><span>${E(c.owner||'Belum ditugaskan')}</span>${c.group?'<em>·</em><span>Grup WhatsApp</span>':''}</div></div>
 ${c.order?`<button type="button" class="header-order-pill ${c.tracking?.verified?'is-verified':''}" ${action('order',c.id)} title="Rincian pesanan #${E(c.order)}">${I('package',13)}<span>#${E(c.order)}</span>${c.tracking?.verified?I('check',12):''}</button>`:''}
 ${wbBtn('search','Cari di percakapan','wa:find')}${wbBtn('sparkles','Buka panel asisten','inspector','Asisten','header-ai')}<button type="button" class="thread-pill-btn focus-toggle ${desk.focus?'is-active':''}" ${wbAct('focus')} aria-pressed="${desk.focus}" title="${desk.focus?'Akhiri fokus · Esc':'Fokus ke percakapan · F'}">${I('panels-top-left',14)}<span>${desk.focus?'Akhiri fokus':'Fokus'}</span></button><button type="button" class="thread-pill-btn details-toggle ${detailsOpen?'is-active':''}" ${wbAct('toggleDetails','Detail')} aria-pressed="${detailsOpen}" title="Toggle conversation details · ]">${I('panel-right-open',14)}<span>Detail</span></button>${wbBtn('ellipsis','Tindakan percakapan','context')}</header>
-<div class="threadchips ${desk.hidden?'':'inspector-open'}"><button type="button" ${action('changeStatus')}>${I('circle-dot',12)}${E(c.status)}</button><button type="button" ${action('assign')}>${I('user-round',12)}${E(c.owner||'Belum ditugaskan')}</button><button type="button" ${action('tags')}>${I('tag',12)}${E(c.tags[0]||'Label')}</button>${c.disappearSeconds&&can(c,'disappearing')?pill('Pesan sementara','violet','clock-3'):''}</div>
-<div class="timeline-panel"><div class="thread-scroll" data-cid="${E(c.id)}">
+<div class="threadchips ${desk.hidden?'':'inspector-open'}"><button type="button" ${action('changeStatus')}>${I('circle-dot',12)}${E(c.status)}</button><button type="button" ${action('tags')}>${I('tag',12)}${E(c.tags[0]||'Label')}</button>${c.disappearSeconds&&can(c,'disappearing')?pill('Pesan sementara','violet','clock-3'):''}</div>
+${workActions(c)}<div class="timeline-panel"><div class="thread-scroll" data-cid="${E(c.id)}">
 <div class="msgs">${timelineHtml||empty('message-circle','Percakapan baru','Tulis pesan pertama di bawah.')}</div></div>
 <button type="button" class="latest-message" aria-label="Ke pesan terbaru" title="Ke pesan terbaru" ${wbAct('latestMessage')} hidden>${I('chevron-down',19)}</button></div>
 ${task?`<button type="button" class="promise-strip" ${action('taskView',task.id)} title="${E(task.text)}">${I('calendar-clock',14)}<b>Janji</b><span>${E(task.text)}</span><small>${E(formatDate(task.due))}</small>${I('chevron-right',12)}</button>`:''}
@@ -242,12 +243,15 @@ function updateChatList(resetScroll=true) {
  const count=$('#chat-count');
  const unreadEl=$('#unread-tab-count');
  const slot=$('#filter-reset-slot');
+ const work=workIndex();
+ const picker=$('#work-view');
+ if(picker)picker.innerHTML=workOptions(work);
  if(list||count){
-   const rows=filtered();
-   if(list){const top=list.scrollTop;list.innerHTML=chatRows(rows);list.scrollTop=resetScroll?0:top;}
+   const rows=filtered(work);
+   if(list){const top=list.scrollTop;list.innerHTML=chatRows(rows,work);list.scrollTop=resetScroll?0:top;}
    if(count)count.textContent=rows.length;
  }
- if(unreadEl)unreadEl.textContent=scopedUnreadCount();
+ if(unreadEl)unreadEl.textContent=scopedUnreadCount(work);
  const clearBtn=$('.chatlist .search-clear');
  const field=$('.chatlist .searchfield');
  if(field){

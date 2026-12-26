@@ -6,6 +6,23 @@ This project follows [Semantic Versioning](https://semver.org/) (`v0.x.y` during
 
 ## [Unreleased]
 
+## [v0.5.0] — Review build
+
+This build is for review on `review/v0.5.0`. The workspace still uses local data format 3. No reset is required.
+
+### Added
+- Team inbox queues for ownership, unanswered conversations, waiting customers, follow-ups, overdue tasks, handovers and resolved work. Reading a message or adding a note preserves the reply requirement.
+- Daily timelines in Lists combine messages, image previews, attachments and tasks from multiple demo accounts. Save individual messages or select source chats and apply text, filename and media filters. Open the source message or create a linked follow-up from the timeline.
+- Search tasks by assignee, account, chat, order, deadline, linked message or filename. Mobile task cards show both the owner and deadline.
+- Conversation controls for claiming, following up, resolving and reopening work. New simulated inbound messages reopen conversations that were waiting or resolved.
+- A short [review guide](README.md) with sample workflows and the remaining steps for a live pilot.
+
+### Changed
+- Handover acceptance is limited to the intended active recipient while the original owner still holds the chat. Only that owner’s open tasks transfer. A pending request can be cancelled before removing a member.
+- Outgoing demo messages show the operator. Scheduled sends retain the scheduling operator in the message and activity history.
+- Account setup identifies simulated connections and no longer asks for tokens or displays a mock code for scanning. Clearing all conversations now warns that user-created data is included.
+- Deleting a conversation removes saved message references, incident links and assistant history. Undo restores them.
+
 ### Fixed
 - Internal notes and customer replies now keep separate drafts. Existing drafts saved in internal note mode stay private when using Reply.
 - Viewers can post internal notes and inspect tasks. Forwarding, sharing and task changes require an authorized operator.

@@ -25,7 +25,7 @@ function dataBackupSettings(){
   const isMgr=canManageWorkspace();
   const warn=!isMgr?UI.callout({tone:'amber',icon:'lock-keyhole',title:uiT('Read-only workspace data','Data ruang kerja baca-saja'),text:uiT('Only Head Admin or Supervisor can import, reset, or clear workspace data.','Hanya Head Admin atau Supervisor yang dapat mengimpor, mengatur ulang, atau mengosongkan data ruang kerja.')}):'';
   const acts=btn('download','Ekspor cadangan JSON','exportWorkspace')+
-    (isMgr?btn('upload','Impor cadangan JSON','importWorkspace')+btn('rotate-ccw','Atur ulang demo','resetDemo')+btn('trash-2','Kosongkan data demo','clearWorkspace','','danger'):'');
+    (isMgr?btn('upload','Impor cadangan JSON','importWorkspace')+btn('rotate-ccw','Atur ulang demo','resetDemo')+btn('trash-2',uiT('Delete all conversations','Hapus semua percakapan'),'clearWorkspace','','danger'):'');
   return warn+`<section class="record feature-panel">
     ${cardTitle('download',uiT('Workspace backup & reset','Cadangan & reset ruang kerja'),uiT('Export, import, or reset local prototype data.','Ekspor, impor, atau atur ulang data prototipe lokal.'))}
     ${storageMeta()}
