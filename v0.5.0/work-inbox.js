@@ -1,0 +1,180 @@
+// Keep work queues independent of read receipts, and derive them from the
+// same messages, case status and deadlines used by the thread and board.
+const WORK_VIEWS={
+  team:['Team inbox','Kotak masuk tim'],
+  mine:['My conversations','Percakapan saya'],
+  unassigned:['Unassigned','Belum ditugaskan'],
+  reply:['Needs reply','Perlu dibalas'],
+  waiting:['Waiting for customer','Menunggu pelanggan'],
+  today:['Follow up today','Tindak lanjut hari ini'],
+  overdue:['Overdue','Lewat tenggat'],
+  handover:['Handovers to me','Serah terima untuk saya'],
+  resolved:['Resolved','Selesai']
+};
+const workLabel=key=>uiT(...WORK_VIEWS[key]);
+const UNASSIGNED='Belum ditugaskan';
+
+function replyState(c){
+  if(c.status==='Selesai')return 'resolved';
+  if(c.status==='Menunggu')return 'waiting';
+  const last=c.messages.findLast(m=>!m.removed&&!m.revoked&&!isExpired(m));
+  if(!last)return '';
+  return last.kind==='in'?'reply':'waiting';
+}
+
+function workIndex(now=Date.now()){
+  const me=currentAdmin(), day=localInput(now).slice(0,10);
+  const deadlines=new Map(), today=new Set(), overdue=new Set();
+  for(const t of D.tasks){
+    if(t.done||!t.chat)continue;
+    if(t.due.slice(0,10)===day)today.add(t.chat);
+    if(Date.parse(t.due+'+07:00')<now)overdue.add(t.chat);
+    if(!deadlines.has(t.chat)||t.due<deadlines.get(t.chat).due)deadlines.set(t.chat,t);
+  }
+  const myId=D.team.find(m=>m.name===me)?.id;
+  const incoming=new Set(D.handovers.filter(h=>!h.done&&(h.toId?h.toId===myId:h.to===me)).map(h=>h.chat));
+  return {me,deadlines,today,overdue,incoming};
+}
+
+function inWorkView(c,key,work){
+  const open=c.status!=='Selesai';
+  switch(key){
+    case 'mine':return open&&c.owner===work.me;
+    case 'unassigned':return open&&(!c.owner||c.owner===UNASSIGNED);
+    case 'today':return work.today.has(c.id);
+    case 'overdue':return work.overdue.has(c.id);
+    case 'handover':return work.incoming.has(c.id);
+    case 'reply':case 'waiting':case 'resolved':return replyState(c)===key;
+    default:return true;
+  }
+}
+
+function workOptions(work){
+  const keys=Object.keys(WORK_VIEWS);
+  const counts=Object.fromEntries(keys.map(key=>[key,0]));
+  const ids=listChatIds(savedList(collectionState.filter)),q=U.q.trim().toLowerCase();
+  for(const c of D.chats){
+    if(archived(c)||(U.acc!=='all'&&c.acc!==U.acc)||(ids&&!ids.includes(c.id))||!chatMatchesQuery(c,q))continue;
+    for(const key of keys)if(inWorkView(c,key,work))counts[key]++;
+  }
+  return keys.map(key=>`<option value="${key}" ${U.work===key?'selected':''}>${workLabel(key)} (${counts[key]})</option>`).join('');
+}
+
+function workPicker(work){
+  return `<label class="work-picker">${I('inbox',16)}<select id="work-view" aria-label="${uiT('Work queue','Antrean kerja')}">${workOptions(work)}</select>${I('chevron-down',14)}</label>`;
+}
+
+function workBadge(c,work){
+  const key=work.overdue.has(c.id)?'overdue':work.today.has(c.id)?'today':replyState(c);
+  if(!key)return '';
+  const task=work.deadlines.get(c.id);
+  const title=(key==='overdue'||key==='today')?task.text+' · '+formatDate(task.due)+' WIB':workLabel(key);
+  return `<span class="work-badge ${key}" title="${E(title)}">${workLabel(key)}</span>`;
+}
+
+function selectWorkView(key){
+  if(!Object.hasOwn(WORK_VIEWS,key))return;
+  U.work=key;
+  U.tab='Semua';
+  U.mobile='list';
+  chatListLimit=60;
+  collectionState.ids.clear();
+  const rows=filtered();
+  if(!rows.some(c=>c.id===U.chat)){
+    U.chat=rows[0]?.id||'';
+    U.compose=active()?.delivery||'Balasan';
+    desk.messageEdit=null;
+    picking=null;
+    if(desk.inspector==='Search'){inChatSearch=null;desk.inspector='Detail'}
+  }
+  go('inbox');
+  if(active())updateJumpLocation(active());
+  else history.replaceState(null,'',location.pathname+location.search);
+}
+
+document.addEventListener('change',e=>{
+  if(e.target.id==='work-view')selectWorkView(e.target.value);
+});
+
+function workActions(c){
+  const pending=D.handovers.find(h=>!h.done&&h.chat===c.id);
+  const closed=c.status==='Selesai';
+  const take=c.owner===UNASSIGNED&&!closed;
+  const viewOnly=isViewer();
+  const control=(icon,label,act,id='',style='')=>
+    `<button type="button" class="${style}" ${action(act,id)} aria-label="${E(label)}" title="${E(label)}">${I(icon,13)}<span>${E(label)}</span></button>`;
+  const owner=take?uiT('Take chat','Ambil chat'):c.owner;
+  return `<div class="work-actions">
+    ${viewOnly?`<span>${E(c.owner)}</span>`:control('user-round',owner,take?'claimChat':'assign',c.id,'work-owner')}
+    ${pending?control('repeat-2',uiT('Handover','Serah terima'),'nav','shift','pending-transfer'):''}
+    ${viewOnly?'':control('calendar-check-2',uiT('Follow up','Tindak lanjut'),'addTask',c.id)}
+    ${viewOnly?'':control(closed?'rotate-ccw':'check',closed?uiT('Reopen','Buka kembali'):uiT('Resolve','Selesaikan'),'setStatus',closed?'Ditangani':'Selesai','work-resolve')}
+  </div>`;
+}
+
+function incomingWork(c){
+  if(c.status==='Selesai'||c.status==='Menunggu'){
+    c.status=c.owner===UNASSIGNED?'Baru':'Ditangani';
+    log(c,uiT('Reopened by incoming message','Dibuka kembali oleh pesan masuk'));
+  }
+  c.archived=false;
+}
+
+// Use the original member identity, even if another person later uses that name.
+function eligibleRecipients(){
+  ensureGovernance();
+  return D.team.filter(m=>m.role!=='viewer');
+}
+function handoverRecipient(h){
+  return eligibleRecipients().find(m=>h.toId?m.id===h.toId:m.name===h.to);
+}
+function canAcceptHandover(h){
+  const recipient=handoverRecipient(h);
+  return !h.done&&recipient&&recipient.name===currentAdmin()&&chat(h.chat)?.owner===h.from;
+}
+function handoverButtons(h){
+  const open=btn('message-circle','Buka chat','linkedChat',h.chat);
+  if(h.done)return open;
+  const accept=canAcceptHandover(h)?btn('check','Terima kasus','acceptShift',h.id,'primary'):'';
+  const cancel=canManageWorkspace()||(!isViewer()&&h.from===currentAdmin())?
+    btn('x',uiT('Cancel request','Batalkan permintaan'),'cancelShift',h.id):'';
+  const stale=!handoverRecipient(h)||chat(h.chat)?.owner!==h.from;
+  return `<div class="tools-line wrap">${stale?pill(uiT('Request needs review','Permintaan perlu ditinjau'),'amber'):''}${open}${cancel}${accept}</div>`;
+}
+
+function acceptHandover(id){
+  const h=D.handovers.find(item=>item.id===id);
+  if(!h||!canAcceptHandover(h)){
+    notify(uiT('Only the current recipient can accept a valid request','Hanya penerima yang dapat menerima permintaan yang masih berlaku'));
+    return;
+  }
+  const c=chat(h.chat);
+  h.done=true;
+  h.acceptedAt=Date.now();
+  c.owner=currentAdmin();
+  h.to=c.owner;
+  for(const t of D.tasks)if(t.chat===h.chat&&!t.done&&t.owner===h.from)t.owner=c.owner;
+  log(c,'Serah terima diterima oleh '+h.to);
+  refresh('Kasus dan tugas terkait dialihkan');
+}
+function cancelHandover(id){
+  const h=D.handovers.find(item=>item.id===id);
+  if(!h||h.done||(!canManageWorkspace()&&h.from!==currentAdmin()))return;
+  D.handovers=D.handovers.filter(item=>item!==h);
+  const c=chat(h.chat);
+  if(c)log(c,uiT('Handover cancelled','Serah terima dibatalkan')+' · '+h.to);
+  refresh(uiT('Handover cancelled','Serah terima dibatalkan'));
+}
+
+// Refresh time-sensitive queues even if the inbox has been idle all day.
+let workMinute='';
+function refreshDeadlines(){
+  if(!workspaceReady||document.hidden||!$('#work-view'))return;
+  if(popupSource||document.activeElement===$('#work-view'))return;
+  const minute=localInput(Date.now());
+  if(minute===workMinute)return;
+  workMinute=minute;
+  updateChatList(false);
+}
+setInterval(refreshDeadlines,15000);
+document.addEventListener('visibilitychange',refreshDeadlines);
