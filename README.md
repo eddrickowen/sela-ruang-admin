@@ -1,6 +1,6 @@
 # Sela Ruang Admin · v0.5.0 review
 
-Sela brings work from several WhatsApp-style accounts into one inbox. A sales admin can find a transfer receipt, give the follow-up to a colleague and return to the original conversation.
+Sela brings work from several WhatsApp-style accounts into one inbox. Team members can group related messages and files, assign follow-ups and return to the original conversations.
 
 **Use sample data only.** Account connections, messages and team members are simulated. This build cannot link a personal WhatsApp number, import an employee’s chat history or share work between computers. Data lives in the current browser profile. Switching the acting team member demonstrates permissions without authenticating anyone.
 
@@ -8,13 +8,15 @@ Sela brings work from several WhatsApp-style accounts into one inbox. A sales ad
 
 Download [sela-standalone.html](./sela-standalone.html) with GitHub’s **Download raw file** button and open it in a desktop browser. For a stable local origin, run `python3 -m http.server 8000 --bind 127.0.0.1` in the repository and visit [the workspace](http://127.0.0.1:8000/). The standalone file and the hosted site have separate browser storage.
 
-### Collect payment evidence across accounts
+### Grouped Chat
 
-1. In Nadia Putri’s chat, open the menu on the dispatch image. Choose **Save to list** and name it **BookD Transfer**. For several messages, use **Select messages** and then **Save to list**.
-2. In Tim Gudang, save the PDF to the same list. This adds references to the selected messages. It sends nothing to either conversation.
-3. Open **Lists → BookD Transfer**. The timeline shows the originating chat and account. Choose a day in Jakarta time (WIB), filter for images or files, or search for a filename. Select the thumbnail for a larger view.
-4. Choose **+ Task** under the image. Set an owner and deadline. Open **Tasks** and search for `dispatch` to find the follow-up through its original attachment. Open the task to mark it done or review its source.
-5. Choose **Go to message** to see the surrounding conversation. Check the sender in the composer before replying.
+Group messages by any topic your team chooses.
+
+1. Within a chat, choose **Select messages**, select the related messages and choose **Group messages**.
+2. To collect messages across chats or accounts, choose **Save to list**. Name the list or select an existing one. Saving messages does not forward them.
+3. Open your list in **Lists** to browse by day (WIB), filter images and files, or search by filename. Each item shows its original chat and account.
+4. Choose **+ Task** to assign a follow-up with a deadline. In **Tasks**, search by task name or linked filename.
+5. Choose **Go to message** to return to the original conversation.
 
 ### Collect matching messages automatically
 
