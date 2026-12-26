@@ -224,6 +224,11 @@ function openWorkspaceMenu(anchor){
  const adminRows=D.team.map(m=>[
    'act-as-'+m.name,'user-round',`${m.name} (${roleLabel(m.role)})`,()=>runAction('switchAdmin',m.name),m.name===activeAdm?I('check',14):''
  ]);
+ const siteBase='/sela-ruang-admin/';
+ const versionRows=[
+   ['version-main','panel-top',en?'Main · current published version':'Main · versi terbit saat ini',()=>window.location.assign(siteBase)],
+   ['version-050','layers-2','v0.5.0',()=>window.location.assign(siteBase+'v0.5.0/')]
+ ];
  actionMenu(anchor,'workspaceMenu',en?'Workspace & access':'Ruang kerja & akses',[
    [en?'Acting as (role preview)':'Bertindak sebagai (pratinjau peran)',adminRows],
    [en?'WhatsApp accounts':'Akun WhatsApp',acctRows],
@@ -236,7 +241,8 @@ function openWorkspaceMenu(anchor){
      ['ws-backup','download',en?'Export JSON backup':'Ekspor cadangan JSON',()=>runAction('exportWorkspace','')],
      ['ws-fs','maximize',document.fullscreenElement?(en?'Exit fullscreen':'Keluar layar penuh'):(en?'Browser fullscreen':'Layar penuh browser'),()=>fullScreen()],
      ['ws-keys','circle-help',en?'Keyboard shortcuts':'Pintasan keyboard',()=>showKeys(),'<kbd>?</kbd>']
-   ]]
+   ]],
+   [en?'Published versions':'Versi terbit',versionRows]
  ],'workspace-popup',headerHtml);
 }
 function openMediaViewMenu(anchor){
