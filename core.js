@@ -1,7 +1,13 @@
 const KEY='sela.demo.workspace.3';
 const UI_KEY='sela.demo.ui.3';
-let D;try{const x=JSON.parse(localStorage.getItem(KEY));D=x?.ver===3?x:baseData()}catch{D=baseData()}
-const U={page:'inbox',chat:'c0',acc:'all',tab:'Semua',q:'',detail:'Detail',compose:'Balasan',board:'Percakapan',tasktab:'Terbuka',settings:'Akun',mobile:'list',nav:false,side:false,contactQ:'',aiTab:'Asisten',globalQ:'',aiChat:'c0',aiResponse:'',modal:null,selectedText:'',noteDraft:{},contactTab:'Semua',includeArchived:false};
+let D, savedWorkspace, saveError='';
+let workspaceReady=false, stagingImport=false;
+try {
+  savedWorkspace=localStorage.getItem(KEY);
+  const stored=JSON.parse(savedWorkspace);
+  D=stored?.ver===3?stored:baseData();
+} catch { D=baseData() }
+const U={page:'inbox',chat:'c0',acc:'all',tab:'Semua',q:'',detail:'Detail',compose:'Balasan',board:'Percakapan',tasktab:'Terbuka',settings:'Akun',mobile:'list',nav:false,side:false,contactQ:'',aiTab:'Asisten',globalQ:'',aiChat:'c0',aiResponse:'',modal:null,selectedText:'',contactTab:'Semua',includeArchived:false};
 try{
   const saved=JSON.parse(sessionStorage.getItem(UI_KEY));
   if(saved&&typeof saved==='object'){
@@ -29,6 +35,7 @@ const account=id=>D.accounts.find(a=>a.id===id)||D.accounts[0];
 const replyAccount=c=>account(c?.replyAcc||c?.acc);
 const chat=id=>D.chats.find(c=>c.id===id);
 const active=()=>chat(U.chat);
+const draftField=mode=>mode==='Catatan'?'noteDraft':'draft';
 function staffList(){
   if(!Array.isArray(D.staff)||!D.staff.length)D.staff=STAFF.filter(s=>s!=='Belum ditugaskan');
   return [...D.staff,'Belum ditugaskan'];
@@ -42,16 +49,56 @@ function queueDraftSave(){
  clearTimeout(draftTimer);
  draftTimer=setTimeout(save,250);
 }
+function warnUnsaved(message, retry=true){
+  saveError=message;
+  pendingUndo=null;
+  clearTimeout(notify.timer);
+  const el=$('#toast');
+  el.classList.add('show');
+  el.setAttribute('role','alert');
+  el.innerHTML=I('circle-alert',17)+'<span>'+E(message)+'</span>';
+  if(retry){
+    const button=document.createElement('button');
+    button.className='toast-undo';
+    button.textContent=uiT('Retry','Coba lagi');
+    button.onclick=()=>{if(save())notify(uiT('Saved','Tersimpan'))};
+    el.append(button);
+  }
+  if(modal.open)modalError(message);
+  return false;
+}
 function save(){
- clearTimeout(draftTimer);
- draftTimer=null;
- saveUIState();
- try{localStorage.setItem(KEY,JSON.stringify(D));return true}catch{notify('Penyimpanan browser penuh. Perubahan sesi ini tersimpan sementara.');return false}}
+  if(!workspaceReady||stagingImport)return false;
+  clearTimeout(draftTimer);
+  draftTimer=null;
+  try{
+    // Also protect older browsers without Web Locks against stale snapshots.
+    if(localStorage.getItem(KEY)!==savedWorkspace){
+      return warnUnsaved(uiT('Another tab changed this workspace. Changes here are unsaved. Export them before reloading.',
+        'Ruang kerja berubah di tab lain. Perubahan belum tersimpan. Ekspor sebelum memuat ulang.'),false);
+    }
+    const next=JSON.stringify(D);
+    if(next!==savedWorkspace)localStorage.setItem(KEY,next);
+    savedWorkspace=next;
+  }catch{
+    return warnUnsaved(uiT('Changes not saved. Check browser storage and retry.',
+      'Perubahan belum tersimpan. Periksa penyimpanan browser dan coba lagi.'));
+  }
+  saveUIState();
+  if(saveError){
+    saveError='';
+    $('#toast').classList.remove('show');
+    $('#toast').setAttribute('role','status');
+    clearModalError();
+  }
+  return true;
+}
 window.addEventListener('pagehide',()=>{if(draftTimer!==null&&draftTimer!==undefined)save()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&draftTimer!==null&&draftTimer!==undefined)save()});
 function log(c,text){c.log.unshift({text,at:Date.now(),time:clockNow()});if(c.log.length>60)c.log.length=60;}
 let pendingUndo=null;
 function notify(text,undoFn=null){
+ if(saveError)return;
  const el=$('#toast');
  pendingUndo=typeof undoFn==='function'?undoFn:null;
  el.innerHTML=I('circle-check',17)+`<span>${E(text)}</span>`+(pendingUndo?`<button type="button" class="toast-undo" data-act="runUndo">Urungkan</button>`:'');
@@ -69,7 +116,7 @@ function openChat(id){
  if(changed){if(desk.inspector==='Search'){desk.inspector=inChatSearch?.prior||'Detail';inChatSearch=null;}picking=null;U.compose=c.delivery||'Balasan';}
  U.selectedText='';
  const wasUnread=Boolean(c.unread);
- if(wasUnread){c.unread=0;save()}else saveUIState();
+ if(wasUnread&&!isViewer()){c.unread=0;save()}else saveUIState();
  if(changed||$('.panes')?.classList.contains('mobile-list')||desk.navigated!=='inbox')paintConversation(c);
  else if(wasUnread)updateChatList(false);
  updateJumpLocation(c);

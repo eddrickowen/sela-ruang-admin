@@ -59,6 +59,12 @@ function msgMenu(c,id,anchor,point=null){
     runAction(action,id);
   }];
   const pinned=c.pins.some(p=>p.mid===id&&p.text===selection);
+  if(isViewer()){
+    actionMenu(anchor,'message','Tindakan pesan',[
+      ['Sela',[sela('newNote','lock-keyhole','Catatan internal'),sela('askSelected','sparkles','Tanya AI')]]
+    ],'message-popup','',point);
+    return;
+  }
   const standard=[
     ...wa('quotes','quote','corner-down-left','Balas'),
     ...wa('reactions','react','smile','Beri reaksi'),
@@ -120,7 +126,7 @@ function currentMessageEdit(c){
 function startMessageEdit(c,m){
   closeModal();
   showThreadOnlyIfNeeded();
-  U.compose='Balasan';
+  U.compose=c.delivery='Balasan';
   desk.messageEdit={chat:c.id,id:m.id,text:m.text};
   refreshComposer(c);
   const input=$('#composer');
@@ -133,8 +139,9 @@ function cancelMessageEdit(){
 function saveMessageEdit(c,text){
   const update=currentMessageEdit(c);
   if(!update)return;
-  if(!account(c.acc).online){notify('Sambungkan akun untuk menyimpan edit');return}
   const m=selectedMessage(c,update.id);
+  const check=canSendAs(account(m?.fromAcc||c.acc),c);
+  if(!check.ok){notify(check.reason);return}
   if(!can(c,'edit')||!m||!editable(m)){cancelMessageEdit();notify('Pesan ini sudah tidak dapat diedit');return}
   if(!text&&!m.file){notify('Isi pesan sebelum menyimpan');return}
   m.text=text;

@@ -4,6 +4,19 @@ All notable changes to **Sela Ruang Admin** are documented in this file.
 
 This project follows [Semantic Versioning](https://semver.org/) (`v0.x.y` during frontend prototype development prior to backend integration).
 
+## [Unreleased]
+
+### Fixed
+- Internal notes and customer replies now keep separate drafts. Existing drafts saved in internal note mode stay private when using Reply.
+- Viewers can post internal notes and inspect tasks. Forwarding, sharing and task changes require an authorized operator.
+- Backup imports validate version 3 records and attachments before replacing local data. Failed imports preserve the previous workspace.
+- On browsers with Web Locks, one tab edits the workspace at a time. Other tabs wait and load the latest data when the editor closes. Older browsers check for a changed snapshot before saving.
+- Scheduled messages recheck the scheduling member’s access. Older jobs without an operator and jobs migrated to another sender pause for review.
+- Storage errors stay visible until a successful save. Retry after freeing browser storage.
+
+### Tests
+- Run `python3 build-standalone.py` and then `python3 tests/test_workspace.py` with Python Playwright and Chromium installed. The suite runs against both the source and standalone pages using a temporary local server and isolated browser contexts.
+
 ## [v0.4.4] - 2026-12-07
 
 ### Fixed

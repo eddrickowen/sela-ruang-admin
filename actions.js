@@ -1,6 +1,11 @@
-function refresh(text,undoFn=null){save();render();if(text)notify(text,undoFn)}
+function refresh(text,undoFn=null){
+ const persisted=save();
+ render();
+ if(persisted&&text)notify(text,undoFn);
+ return persisted;
+}
 function done(text,undoFn=null){closeModal();refresh(text,undoFn)}
-function writeDraft(c,text){c.draft=text;U.compose=c.delivery='Balasan';closeModal();U.acc='all';U.q='';U.tab='Semua';openChat(c.id);refreshComposer(c);save();$('#composer')?.focus();notify('Draf siap disunting')}
+function writeDraft(c,text){if(!requireEditor())return;c.draft=text;U.compose=c.delivery='Balasan';closeModal();U.acc='all';U.q='';U.tab='Semua';openChat(c.id);refreshComposer(c);save();$('#composer')?.focus();notify('Draf siap disunting')}
 function showTask(t){
   if(!t)return;
   const linked=chat(t.chat);
@@ -16,10 +21,10 @@ function showTask(t){
   const msgBlock=linkedMsgs.length?`<div class="task-linked-msgs"><div class="task-msg-head"><span>${I('message-square-text',13)}${uiT(`Linked messages (${linkedMsgs.length})`,`Pesan terkait (${linkedMsgs.length})`)}</span></div><div class="shelf-list">${linkedMsgs.map(m=>`<button type="button" class="shelf-item-card is-compact" data-desk="taskMsg" data-id="${E(linked.id+'|'+m.id)}"><span class="shelf-ic">${I('message-circle',14)}</span><span class="shelf-copy"><b>${E(m.text||m.file?.name||uiT('Attachment','Lampiran'))}</b><small>${E((m.kind==='out'?(m.by||uiT('Team','Tim')):(m.sender||linked.name))+' · '+(m.time||''))}</small></span>${I('chevron-right',14)}</button>`).join('')}</div></div>`:'';
   showModal(uiT('Task details','Rincian tugas'),
     `<h3 class="modal-subtitle">${E(t.text)}</h3>${kv}${msgBlock}`+
-    UI.dialogFooter(
+    (isViewer() ? (linked?btn('message-circle',uiT('Open chat','Buka chat'),'linkedChat',t.chat):'') : UI.dialogFooter(
       `${btn('trash-2',uiT('Delete','Hapus'),'deleteTask',t.id,'danger')}${linked?btn('message-circle',uiT('Open chat','Buka chat'),'linkedChat',t.chat):''}`,
       `${btn('pen-line',uiT('Edit','Ubah'),'editTask',t.id)}${btn('check',t.done?uiT('Reopen','Buka kembali'):uiT('Mark done','Tandai selesai'),'toggleTask',t.id,'primary')}`
-    )
+    ))
   );
 }
 function addNewChat(){
@@ -59,7 +64,7 @@ function updateSlashMenu(input){
 }
 function applySlashSelection(idx=slashIndex){
   const input=$('#composer'),c=active(),s=slashItems[idx];
-  if(!input||!c||!s||!slashSpan)return;
+  if(!input||!c||!s||!slashSpan||U.compose==='Catatan')return;
   const [start,end]=slashSpan;
   const expanded=fillText(c,s.text,s.key);
   const nextVal=input.value.slice(0,start)+expanded+input.value.slice(end);
@@ -72,7 +77,17 @@ function applySlashSelection(idx=slashIndex){
   closeSlashMenu();
   input.focus({preventScroll:true});
 }
+const viewerActions = new Set([
+ 'clearSearch','moreChats','toggleIncludeArchived','switchAdmin','resetInboxFilters',
+ 'menu','close','nav','chat','linkedChat','backList','openDetails','hideDetails',
+ 'detailTab','listTab','filterAccount','accountsFilter','orderFiles','jumpMore',
+ 'search','notices','chatMenu','order','composeTab','newNote','send','file',
+ 'messageMenu','askSelected','taskView','boardTab','boardCard','contactCard',
+ 'contactTab','taskTab','aiTab','testTool','settingsTab',
+ 'exportContactsCSV','exportReportsCSV','exportWorkspace'
+]);
 function runAction(a,id){
+ if(!viewerActions.has(a)&&!requireEditor())return;
  const c=active();
  switch(a){
  case 'pickSlash':applySlashSelection(Number(id));break;
@@ -83,6 +98,7 @@ function runAction(a,id){
    ensureGovernance();
    if(!D.team.some(m=>m.name===id))return;
    D.prefs.activeAdmin=id;
+   desk.messageEdit=null;
    // Reset chat replyAcc if new admin isn't authorized on that alternate sender
    for(const ch of D.chats){
      if(ch.replyAcc&&!isStaffAuthorizedOnAccount(account(ch.replyAcc),id))delete ch.replyAcc;
@@ -199,7 +215,7 @@ function runAction(a,id){
  case 'newChat':addNewChat();break;
  case 'search':openPalette();break;
  case 'notices':{
-   D.noticesRead=true;save();render();
+   if(!isViewer()){D.noticesRead=true;save();render()}
    const paused=D.chats.flatMap(ch=>(ch.outbox||[]).filter(j=>j.state==='paused').map(j=>choice('clock-3',ch.name+' · '+(j.text||j.file?.name||uiT('Paused schedule','Jadwal dijeda')),'linkedChat',ch.id,j.reason||uiT('Paused','Dijeda'))));
    const openHandovers=D.handovers.filter(h=>!h.done).map(h=>choice('repeat-2',(chat(h.chat)?.name||uiT('Case','Kasus'))+' · '+h.text,'nav','shift',h.from+' → '+h.to));
    const openTasks=D.tasks.filter(t=>!t.done).map(t=>choice('calendar-check-2',t.text,'taskView',t.id,formatDate(t.due)+' · '+t.owner));
@@ -433,8 +449,8 @@ function runAction(a,id){
      const file=picker.files?.[0];if(!file)return;
      try{
        const parsed=JSON.parse(await file.text());
-       if(!parsed||typeof parsed!=='object'||!Array.isArray(parsed.accounts)||!Array.isArray(parsed.chats)||!parsed.accounts.length){
-         notify('Format file cadangan tidak valid');return;
+       if(!validBackup(parsed)){
+         notify(uiT('Invalid backup. Workspace unchanged.','Format file cadangan tidak valid'));return;
        }
        U.pendingImport=parsed;
        UI.confirmDialog({
@@ -452,21 +468,7 @@ function runAction(a,id){
  }
  case 'confirmImportWorkspace':{
    if(!canManageWorkspace()){notify(uiT('Only Head Admin or Supervisor can import or reset workspace data','Hanya Head Admin atau Supervisor yang dapat mengimpor atau mengatur ulang data ruang kerja'));return}
-   const parsed=U.pendingImport;U.pendingImport=null;
-   if(!parsed)return;
-   (async()=>{
-     const attachments=parsed._attachments;
-     delete parsed._attachments;
-     D=parsed;D.ver=3;D.prefs||={workspace:'Nusa Studio',name:'Admin',theme:'dark',accent:'green',language:'en',enterSend:true};
-     D.ops||=structuredClone(seedOps);D.tasks||=[];D.rules||=[];D.snippets||=[];D.handovers||=[];D.tools||=[];D.aiHistory||={};
-     ensureGovernance();
-     U.chat=D.chats[0]?.id||'';U.acc='all';
-     if(attachments&&typeof importAllMedia==='function')await importAllMedia(attachments);
-     if(typeof cleanupUnusedMedia==='function')cleanupUnusedMedia();
-     if(typeof loadCollections==='function')loadCollections();
-     applyTheme();save();checkDelivery();closeModal();render();
-     notify('Data ruang kerja berhasil diimpor');
-   })();
+   replaceWorkspace(U.pendingImport);
    break;
  }
  case 'resetDemo':{
@@ -491,8 +493,8 @@ function runAction(a,id){
    if(typeof prepareConversationData==='function')prepareConversationData();
    if(typeof loadCollections==='function')loadCollections();
    if(typeof loadDemoAttachments==='function')loadDemoAttachments();
-   if(typeof cleanupUnusedMedia==='function')cleanupUnusedMedia();
-   applyTheme();done('Data demo dikembalikan');break;
+   applyTheme();done('Data demo dikembalikan');
+   if(!saveError)cleanupUnusedMedia();break;
  }
  case 'clearWorkspace':{
    if(!canManageWorkspace()){notify(uiT('Only Head Admin or Supervisor can import or reset workspace data','Hanya Head Admin atau Supervisor yang dapat mengimpor atau mengatur ulang data ruang kerja'));return}
@@ -511,8 +513,8 @@ function runAction(a,id){
    D.chats=[];D.tasks=[];D.handovers=[];D.aiHistory={};D.ops={cases:[],inc:[],ratings:[],routines:[],media:[]};
    D.demoAssetsReady=true;U.chat='';U.acc='all';U.tab='Semua';U.q='';
    try{sessionStorage.removeItem(UI_KEY)}catch{}
-   if(typeof cleanupUnusedMedia==='function')cleanupUnusedMedia();
-   done('Ruang kerja siap digunakan tim');break;
+   done('Ruang kerja siap digunakan tim');
+   if(!saveError)cleanupUnusedMedia();break;
  }
  }
 }
@@ -530,7 +532,7 @@ document.addEventListener('input',e=>{
   }else if(id==='composer'){
     const c=active();
     if(currentMessageEdit(c))desk.messageEdit.text=e.target.value;
-    else if(c){c.draft=e.target.value;queueDraftSave()}
+    else if(c&&(U.compose==='Catatan'||!isViewer())){c[draftField(U.compose)]=e.target.value;queueDraftSave()}
     autosizeComposer(e.target);updateSlashMenu(e.target);
   }else if(id==='contact-search'){
     U.contactQ=e.target.value;
@@ -583,6 +585,6 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('dragstart',e=>{const item=e.target.closest('[data-drag]');if(item){e.dataTransfer.setData('text/plain',item.dataset.drag);e.dataTransfer.effectAllowed='move'}});
 document.addEventListener('dragover',e=>{const lane=e.target.closest('[data-drop]');if(lane){e.preventDefault();lane.classList.add('over')}});
 document.addEventListener('dragleave',e=>e.target.closest('[data-drop]')?.classList.remove('over'));
-document.addEventListener('drop',e=>{const lane=e.target.closest('[data-drop]');if(!lane)return;e.preventDefault();const x=chat(e.dataTransfer.getData('text/plain'));if(!x)return;const field=U.board==='Kontak'?'rel':'status';x[field]=lane.dataset.drop;log(x,'Kartu dipindah ke '+lane.dataset.drop);refresh('Tahap kartu diperbarui')});
+document.addEventListener('drop',e=>{const lane=e.target.closest('[data-drop]');if(!lane)return;e.preventDefault();if(!requireEditor())return;const x=chat(e.dataTransfer.getData('text/plain'));if(!x)return;const field=U.board==='Kontak'?'rel':'status';x[field]=lane.dataset.drop;log(x,'Kartu dipindah ke '+lane.dataset.drop);refresh('Tahap kartu diperbarui')});
 modal.addEventListener('click',e=>{if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeModal()}});
 

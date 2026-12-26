@@ -138,7 +138,7 @@ function sendFromComposer(c) {
   if(U.compose==='Catatan'){
     if(!text){notify('Isi catatan terlebih dahulu');return}
     c.notes.unshift({id:makeId(),createdAt:Date.now(),after:visibleMessages(c).at(-1)?.id,text,who:currentAdmin(),time:clockNow()});
-    c.draft='';
+    c.noteDraft='';
     log(c,'Catatan tim ditambahkan');
     refresh('Catatan internal disimpan');
     $('#composer')?.focus({preventScroll:true});
@@ -155,13 +155,13 @@ function sendFromComposer(c) {
   if(file)delete c.pendingFile;
   if(can(c,'quotes'))delete c.replyTo;
   log(c,'Balasan demo ditambahkan'+(sender.id!==c.acc?' · via '+sender.name:''));
-  save();
+  const persisted=save();
   input.value='';
   $('.attachchip')?.remove();
   syncReply(c);
   autosizeComposer(input);
   if(c.messageSets?.some(s=>s.rule)){render();scrollChat()}else appendMessage(c,m);
-  $('#chat-feedback').textContent='Balasan terkirim dalam demo';
+  $('#chat-feedback').textContent=persisted?'Balasan terkirim dalam demo':saveError;
   input.focus({preventScroll:true});
 }
 

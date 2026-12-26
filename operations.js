@@ -53,7 +53,9 @@ if(tab===OPTABS[4])content=`<div class="stack"><div class="record">${cardTitle('
 return wrap(heading('Operasi tim','Kasus lintas akun, koordinasi gudang, dan pemeriksaan pekerjaan.',tab===OPTABS[0]?obtn('plus','Buat kasus','case','','primary'):tab===OPTABS[1]?obtn('plus','Catat insiden','incident','','primary'):''),`<div class="subbar"><div class="seg wrap">${OPTABS.map(t=>`<button type="button" class="${t===tab?'on':''}" data-op="tab" data-id="${E(t)}">${E(t)}</button>`).join('')}</div></div>`+content)}
 function obtn(ic,text,key,id='',style='secondary'){const cls=style===true?'primary':style===false?'secondary':style;return `<button type="button" class="btn ${cls}" data-op="${key}" data-id="${E(id)}">${I(ic,15)}${E(text)}</button>`}
 function checks(ids){return `<fieldset class="casechecks"><legend>Percakapan terkait</legend>${D.chats.map(c=>`<label><input type="checkbox" name="related" value="${E(c.id)}" ${ids.includes(c.id)?'checked':''}>${E(c.name)} · ${E(account(c.acc).name)}</label>`).join('')}</fieldset>`}
-function operation(key,id){switch(key){
+function operation(key,id){
+if(!['tab','csvTemplate','case','incident'].includes(key)&&!requireEditor())return;
+switch(key){
 case 'tab':U.opsTab=id;saveUIState();render();break;
 case 'case':{const k=D.ops.cases.find(r=>r.id===id);showModal('Kasus operasional',form('opCase',field('Judul kasus','title',k?.title)+selField('Jenis','kind',['Pengiriman','Komplain','Retur','Pembayaran','Lainnya'],k?.kind)+selField('Status','status',[...STATUS,'Perlu persetujuan','Disetujui','Ditolak'],k?.status)+selField('Penanggung jawab','owner',staffList(),k?.owner)+field('Catatan dan bukti keputusan','note',k?.note,'area')+checks(k?.chats||[]),'Simpan kasus',id));break}
 case 'deleteCase':{

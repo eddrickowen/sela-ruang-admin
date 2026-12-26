@@ -2,7 +2,10 @@ let picking=null;
 const pickFor=c=>picking?.cid===c.id;
 function changeDelivery(c,mode){
   const input=$('#composer'),start=input?.selectionStart,end=input?.selectionEnd;
-  if(input)c.draft=input.value;
+  if(!c||currentMessageEdit(c))return;
+  closeSlashMenu();
+  c.noteDraft??='';
+  if(input)c[draftField(U.compose)]=input.value;
   U.compose=c.delivery=mode;save();refreshComposer(c);
   if(start!=null)$('#composer')?.setSelectionRange?.(start,end);
 }
@@ -110,6 +113,7 @@ document.addEventListener('submit',e=>{
 });
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-desk]');if(!b)return;
+  if(['pickStar','pickTask','pickSave','smartEdit','deleteSmart'].includes(b.dataset.desk)&&!requireEditor())return;
   if(b.dataset.desk==='library'){jumpState.type='Gambar';jumpState.query='';jumpState.account='all';go('jump')}
   if(b.dataset.desk==='pickStar'&&picking&&can(active(),'reactions')){
     const rows=visibleMessages(active()).filter(m=>!m.revoked&&picking.ids.has(m.id));
@@ -173,8 +177,9 @@ function mediaDB(){
   });
   return dbPromise;
 }
-async function storeMedia(file){
+async function storeMedia(file,expectedKey){
   const key=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer())),v=>v.toString(16).padStart(2,'0')).join('');
+  if(expectedKey&&key!==expectedKey)throw new Error('Attachment mismatch');
   const db=await mediaDB();
   await new Promise((resolve,reject)=>{const tx=db.transaction('files','readwrite');tx.objectStore('files').put(file,key);tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error)});
   if(!mediaUrls.has(key))mediaUrls.set(key,URL.createObjectURL(file));return key;
@@ -200,18 +205,14 @@ async function exportAllMedia(){
   }catch{}
   return out;
 }
-async function importAllMedia(map){
-  if(!map||typeof map!=='object'||!window.indexedDB)return;
-  try{
-    const db=await mediaDB();
-    for(const [key,entry] of Object.entries(map)){
-      if(!entry?.data)continue;
-      const res=await fetch(entry.data);
-      const blob=await res.blob();
-      await new Promise((resolve,reject)=>{const tx=db.transaction('files','readwrite');tx.objectStore('files').put(blob,key);tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error)});
-      if(!mediaUrls.has(key))mediaUrls.set(key,URL.createObjectURL(blob));
-    }
-  }catch{}
+async function importAllMedia(map={}){
+  for(const [key,entry] of Object.entries(map)){
+    const res=await fetch(entry.data);
+    const blob=await res.blob();
+    // storeMedia derives the key from the actual bytes. A malformed backup
+    // cannot replace an existing attachment with unrelated content.
+    await storeMedia(blob,key);
+  }
 }
 async function restoreMedia(){
   document.documentElement.lang=D.prefs.language||'en';U.compose=active()?.delivery||'Balasan';
@@ -224,6 +225,7 @@ async function restoreMedia(){
   })));render();if(location.hash.startsWith('#media/'))followJumpHash()}catch{notify('Saved attachments could not be opened')}
 }
 async function cleanupUnusedMedia(){
+  if(saveError||!workspaceReady||stagingImport)return;
   const activeKeys=new Set();
   for(const c of D.chats){
     if(c.pendingFile?.blobKey)activeKeys.add(c.pendingFile.blobKey);

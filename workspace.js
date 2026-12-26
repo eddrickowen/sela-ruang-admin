@@ -135,6 +135,7 @@ function message(m,c,justSent=false){
   </div></div>`;
 }
 function thread(c){
+ U.compose=c.delivery||'Balasan';
  const note=U.compose==='Catatan';
  const sender=replyAccount(c);
  const chatAcct=account(c.acc);
@@ -168,7 +169,7 @@ function composer(c,note,sender){
  return `<div class="composer-wrap"><div class="composer ${note?'isnote':'iscustomer'}"><div id="slash-popup" class="slash-popup" role="listbox" aria-label="Pintasan balasan cepat" hidden></div><div class="composerline"><div class="composetabs" role="tablist" aria-label="Mode penulisan"><button type="button" role="tab" aria-selected="${!note}" class="${!note?'here is-customer-tab':''}" ${action('composeTab','Balasan')}>${I('message-circle',13)}<span>Balasan</span></button><button type="button" role="tab" aria-selected="${note}" class="${note?'here is-note-tab':''}" ${action('composeTab','Catatan')}>${I('lock-keyhole',13)}<span>Catatan internal</span></button></div>${!note?`<button type="button" class="reply-identity ${!sendCheck.ok?'is-blocked':''}" data-desk="identity" title="${E(uiT('Choose sender WhatsApp number & access','Pilih nomor WhatsApp pengirim & akses'))}"><i class="tiny-dot ${E(sender.tone)}"></i><span>${uiT('Reply as','Balas sebagai')} ${E(sender.name)}</span>${!sendCheck.ok?I('lock-keyhole',12):I('chevron-down',12)}</button>`:''}</div>
  ${warnBar}
  <div class="reply-slot ${c.replyTo&&!note&&can(c,'quotes')?'has-reply':''}" data-chat="${E(c.id)}">${replyStrip(c)}</div>
- <textarea id="composer" aria-label="${note?'Tulis catatan internal':'Tulis balasan'}" placeholder="${note?'Tulis catatan untuk tim… (tidak dikirim ke pelanggan)':'Tulis balasan… (ketik / untuk balasan cepat)'}">${E(c.draft)}</textarea>
+ <textarea id="composer" ${!note&&isViewer()?'readonly':''} aria-label="${note?'Tulis catatan internal':'Tulis balasan'}" placeholder="${note?'Tulis catatan untuk tim… (tidak dikirim ke pelanggan)':'Tulis balasan… (ketik / untuk balasan cepat)'}">${E(c[draftField(U.compose)])}</textarea>
  ${c.pendingFile&&!note&&can(c,'media')?`<button type="button" class="attachchip" ${action('removeFile')}>${pendingThumb}<span>${E(c.pendingFile.name)}</span> ${I('x',12)}</button>`:''}
  <div class="composebottom"><div class="compose-tools">${tools}</div><div class="send-controls">
  ${note?'':wbBtn('calendar-clock',uiT('Schedule message','Jadwalkan pesan'),'scheduleMessage','','schedule-split')}<button type="button" class="sendbtn" ${action('send')} ${!note&&!sendCheck.ok?'disabled':''}>${note?'Simpan catatan':'Kirim balasan'}${I(note?'check':'send-horizontal',14)}</button></div></div>
@@ -212,7 +213,7 @@ function render(){
 }
 function openInspector(t){if(!active())return;U.mobile='thread';desk.inspector=t==='Saved'?'Work':t;desk.hidden=false;desk.focus=false;U.side=true;if(t!=='Search'){D.prefs.inspectorTab=desk.inspector;D.prefs.inspectorHidden=false;save()}render()}
 function toggleInspector(show){desk.hidden=!show;U.side=show;D.prefs.inspectorHidden=!show;save();render()}
-function agentAsk(q){const c=active();if(!c||!q.trim())return;if(c.aiMode==='Mati'){notify('Aktifkan AI untuk percakapan ini terlebih dahulu');return}const hist=(D.aiHistory[c.id]||=[]);hist.push({q:q.trim(),answer:aiAnswer(c,q.trim())});if(hist.length>30)hist.splice(0,hist.length-30);desk.prompt[c.id]='';save();render();const sc=$('.agent-scroll');if(sc)sc.scrollTop=sc.scrollHeight}
+function agentAsk(q){if(!requireEditor())return;const c=active();if(!c||!q.trim())return;if(c.aiMode==='Mati'){notify('Aktifkan AI untuk percakapan ini terlebih dahulu');return}const hist=(D.aiHistory[c.id]||=[]);hist.push({q:q.trim(),answer:aiAnswer(c,q.trim())});if(hist.length>30)hist.splice(0,hist.length-30);desk.prompt[c.id]='';save();render();const sc=$('.agent-scroll');if(sc)sc.scrollTop=sc.scrollHeight}
 
 
 function appFocus() {

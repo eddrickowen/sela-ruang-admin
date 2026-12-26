@@ -7,20 +7,20 @@ const safePhone=s=>String(s).replace(/[\s()+.-]/g,'');
 const validPhone=s=>/^\d{7,15}$/.test(s);
 const groupAccounts=()=>D.accounts.filter(a=>hasFeature('groups',a.id));
 async function attachFileToChat(c,file,sticker=false){
-  if(!c||!file||!can(c,'media'))return;
+  if(!c||!file||!can(c,'media')||!requireEditor())return;
   const types=['image/png','image/jpeg','image/webp','application/pdf','text/plain','video/mp4','video/webm','audio/mpeg','audio/mp4','audio/ogg','audio/wav','audio/webm'];
   const accepted=sticker?['image/webp']:types;
   if(!accepted.includes(file.type)||file.size>(window.indexedDB?16000000:350000)){notify('Unsupported file type or file too large');return}
   if(window.indexedDB){
-    try{const key=await storeMedia(file);c.pendingFile={blobKey:key,name:file.name||'image.'+(file.type.split('/')[1]||'png'),type:file.type,sticker};if(active()?.id===c.id)U.compose='Balasan';refresh('Attachment ready');}
+    try{const key=await storeMedia(file);if(!requireEditor())return;c.pendingFile={blobKey:key,name:file.name||'image.'+(file.type.split('/')[1]||'png'),type:file.type,sticker};if(active()?.id===c.id)U.compose=c.delivery='Balasan';refresh('Attachment ready');}
     catch{notify('Attachment could not be saved. Check browser storage.')}
     return;
   }
   const reader=new FileReader();
   reader.onload=()=>{
-    if(!can(c,'media'))return;
+    if(!can(c,'media')||!requireEditor())return;
     c.pendingFile={name:file.name||'image.png',data:reader.result,type:file.type,sticker};
-    if(active()?.id===c.id)U.compose='Balasan';
+    if(active()?.id===c.id)U.compose=c.delivery='Balasan';
     refresh('Lampiran siap dikirim');
   };
   reader.onerror=()=>notify('Berkas gagal dibaca');
@@ -81,6 +81,7 @@ function groupForm(c) {
     c?'Simpan grup':'Buat grup demo',c?.id));
 }
 function whatsCommand(key,id='',c=active()) {
+  if(!['find','gotoMessage','gallery','openMedia','starred','groupInfo','copyContact','chatContact'].includes(key)&&!requireEditor())return;
   if(key==='newGroup'){groupForm();return}
   if(!c||WA_GATES[key]&&!can(c,WA_GATES[key]))return;
   const m=MESSAGE_COMMANDS.has(key)?selectedMessage(c,id.split('|')[0]):null;
@@ -110,7 +111,7 @@ function whatsCommand(key,id='',c=active()) {
       c.replyTo=m.id;
       closeModal();
       showThreadOnlyIfNeeded();
-      U.compose='Balasan';
+      U.compose=c.delivery='Balasan';
       save();
       if(replaceComposer)refreshComposer(c);
       else syncReply(c);
@@ -121,12 +122,16 @@ function whatsCommand(key,id='',c=active()) {
       delete c.replyTo;save();syncReply(c);$('#composer')?.focus({preventScroll:true});break;
     case 'react':openReactionPicker(c,m,messageRow(m.id)?.querySelector('.message-dropdown'),window._lastPopupPoint||null);break;
     case 'applyReaction': {
+      const access=canSendAs(replyAccount(c),c);
+      if(!access.ok){notify(access.reason);return}
       const emoji=id.split('|')[1]||'';
       m.reaction=m.reaction===emoji?'':emoji;
       save();updateMessage(c,m.id);
       break;
     }
     case 'votePoll': {
+      const access=canSendAs(replyAccount(c),c);
+      if(!access.ok){notify(access.reason);return}
       const idx=Number(id.split('|')[1]);
       if(m.share?.kind!=='poll'||!Number.isInteger(idx)||idx<0||idx>=m.share.items.length)return;
       m.share.votes=Array.isArray(m.share.votes)?m.share.votes:[];
@@ -147,6 +152,7 @@ function whatsCommand(key,id='',c=active()) {
       const clean=safePhone(m.share.phone||'');
       const existing=D.chats.find(x=>!x.group&&((clean&&safePhone(x.phone)===clean)||x.name.toLowerCase()===m.share.label.toLowerCase()));
       if(existing){navigateToChat(existing.id);return}
+      if(!requireEditor())return;
       const x={id:makeId(),createdAt:Date.now(),name:m.share.label,img:'initial',acc:c.acc,time:clockNow(),tag:'Umum',status:'Baru',unread:0,group:false,star:false,vip:false,owner:'Belum ditugaskan',rel:'Prospek',phone:m.share.phone||'',order:'',tags:['Umum'],draft:'',aiMode:'Bantu admin',notes:[],pins:[],log:[{text:'Percakapan dimulai dari kartu kontak',at:Date.now(),time:clockNow()}],messages:[]};
       D.chats.unshift(x);save();navigateToChat(x.id);notify('Percakapan baru dibuat untuk '+x.name);
       break;
@@ -182,6 +188,7 @@ function whatsCommand(key,id='',c=active()) {
         showModal('Konfirmasi hapus untuk semua orang','<p>Pesan ini akan ditarik untuk pelanggan dan tidak dapat dikembalikan.</p><div class="quote-box">'+E(quotedText(m))+'</div><div class="dialog-acts"><button type="button" class="btn danger" '+wbAct('wa:confirmRevokeMessage',id)+'>'+I('trash-2',15)+'Hapus untuk semua orang</button>'+btn('x','Batal','close')+'</div>');
       }break;
     case 'confirmRevokeMessage':
+      if(!canSendAs(account(m.fromAcc||c.acc),c).ok){notify(uiT('Sender unavailable','Pengirim tidak tersedia'));return}
       if(m.kind==='out'&&m.sentAt&&Date.now()-m.sentAt<=48*3600000){
         const {kind,time,sentAt}=m;
         c.messages[c.messages.indexOf(m)]={id:m.id,kind,time,sentAt,text:'',revoked:true};
@@ -200,7 +207,7 @@ function whatsCommand(key,id='',c=active()) {
     case 'openMedia':openMedia(c,m);break;
     case 'attachments':
       showThreadOnlyIfNeeded();
-      if(U.compose==='Catatan'){U.compose='Balasan';render()}
+      if(U.compose==='Catatan'){U.compose=c.delivery='Balasan';render()}
       if(!currentMessageEdit(c))showAttachmentMenu(c);
       break;
     case 'addMedia':pickMedia(c,id==='sticker');break;
@@ -225,7 +232,8 @@ function saveGroup(data,id){
   const c=chat(id),acc=c?.acc||data.account;
   if(!data.name||!hasFeature('groups',acc)||!D.accounts.some(a=>a.id===acc))return;
   if(c&&!groupAdmin(c))return;
-  if(!account(acc).online){modalError('Sambungkan sesi akun demo terlebih dahulu');return}
+  const access=canSendAs(account(acc),c);
+  if(!access.ok){modalError(access.reason);return}
   const numbers=[...new Set(data.phones.split(',').map(safePhone).filter(Boolean))];
   if((!c&&!numbers.length)||numbers.some(p=>!validPhone(p))){modalError('Masukkan nomor internasional 7–15 digit');return}
   const old=c?groupMembers(c):[];
@@ -237,6 +245,8 @@ function saveGroup(data,id){
   createDemoGroup(acc,data.name,data.description,members);
 }
 function createDemoGroup(acc,name,groupDescription,members){
+  const access=canSendAs(account(acc));
+  if(!access.ok){notify(access.reason);return}
   const idNew=makeId();
   D.chats.unshift({id:idNew,createdAt:Date.now(),name,img:'grp',acc,time:clockNow(),tag:'Internal',status:'Baru',unread:0,group:true,groupAdmin:true,groupDescription,members,star:false,owner:'Belum ditugaskan',rel:'Prospek',phone:'',order:'',tags:['Internal'],draft:'',aiMode:'Mati',notes:[],pins:[],log:[],messages:[]});
   save();
@@ -244,9 +254,13 @@ function createDemoGroup(acc,name,groupDescription,members){
   notify('Grup demo dibuat');
 }
 function handleChatForm(f, data){
+  if(!requireEditor())return;
   const c=active(),id=f.dataset.id,kind=f.dataset.kind;
   if(kind==='waGroup'){saveGroup(data,id);return}
   if(!c)return;
+  const sender=['waContact','waLocation','waPoll'].includes(kind)?replyAccount(c):account(c.acc);
+  const check=canSendAs(sender,c);
+  if(!check.ok){modalError(check.reason);return}
   if(kind==='waRemoveMember'){
     if(can(c,'groups')&&groupAdmin(c)&&account(c.acc).online){
       c.members=groupMembers(c).filter(p=>(p.chat||p.phone)!==id);done('Peserta dikeluarkan');
@@ -254,7 +268,6 @@ function handleChatForm(f, data){
     return;
   }
   const m=selectedMessage(c,id);
-  if(!replyAccount(c).online){modalError('Sesi akun dijeda. Sambungkan kembali terlebih dahulu.');return}
   if(kind==='waTemporary'){
     if(can(c,'disappearing')&&(!c.group||groupAdmin(c))&&TEMPORARY_TIMERS.some(([key])=>key===data.timer)){
       c.disappearSeconds=Number(data.timer);
@@ -287,7 +300,7 @@ function handleChatForm(f, data){
     if(!data.name||items.length<2||new Set(items.map(x=>x.toLowerCase())).size!==items.length){modalError('Masukkan minimal dua pilihan yang berbeda');return}
     share={kind:'poll',label:data.name,items,votes:[]};
   }
-  if(share){pushDemoMessage(c,{share});done('Ditambahkan ke percakapan demo');scrollChat()}
+  if(share){pushDemoMessage(c,{share,...(sender.id!==c.acc?{fromAcc:sender.id}:{})});done('Ditambahkan ke percakapan demo');scrollChat()}
 }
 document.addEventListener('change',e=>{
   const field=e.target;

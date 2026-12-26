@@ -38,6 +38,8 @@ function ensureGovernance() {
     }
   }
   D.team = D.team.filter(m => D.staff.includes(m.name));
+  // Keep the scheduling identity stable across renames and staff turnover.
+  for (const member of D.team) member.id ||= makeId();
   if (!D.team.some(m => m.role === 'head_admin') && D.team[0]) {
     D.team[0].role = 'head_admin';
   }
@@ -109,6 +111,25 @@ function isHeadAdmin() {
 function isViewer() {
   return currentRole() === 'viewer';
 }
+
+function requireEditor() {
+  if (!isViewer()) return true;
+  const message = uiT('Viewer role is read-only', 'Peran pemantau hanya baca');
+  if (modal.open) modalError(message);
+  else notify(message);
+  return false;
+}
+
+// Forms have independent submit handlers. Check the current role before any of
+// them writes, even if the form was opened by a different acting member.
+document.addEventListener('submit', event => {
+  const form = event.target;
+  if (form.id === 'workspace-form' && ['tool', 'askSelection'].includes(form.dataset.kind)) return;
+  if (!requireEditor()) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+}, true);
 
 function canEditMember(targetMember) {
   if (!canManageWorkspace() || !targetMember) return false;

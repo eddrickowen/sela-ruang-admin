@@ -9,6 +9,11 @@ function prepareConversationData(){
     D.parcelExample=true;
   }
   for(const conversation of D.chats){
+    // Older workspaces kept both drafts in a single field.
+    if(conversation.noteDraft===undefined){
+      conversation.noteDraft=conversation.delivery==='Catatan'?conversation.draft||'':'';
+      if(conversation.delivery==='Catatan')conversation.draft='';
+    }
     for(const m of conversation.messages){
       if(!Number.isFinite(m.sentAt)){
         const ts=typeof stamp==='function'?stamp(m):NaN;
@@ -269,6 +274,7 @@ document.addEventListener('keydown',e=>{if(modal.open&&modal.querySelector('.pho
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-desk]');if(!b||b.disabled)return;
   const c=active(),id=b.dataset.id;
+  if(['taskFromSet','editSet','deleteSet'].includes(b.dataset.desk)&&!requireEditor())return;
   switch(b.dataset.desk){
     case 'smart':smartEditor(c);break;
     case 'switch':switchChatPicker();break;

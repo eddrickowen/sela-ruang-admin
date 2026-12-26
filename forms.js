@@ -17,7 +17,8 @@ case 'accountDelete':{
   const movedReply=D.chats.filter(ch=>ch.replyAcc===id).map(ch=>ch.id);
   const movedRules=D.rules.filter(r=>r.account===id).map(r=>r.id);
   const movedJobs=[];
-  D.chats.forEach(ch=>{(ch.outbox||[]).forEach(j=>{if(j.account===id&&j.state!=='sent'){movedJobs.push({cid:ch.id,jid:j.id});j.account=target.id;}})});
+  D.chats.forEach(ch=>{(ch.outbox||[]).forEach(j=>{if(j.account===id&&j.state!=='sent'){movedJobs.push({cid:ch.id,jid:j.id,state:j.state,reason:j.reason});
+    j.account=target.id;j.state='paused';j.reason=uiT('Sender changed','Pengirim berubah');}})});
   movedChats.forEach(cid=>{const ch=chat(cid);if(ch)ch.acc=target.id});
   movedReply.forEach(cid=>{const ch=chat(cid);if(ch)delete ch.replyAcc});
   movedRules.forEach(rid=>{const r=D.rules.find(x=>x.id===rid);if(r)r.account=target.id});
@@ -33,7 +34,7 @@ case 'accountDelete':{
     movedChats.forEach(cid=>{const ch=chat(cid);if(ch)ch.acc=removed.id});
     movedReply.forEach(cid=>{const ch=chat(cid);if(ch)ch.replyAcc=removed.id});
     movedRules.forEach(rid=>{const r=D.rules.find(x=>x.id===rid);if(r)r.account=removed.id});
-    movedJobs.forEach(({cid,jid})=>{const j=chat(cid)?.outbox?.find(x=>x.id===jid);if(j)j.account=removed.id});
+    movedJobs.forEach(({cid,jid,state,reason})=>{const j=chat(cid)?.outbox?.find(x=>x.id===jid);if(j)Object.assign(j,{account:removed.id,state,reason})});
     if(oldWa&&D.prefs?.whatsapp?.accounts)D.prefs.whatsapp.accounts[id]=oldWa;
   });
   break;

@@ -153,7 +153,7 @@ def build():
 <script>
 {bundled_js}
 
-prepareConversationData();initializeProduct();restoreMedia();
+startWorkspace();
 </script>
 </body>
 </html>

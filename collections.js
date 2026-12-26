@@ -136,6 +136,7 @@ function bulkRows(source){
   return filtered();
 }
 function runCollection(key,id,anchor){
+  if(!['toggle','selectRow','selectAll','filterMenu','choose','open'].includes(key)&&!requireEditor())return;
   switch(key){
     case 'toggle':
       collectionState.select=!collectionState.select;

@@ -65,9 +65,13 @@ function processQueue(now){
       if(j.state!=='queued')continue;
       const received=c.messages.slice(j.startIndex).some(m=>m.kind==='in');
       const quote=j.quoteId?selectedMessage(c,j.quoteId):null;
-      const reason=j.pauseInbound&&received?'New inbound message':j.quoteId&&(!quote||!can(c,'quotes'))?'Original reply unavailable':
-        !D.accounts.some(a=>a.id===j.account)?'Sender changed':j.file&&!can(c,'media')?'Media disabled':
-        j.due>now?'':!D.accounts.some(a=>a.id===j.account&&a.online)?'Sender disconnected':now-j.due>300000?'Missed delivery window':'';
+      const operator=j.operatorId&&D.team.find(member=>member.id===j.operatorId);
+      const sender=D.accounts.find(a=>a.id===j.account);
+      const access=operator?canSendAs(sender,c,operator.name):null;
+      const reason=!access?'Review required: scheduling operator unavailable':
+        !access.ok?access.reason:j.pauseInbound&&received?'New inbound message':j.quoteId&&(!quote||!can(c,'quotes'))?'Original reply unavailable':
+        j.file&&!can(c,'media')?'Media disabled':
+        now-j.due>300000?'Missed delivery window':'';
       if(reason){j.state='paused';j.reason=reason;D.noticesRead=false;changed=true;continue}
       if(j.due>now)continue;
       const id='scheduled-'+j.id;
@@ -85,6 +89,7 @@ function processQueue(now){
   return changed;
 }
 function checkDelivery(){
+  if(!workspaceReady||stagingImport)return;
   if(processQueue(Date.now())){save();render()}
   armDelivery();
 }
@@ -95,7 +100,7 @@ document.addEventListener('submit',e=>{
   clearModalError();
   const c=chat(f.dataset.chat),text=f.querySelector('[name="body"]').value.trim(),due=Date.parse(f.querySelector('[name="due"]').value+':00+07:00');
   const chosenAccId=f.querySelector('[name="senderAcc"]')?.value||replyAccount(c)?.id;
-  const senderCheck=canSendAs(account(chosenAccId),c);
+  const senderCheck=canSendAs(D.accounts.find(a=>a.id===chosenAccId),c);
   if(!senderCheck.ok){modalError(senderCheck.reason);return}
   if(!c||!Number.isFinite(due)||due<=Date.now()){modalError('Choose a future time');return}
   if(!text&&!f.attachment){modalError('Enter a message or attach a file');return}
@@ -106,7 +111,7 @@ document.addEventListener('submit',e=>{
   if(f.dataset.job&&(!old||old.state==='sent')){modalError('Schedule is no longer editable');return}
   const oldJob=old?{...old}:null,previousDraft=c.draft,previousFile=c.pendingFile,previousQuote=c.replyTo;
   const job=old||{id:makeId(),createdAt:Date.now(),account:chosenAccId};
-  Object.assign(job,{account:chosenAccId,text,due,file:f.attachment,quoteId:f.dataset.quote,state:'queued',reason:'',updatedAt:Date.now(),startIndex:c.messages.length,pauseInbound:f.querySelector('[name="pauseInbound"]').checked});
+  Object.assign(job,{operatorId:currentMember().id,account:chosenAccId,text,due,file:f.attachment,quoteId:f.dataset.quote,state:'queued',reason:'',updatedAt:Date.now(),startIndex:c.messages.length,pauseInbound:f.querySelector('[name="pauseInbound"]').checked});
   if(!old)c.outbox.push(job);
   if(!old&&f.originalDraft!==null&&f.originalDraft===c.draft){
     c.draft='';if(c.pendingFile===f.attachment)delete c.pendingFile;if(c.replyTo===job.quoteId)delete c.replyTo;
@@ -125,6 +130,7 @@ document.addEventListener('click',e=>{
   if(b.dataset.desk==='newSchedule')scheduleEditor(c);
   if(b.dataset.desk==='showQueue')openInspector('Work');
   if(!['editSchedule','cancelSchedule'].includes(b.dataset.desk))return;
+  if(!requireEditor())return;
   const job=queuedJobs(c).find(j=>j.id===id);
   if(!job||job.state==='sent')return;
   if(b.dataset.desk==='editSchedule')scheduleEditor(c,'',job);
@@ -146,6 +152,7 @@ function starFileButton(c,m){
 }
 document.addEventListener('click',e=>{
   const button=e.target.closest('[data-desk="starFile"]');if(!button)return;
+  if(!requireEditor())return;
   const [cid,id]=button.dataset.id.split('|'),c=chat(cid),m=c&&selectedMessage(c,id);
   if(!m||!can(c,'reactions')||!can(c,'media'))return;
   m.starred=!m.starred;m.starredAt=m.starred?Date.now():null;
