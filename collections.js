@@ -61,9 +61,9 @@ function listSwitcher(){
     : uiT('Filter by saved list','Filter daftar tersimpan');
   const inInbox=U.page!=='contacts';
   return `<button type="button" class="list-switch ${current?'is-filtered':''}" aria-haspopup="menu" aria-expanded="false" aria-label="${E(label)}" title="${E(label)}" ${wbAct('col:filterMenu')}>
-    ${current?listDot(current):I('list-filter',15)}
+    ${inInbox?'':current?listDot(current):I('list-filter',15)}
     ${!inInbox?`<span>${E(current?.name||uiT('All saved lists','Semua daftar tersimpan'))}</span>`:''}
-    ${I('chevron-down',12)}</button>`
+    ${I('chevron-down',inInbox?16:12)}</button>`
 }
 function collectionMembersHtml(current){
   const query=collectionState.memberSearch.trim().toLowerCase();

@@ -129,7 +129,7 @@ function listPane(){
   return `<section class="chatlist" aria-label="Kotak masuk"><div class="listhead">
     <div class="listtitle"><h1>${archive?uiT('Archived','Arsip'):'Kotak masuk'}</h1>${selectionToggle()}${iconBtn('square-pen','Percakapan baru','newChat')}${wbBtn('ellipsis','Menu kotak masuk','inboxMenu')}</div>
     <label class="searchfield">${I('search',15)}<input id="search-list" placeholder="Cari percakapan…" aria-label="Cari percakapan" value="${E(U.q)}">${U.q?`<button type="button" class="search-clear" ${action('clearSearch')} aria-label="Hapus pencarian">${I('x',14)}</button>`:''}</label>
-    ${archive?'':`<div class="inbox-categories"><div class="filtertabs" role="group" aria-label="${uiT('Chat categories','Kategori chat')}">
+    ${archive?'':`<div class="inbox-categories"><div class="filtertabs ${Object.values(counts).some(n=>n>=10)?'has-large-counts':''}" role="group" aria-label="${uiT('Chat categories','Kategori chat')}">
       ${inboxTabs().map(t=>`<button type="button" aria-pressed="${U.tab===t}" class="${U.tab===t?'current':''}" ${action('listTab',t)}>${t}${t==='Semua'?'':`<span data-category-count="${E(t)}" ${counts[t]?'':'hidden'}>${counts[t]}</span>`}</button>`).join('')}
       </div>${listSwitcher()}${collectionState.filter?`<span class="active-list-filter" title="${E(savedList(collectionState.filter)?.name||'')}">${E(savedList(collectionState.filter)?.name||'')}</span>`:''}</div>`}
     <div class="inbox-filters">${archive?'':workPicker(work)}<button type="button" class="account-switch" aria-haspopup="menu" aria-expanded="false" title="Filter akun WhatsApp" ${wbAct('accountDropdown')}>${I('layers-3',15)}<span>${U.acc==='all'?'Semua akun':E(account(U.acc).name)}</span>${I('chevron-down',13)}</button></div>
@@ -202,7 +202,7 @@ function composer(c,note,sender){
    iconBtn('smile','Sisipkan emoji','emoji')+'<span class="tool-divider"></span>'+iconBtn('zap','Balasan cepat','quick')+
    `<button type="button" class="aidraft" aria-label="${uiT('Draft with AI','Bantu balas')}" ${action('aiDraft')}>${I('sparkles',15)}<span>Bantu balas</span></button>`;
  const warnBar=!note&&!sendCheck.ok?`<p class="composer-warning">${I(sender.online?'lock-keyhole':'unplug',14)} <span>${E(sendCheck.reason)}</span> · <button type="button" class="smalllink" data-desk="identity">${uiT('Switch sender','Ganti pengirim')}</button></p>`:'';
- return `<div class="composer-wrap"><div class="composer ${note?'isnote':'iscustomer'}"><div id="slash-popup" class="slash-popup" role="listbox" aria-label="Pintasan balasan cepat" hidden></div><div class="composerline"><div class="composetabs" role="tablist" aria-label="Mode penulisan"><button type="button" role="tab" aria-selected="${!note}" class="${!note?'here is-customer-tab':''}" ${action('composeTab','Balasan')}>${I('message-circle',13)}<span>Balasan</span></button><button type="button" role="tab" aria-selected="${note}" class="${note?'here is-note-tab':''}" ${action('composeTab','Catatan')}>${I('lock-keyhole',13)}<span>Catatan internal</span></button></div>${!note?`<button type="button" class="reply-identity ${!sendCheck.ok?'is-blocked':''} ${sender.id!==c.acc?'alternate':''}" aria-haspopup="menu" data-desk="identity" title="${E(uiT('Choose sender WhatsApp number & access','Pilih nomor WhatsApp pengirim & akses'))}"><i class="tiny-dot ${E(sender.tone)}"></i><span><span class="sender-prefix">${uiT('Reply as','Balas sebagai')} </span>${E(sender.name)}</span>${!sendCheck.ok?I('lock-keyhole',12):I('chevron-down',12)}</button>`:''}</div>
+ return `<div class="composer-wrap"><div class="composer ${note?'isnote':'iscustomer'}"><div id="slash-popup" class="slash-popup" role="listbox" aria-label="Pintasan balasan cepat" hidden></div><div class="composerline"><div class="composetabs" role="tablist" aria-label="Mode penulisan"><button type="button" role="tab" aria-selected="${!note}" class="${!note?'here is-customer-tab':''}" ${action('composeTab','Balasan')}>${I('message-circle',13)}<span>Balasan</span></button><button type="button" role="tab" aria-selected="${note}" class="${note?'here is-note-tab':''}" ${action('composeTab','Catatan')}>${I('lock-keyhole',13)}<span>Catatan internal</span></button></div>${!note?`<button type="button" aria-label="${E(uiT('Reply as ','Balas sebagai ')+sender.name)}" class="reply-identity ${!sendCheck.ok?'is-blocked':''} ${sender.id!==c.acc?'alternate':''}" aria-haspopup="menu" data-desk="identity" title="${E(uiT('Choose sender WhatsApp number & access','Pilih nomor WhatsApp pengirim & akses'))}"><i class="tiny-dot ${E(sender.tone)}"></i><span><span class="sender-prefix">${uiT('Reply as','Balas sebagai')} </span>${E(sender.name)}</span>${!sendCheck.ok?I('lock-keyhole',12):I('chevron-down',12)}</button>`:''}</div>
  ${warnBar}
  <div class="reply-slot ${c.replyTo&&!note&&can(c,'quotes')?'has-reply':''}" data-chat="${E(c.id)}">${replyStrip(c)}</div>
  <textarea id="composer" ${!note&&isViewer()?'readonly':''} aria-label="${note?'Tulis catatan internal':'Tulis balasan'}" placeholder="${note?uiT('Write a private team note…','Tulis catatan internal…'):uiT('Message… / for quick replies','Balas… / untuk balasan cepat')}">${E(c[draftField(U.compose)])}</textarea>
@@ -226,13 +226,13 @@ ${h.length?`<div class="assist-label">Riwayat asisten</div>${h.map((pair,i)=>`<d
 }
 function inspector(c,task=null){
  if(task)return `<aside class="inspector task-inspector" aria-labelledby="task-inspector-title">
-   <div class="inspect-tabs task-inspector-head">
+   <div class="task-inspector-head">
      <h2 id="task-inspector-title" tabindex="-1">${uiT('Task details','Rincian tugas')}</h2>
      ${wbBtn('x',uiT('Close task details','Tutup rincian tugas'),'closeTaskInspector')}
    </div>
-   <div class="task-inspector-body">${taskDetails(task)}</div>
+   ${taskDetails(task)}
  </aside>`;
- if(desk.inspector==='Search'&&inChatSearch?.cid===c.id)return threadSearchPanel(c);const activeTab=desk.inspector==='Saved'?'Work':desk.inspector;return `<aside class="inspector ${U.side?'drawer-open':''}" aria-label="Panel percakapan"><div class="inspect-tabs" role="tablist" aria-label="Tab panel">${[['Asisten','Asisten','sparkles'],['Detail','Detail','contact'],['Media','Media','image'],['Work','Pekerjaan','briefcase-business']].map(([key,label,icon])=>`<button type="button" role="tab" aria-selected="${activeTab===key}" class="inspect-tab ${activeTab===key?'active':''}" title="${E(label)}" aria-label="${E(label)}" data-tip-pos="bottom" ${wbAct('inspector',key)}>${I(icon,18)}</button>`).join('')}${wbBtn('x','Tutup panel','inspectorClose')}</div>${activeTab==='Asisten'?agentPanel(c):activeTab==='Detail'?detail(c):contextShelf(c)}</aside>`}
+ if(desk.inspector==='Search'&&inChatSearch?.cid===c.id)return threadSearchPanel(c);const activeTab=desk.inspector==='Saved'?'Work':desk.inspector;return `<aside class="inspector ${U.side?'drawer-open':''}" aria-label="Panel percakapan"><div class="inspect-tabs" role="tablist" aria-label="Tab panel">${[['Asisten',uiT('Assistant','Asisten'),'sparkles'],['Detail',uiT('Details','Detail'),'contact'],['Media','Media','image'],['Work',uiT('Work','Kerja'),'briefcase-business']].map(([key,label,icon])=>`<button type="button" role="tab" aria-selected="${activeTab===key}" class="inspect-tab ${activeTab===key?'active':''}" title="${E(label)}" aria-label="${E(label)}" data-tip-pos="bottom" ${wbAct('inspector',key)}>${I(icon,17)}<span>${E(label)}</span></button>`).join('')}${wbBtn('x','Tutup panel','inspectorClose')}</div>${activeTab==='Asisten'?agentPanel(c):activeTab==='Detail'?detail(c):contextShelf(c)}</aside>`}
 function toolPane(){const pages={lists:collectionPage,jump:jumpPage,boards:boardsPage,contacts:contactsPage,tasks:tasksPage,shift:shiftPage,ops:opsPage,ai:aiPage,rules:rulesPage,reports:reportsPage,settings:settingsPage};return `<section class="toolpane page-${E(U.page)}" aria-label="${E(PAGES[U.page][0])}">${pages[U.page]()}</section>`}
 function openCreator(title,kind,fields,submitLabel,id='',links=''){
  const restoreFocus=desk.creation?.restoreFocus||appFocus();
@@ -354,12 +354,13 @@ function updateChatList(resetScroll=true) {
  const slot=$('#filter-reset-slot');
  const work=workIndex();
  const picker=$('#work-view');
- if(picker)picker.innerHTML=workOptions(work);
+ if(picker)picker.innerHTML=workPickerContent(work);
  if(list){
    const top=list.scrollTop;
    list.innerHTML=inboxScrollContent(filtered(work),work);
    list.scrollTop=resetScroll?0:top;
    const counts=inboxCategoryCounts(work);
+   $('.chatlist .filtertabs')?.classList.toggle('has-large-counts',Object.values(counts).some(n=>n>=10));
    for(const el of list.closest('.chatlist').querySelectorAll('[data-category-count]')){
      const count=counts[el.dataset.categoryCount];
      el.textContent=count;

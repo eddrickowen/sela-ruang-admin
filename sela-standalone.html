@@ -1661,31 +1661,6 @@ body.is-resizing-pane {
 
 
 /* === work-inbox.css === */
-.work-picker {
-  display: flex;
-  position: relative;
-  align-items: center;
-  margin-bottom: 6px;
-  color: var(--accent);
-}
-.work-picker > svg { position:absolute; left:10px; pointer-events:none }
-.work-picker > svg:last-child { left:auto; right:10px }
-.work-picker select {
-  appearance: none;
-  width: 100%;
-  min-width: 0;
-  cursor: pointer;
-  padding: 0 30px 0 34px;
-  height: 36px;
-  border-radius: var(--r-sm);
-  border: 1px solid color-mix(in srgb, var(--accent) 27%, var(--line));
-  background: var(--selected);
-  color: var(--accent);
-  font-size: 13px;
-  font-weight: 650;
-  text-overflow: ellipsis;
-}
-.work-picker option { background:var(--surface); color:var(--ink) }
 .rowmeta { gap:6px }
 .rowmeta .acctag, .work-badge, .work-actions button span, .sent-by {
   min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -1735,7 +1710,6 @@ body.is-resizing-pane {
   .work-actions button:not(.work-owner) { flex:none }
 }
 @media(max-width:640px){
-  .work-picker select { height:42px }
   .work-actions button { min-height:40px }
 }
 .selection-footer { flex-wrap:wrap; gap:6px }
@@ -1935,16 +1909,21 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
   margin:0 0 6px;
 }
 .chatlist .inbox-filters:not(:has(.work-picker)) { grid-template-columns:1fr }
-.chatlist .work-picker { margin:0; min-width:0 }
-.chatlist :is(.account-switch,.work-picker select) {
-  height:34px;
-  width:100%;
-  background:var(--surface);
-  border:var(--control-edge);
-  border-radius:8px;
-  font-size:12px;
+.chatlist .inbox-filters > button {
+  display:flex; align-items:center; gap:6px; text-align:start;
+  width:100%; min-width:0; min-height:36px; height:auto; padding:6px 9px;
+  background:var(--surface); border:var(--control-edge); border-radius:9px;
+  color:var(--ink); font-size:13px; font-weight:500; line-height:1.3;
 }
-.chatlist .work-picker select { text-overflow:ellipsis; font-weight:550; color:var(--ink) }
+.inbox-filters > button > span { flex:1; min-width:0; white-space:normal; overflow-wrap:anywhere }
+.inbox-filters > button > svg:last-child { color:var(--sub); flex:none }
+.inbox-filters .account-switch > svg:first-child { display:none }
+.chatlist .inbox-filters > button:is(:hover,[aria-expanded=true]) { background:var(--raised); border-color:var(--accent) }
+.work-picker small, #desk-popup.work-menu small { font-variant-numeric:tabular-nums; font-size:12px; color:var(--sub) }
+#desk-popup.work-menu { width:min(284px,calc(100vw - 16px)); overflow:auto }
+#desk-popup.work-menu button { display:grid; grid-template-columns:16px minmax(0,1fr) auto 16px; gap:9px; min-height:39px }
+#desk-popup.work-menu button span { white-space:normal }
+#desk-popup.work-menu button:has(svg:last-child) { color:var(--accent); background:var(--selected) }
 .chatlist .searchfield {
   height:38px;
   border:var(--hairline);
@@ -1956,11 +1935,12 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
 .inbox-categories {
   display:flex;
   gap:5px;
-  align-items:center;
+  align-items:flex-start;
   flex-wrap:wrap;
   margin-bottom:9px;
 }
-.chatlist .filtertabs { gap:4px; flex-wrap:wrap; padding:0; flex:0 1 auto }
+.chatlist .filtertabs { gap:5px; flex-wrap:wrap; padding:0; flex:1; min-width:0 }
+.chatlist .filtertabs button { flex:1 0 auto; min-width:0; gap:4px }
 .chatlist .filtertabs button, .chatlist .list-switch {
   font-size:12px;
   min-height:30px;
@@ -1977,8 +1957,9 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
   color:var(--accent);
   border-color:color-mix(in srgb,var(--accent) 35%,var(--line));
 }
-.chatlist .list-switch { min-width:34px; padding-inline:6px; gap:3px; justify-content:center }
+.chatlist .list-switch { width:32px; min-width:32px; padding:0; justify-content:center }
 .active-list-filter {
+  flex-basis:100%;
   color:var(--accent);
   font-size:12px;
   overflow:hidden;
@@ -2038,18 +2019,29 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
 .chatlist { container:chats / inline-size }
 @container chats (max-width:315px){
   .chatlist .listhead { padding-inline:8px }
-  .chatlist .filtertabs button { font-size:11.5px }
+
 }
 @container chats (max-width:338px){
   .rowmeta:has(.work-due) .row-owner { display:none }
   .chatlist .rowmeta { gap:4px }
   .chatlist .chatrow { gap:7px; padding-inline:7px }
-  .inbox-categories, .chatlist .filtertabs { gap:3px }
-  .chatlist .filtertabs button { padding-inline:4px }
-  .chatlist .list-switch { min-width:31px; padding-inline:4px; gap:2px }
-  .chatlist .list-switch > svg:first-child { width:13px }
-  .chatlist .list-switch > svg:last-child { width:10px }
+  .chatlist .filtertabs button { padding-inline:5px }
 }
+@container chats (max-width:290px){
+  .chatlist .filtertabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .chatlist .filtertabs button { white-space:normal; height:auto; padding:6px 2px }
+  .chatlist .inbox-filters { grid-template-columns:1fr }
+}
+
+@container chats (max-width:365px){
+  .chatlist:lang(id) .filtertabs, .chatlist .filtertabs.has-large-counts {
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
+@container chats (max-width:410px){
+  .chatlist:lang(id) .filtertabs.has-large-counts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
+.chatlist .filtertabs button:only-child, .chatlist .filtertabs button:nth-child(3):last-child { grid-column:1/-1 }
 
 /* Creation replaces the inbox column while the thread stays in view. */
 #app .panes.is-creating {
@@ -2230,7 +2222,9 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
 .thread .composetabs button { font-size:13px; min-height:29px; height:auto; padding:4px 9px }
 .thread .reply-identity { font-size:13px; font-weight:500; min-width:0; gap:5px; padding:4px 8px }
 .reply-identity > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
-.reply-identity.alternate { background:var(--note-bg); color:var(--note-ink); border:1px solid var(--amber) }
+.thread .reply-identity:not(.is-blocked) { background:transparent; color:var(--sub); border:1px solid transparent }
+.thread .reply-identity:not(.is-blocked):is(:hover,[aria-expanded=true]) { background:var(--raised); color:var(--ink) }
+.thread .reply-identity > :is(i,svg) { flex:none }
 .thread #composer { margin:0; font-size:15px; line-height:22px; height:36px; min-height:36px; padding:7px 13px; display:block }
 .thread .composebottom { padding:0 8px 7px; gap:5px }
 .thread .compose-tools { min-width:0 }
@@ -2299,7 +2293,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
 .toolpane .kanban-card:hover { border-color:var(--accent) }
 .inspector .detsection h3, .inspector .shelf-heading { color:var(--sub); font-size:12px; letter-spacing:.04em }
 .inspector .keyval, .inspector .shelf-copy b { font-size:13px }
-.inspector .inspect-tabs .active { background:transparent; box-shadow:inset 0 -2px var(--accent); border-radius:0 }
+.inspector .inspect-tabs .active { background:transparent; box-shadow:none; border-radius:0 }
 @media (max-width:640px) {
   .chatlist .searchfield, .chatlist .searchfield input { min-height:40px; height:40px }
   .chatlist .searchfield input, .field input, .field textarea, .field select { font-size:16px }
@@ -2398,20 +2392,32 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
 .task-preview-copy { display:grid; gap:6px; padding:8px }
 .task-preview-copy > small { color:var(--sub) }
 .task-preview-copy > strong { overflow-wrap:anywhere }
-.task-preview-copy .ui-kv-list { margin:0 }
 
-.task-inspector-head { justify-content:space-between; min-height:50px; flex:none }
-.task-inspector-head h2 { font-size:15px; margin:0 }
+.task-inspector-head, .thread-search .search-title, #modal.work-editor .modal-head { display:flex; align-items:center; justify-content:space-between; min-height:56px; padding:10px 12px 10px 16px; border-bottom:var(--hairline); flex:none; gap:8px }
+.task-inspector-head h2, .thread-search .search-title h2 { font-size:16px; margin:0; line-height:1.35 }
 .task-inspector-body {
-  min-height:0;
+  flex:1; min-height:0;
   overflow:auto;
   display:flex;
   flex-direction:column;
-  gap:14px;
-  padding:14px;
+  gap:12px;
+  padding:18px 16px;
 }
 .task-inspector-body > * { flex:none }
-.task-inspector-body .task-detail-title { margin:0; overflow-wrap:anywhere }
+.task-inspector-body .task-detail-title { margin:0; font-size:18px; line-height:1.4; overflow-wrap:anywhere }
+.task-inspector-body > .pill { align-self:flex-start; font-size:12px; padding:4px 9px }
+.task-properties { margin:0; padding:6px 0; border-block:var(--hairline) }
+.task-properties > div { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:10px 0; color:var(--sub); font-size:13px }
+.task-properties dd { margin:0 0 0 auto; font-weight:550; color:var(--ink); overflow-wrap:anywhere }
+.task-source h4 { margin:4px 0 8px; color:var(--sub); font-size:13px; font-weight:500 }
+.task-source button { display:flex; align-items:center; gap:10px; width:100%; text-align:start; border-radius:10px; padding:10px; background:var(--raised); border:var(--hairline) }
+.task-source button:hover { background:var(--selected) }
+.task-source button > span:nth-child(2) { flex:1; display:grid; gap:3px; font-size:14px; overflow-wrap:anywhere; min-width:0 }
+.task-source :is(small,svg) { color:var(--sub) }
+.task-actions { display:grid; grid-template-columns:36px minmax(0,1fr) minmax(0,1.65fr); align-items:stretch; gap:6px; padding:12px; border-top:var(--hairline) }
+.task-actions .btn { min-height:38px; font-size:13px; white-space:normal; height:auto; padding:8px 4px }
+.task-actions .iconbtn { align-self:center; color:var(--sub); width:36px; height:36px }
+.task-actions .iconbtn:hover { color:var(--rose); background:var(--raised) }
 
 /* One right-hand column for conversation tools, tasks and work forms. */
 #app .panes:has(> .inspector) {
@@ -2448,10 +2454,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
   margin:0; padding:0; height:100%; max-height:none; max-width:none;
   border-radius:0; overflow:visible; color:var(--ink);
 }
-#modal.work-editor .modal-head {
-  flex:none; padding:9px 14px; min-height:52px; border-bottom:var(--hairline);
-}
-#modal.work-editor .modal-head h2 { font-size:15px; line-height:1.35 }
+#modal.work-editor .modal-head h2 { font-size:16px; line-height:1.35 }
 #modal.work-editor .modal-body, #modal.work-editor form {
   display:flex; flex-direction:column; flex:1; min-height:0; gap:0; padding:0; max-height:none;
 }
@@ -2480,6 +2483,49 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
 }
 .selection-preview small { color:var(--sub); flex:none }
 .panes:has(.selection-preview) .selection-footer { display:none }
+
+/* Keep the same column rhythm in the sidebar and its compact previews. */
+.chatlist .list-switch .ic:last-child { margin:0 }
+.inspector .inspect-tabs { padding:0 10px 0 6px }
+.inspector .inspect-tabs > .inspect-tab {
+  display:flex; flex-direction:column; gap:4px; min-width:0; padding:4px 0;
+  font-size:12px; line-height:1.2; font-weight:500;
+}
+.inspector .inspect-tabs > .inspect-tab:first-child { flex:1.2 }
+.inspector .inspect-tabs > .wb-icon, .task-inspector-head .wb-icon,
+.thread-search .search-title .wb-icon, #modal .modal-head .iconbtn {
+  display:inline-flex; align-items:center; justify-content:center;
+  height:34px; width:34px; flex:none; border-radius:9px;
+}
+.inspector .context-shelf { padding:16px }
+.inspector :is(.detsection h3,.shelf-head h3,.task-msg-head) { letter-spacing:normal; text-transform:none; font-size:13px }
+.inspector .shelf-actions { display:flex; flex-wrap:wrap; gap:6px }
+.inspector .shelf-actions > button { flex:1; min-width:fit-content; min-height:36px }
+#desk-popup.task-preview { width:min(320px,calc(100vw - 16px)) }
+.task-preview-copy { gap:7px; padding:10px 10px 0 }
+.task-preview-copy > strong { font-size:15px; line-height:1.4 }
+.task-preview-copy .task-properties { border-top:0; padding:0 0 6px }
+.task-preview-copy .task-properties > div { padding:6px 0 }
+#desk-popup.task-preview [role=menuitem] { color:var(--accent); justify-content:space-between; padding:10px }
+#modal.notifications-dialog .modal-head { display:flex; align-items:center; justify-content:space-between; padding:12px 16px 12px 20px }
+#modal.notifications-dialog .modal-head h2 { margin:0; font-size:17px }
+.notice-section h3 { display:flex; gap:6px; align-items:center }
+.notice-section h3 small { border-radius:12px; padding:2px 7px; background:var(--raised); margin:0 }
+.notice-row strong { font-size:14px; line-height:1.4 }
+.notice-row small { font-size:13px; line-height:1.45 }
+.notice-section.is-overdue .notice-row > svg:first-child { color:var(--rose) }
+#desk-popup.line-picker .ui-row-copy small { font-size:12px; line-height:1.45; overflow-wrap:anywhere }
+.line-picker :is(header,footer) small { line-height:1.5; font-size:12px }
+
+#task-inspector-title:focus { outline:none }
+.task-inspector-head:focus-within { border-bottom-color:var(--accent) }
+#desk-popup.work-menu button:focus-visible { outline-offset:-2px }
+
+/* Keep transient feedback clear of the send controls and fixed action bars. */
+#app:has(.composer-wrap):not(:has(.inspector)) ~ #toast { bottom:calc(156px + env(safe-area-inset-bottom)) }
+@media(max-width:640px){
+  #app ~ #toast { bottom:calc(84px + env(safe-area-inset-bottom)); width:max-content }
+}
 
 </style>
 </head>
@@ -2628,7 +2674,7 @@ function openNotices(){
   const count=sections.reduce((sum,[,rows])=>sum+rows.length,0);
   const body=count?`<p class="notice-count">${uiT(`${count} open`,`${count} terbuka`)}</p>`+
     sections.filter(([,rows])=>rows.length).map(([name,rows])=>
-      `<section class="notice-section"><h3>${E(name)} <small>${rows.length}</small></h3>${rows.join('')}</section>`).join('')
+      `<section class="notice-section ${rows===overdue?'is-overdue':''}"><h3>${E(name)} <small>${rows.length}</small></h3>${rows.join('')}</section>`).join('')
     : `<div class="notice-empty">${I('bell',22)}<p>${uiT('No open notifications','Tidak ada notifikasi terbuka')}</p></div>`;
   showModal(label,body,'notifications-dialog');
   if(!isViewer()&&!D.noticesRead){
@@ -2672,7 +2718,7 @@ function inWorkView(c,key,work){
   }
 }
 
-function workOptions(work){
+function workCounts(work){
   const keys=Object.keys(WORK_VIEWS);
   const counts=Object.fromEntries(keys.map(key=>[key,0]));
   const ids=listChatIds(savedList(collectionState.filter)),q=U.q.trim().toLowerCase();
@@ -2680,11 +2726,25 @@ function workOptions(work){
     if(archived(c)||(U.acc!=='all'&&c.acc!==U.acc)||(ids&&!ids.includes(c.id))||!chatMatchesQuery(c,q))continue;
     for(const key of keys)if(inWorkView(c,key,work))counts[key]++;
   }
-  return keys.map(key=>`<option value="${key}" ${U.work===key?'selected':''}>${workLabel(key)} (${counts[key]})</option>`).join('');
+  return counts;
+}
+
+function workPickerContent(work){
+  return `<span>${E(workLabel(U.work))}</span><small>${workCounts(work)[U.work]}</small>${I('chevron-down',14)}`;
 }
 
 function workPicker(work){
-  return `<label class="work-picker">${I('inbox',16)}<select id="work-view" aria-label="${uiT('Work queue','Antrean kerja')}">${workOptions(work)}</select>${I('chevron-down',14)}</label>`;
+  return `<button type="button" class="work-picker" id="work-view" aria-haspopup="menu" aria-expanded="false" title="${uiT('Work queue','Antrean kerja')}" ${wbAct('workDropdown')}>${workPickerContent(work)}</button>`;
+}
+
+function workMenu(anchor){
+  const label=uiT('Work queue','Antrean kerja');
+  const counts=workCounts(workIndex());
+  const icons={team:'inbox',mine:'user-round',unassigned:'circle-dot',reply:'message-circle',waiting:'clock-3',today:'calendar-clock',overdue:'circle-alert',handover:'repeat-2',resolved:'check-check'};
+  actionMenu(anchor,'work',label,[[label,Object.keys(WORK_VIEWS).map(key=>[
+    key,icons[key],workLabel(key),()=>{selectWorkView(key);$('#work-view')?.focus({preventScroll:true})},
+    `<small>${counts[key]}</small>${key===U.work?I('check',15):''}`
+  ])]],'work-menu');
 }
 
 function workBadge(c,work){
@@ -2715,13 +2775,10 @@ function openTaskPreview(anchor,id){
   const summary=`<div class="task-preview-copy">
     <small>${E(title)}</small>
     <strong>${E(task.text)}</strong>
-    ${UI.kvList([
-      {label:uiT('Assignee','Penanggung jawab'),value:task.owner||uiT('Unassigned','Belum ditugaskan')},
-      {label:uiT('Deadline','Tenggat'),value:formatDate(task.due)+' WIB'}
-    ])}
+    ${taskProperties(task)}
   </div>`;
   actionMenu(anchor,'taskPreview',title,[['',[
-    ['open-task','chevron-right',uiT('Open task details','Buka rincian tugas'),()=>openTaskInspector(id)]
+    ['open-task','',uiT('Open task details','Buka rincian tugas'),()=>openTaskInspector(id),I('chevron-right',16)]
   ]]],'task-preview',summary);
 }
 
@@ -2744,10 +2801,6 @@ function selectWorkView(key){
   if(active())updateJumpLocation(active());
   else history.replaceState(null,'',location.pathname+location.search);
 }
-
-document.addEventListener('change',e=>{
-  if(e.target.id==='work-view')selectWorkView(e.target.value);
-});
 
 function workActions(c,task){
   const pending=D.handovers.find(h=>!h.done&&h.chat===c.id);
@@ -2845,8 +2898,8 @@ document.addEventListener('visibilitychange',refreshDeadlines);
 
 
 // === core.js ===
-const KEY='sela.demo.workspace.3.v057';
-const UI_KEY='sela.demo.ui.3.v057';
+const KEY='sela.demo.workspace.3.v058';
+const UI_KEY='sela.demo.ui.3.v058';
 let D, savedWorkspace, saveError='';
 let workspaceReady=false, stagingImport=false;
 try {
@@ -4066,24 +4119,34 @@ function writeDraft(c,text){
  save();
  notify('Draf siap disunting');
 }
+function taskProperties(t,srcSet=null){
+  const property=(icon,label,value)=>`<div>${I(icon,16)}<dt>${E(label)}</dt><dd>${E(value)}</dd></div>`;
+  return `<dl class="task-properties">
+      ${property('user-round',uiT('Assignee','Penanggung jawab'),t.owner||uiT('Unassigned','Belum ditugaskan'))}
+      ${property('calendar-clock',uiT('Deadline','Tenggat'),formatDate(t.due)+' WIB')}
+      ${srcSet?property('folder',uiT('Message group','Kelompok pesan'),srcSet.name):''}
+    </dl>`;
+}
 function taskDetails(t){
   const linked=chat(t.chat);
   const srcSet=linked&&t.setId?linked.messageSets?.find(s=>s.id===t.setId):null;
   const linkedMsgs=linked&&t.messageIds?.length?visibleMessages(linked).filter(m=>!m.revoked&&t.messageIds.includes(m.id)):[];
-  const kv=UI.kvList([
-    {icon:'circle-dot',label:uiT('Status','Status'),
-      value:t.done?pill(uiT('Done','Selesai'),'fern'):taskIsOverdue(t)?pill(uiT('Overdue','Terlambat'),'rose'):pill(uiT('Open','Terbuka'),'amber'),raw:true},
-    {icon:'user-round',label:uiT('Assignee','Penanggung jawab'),value:t.owner||uiT('Unassigned','Belum ditugaskan')},
-    {icon:'clock-3',label:uiT('Due · WIB','Tenggat · WIB'),value:formatDate(t.due)+' WIB'},
-    ...(linked?[{icon:'message-circle',label:uiT('Conversation','Percakapan'),value:linked.name}]:[]),
-    ...(srcSet?[{icon:'folder',label:uiT('Message group','Kelompok pesan'),value:srcSet.name}]:[])
-  ]);
+  const status=t.done?pill(uiT('Done','Selesai'),'fern'):taskIsOverdue(t)?pill(uiT('Overdue','Terlambat'),'rose'):pill(uiT('Open','Terbuka'),'amber');
+  const source=linked?`<section class="task-source">
+    <h4>${uiT('Conversation','Percakapan')}</h4>
+    <button type="button" ${action('linkedChat',linked.id)} title="${uiT('Open chat','Buka chat')}">
+      ${who(linked,34)}<span><b>${E(linked.name)}</b><small>${E(account(linked.acc).name)}</small></span>${I('chevron-right',16)}
+    </button>
+  </section>`:'';
   const msgBlock=linkedMsgs.length?`<div class="task-linked-msgs"><div class="task-msg-head"><span>${I('message-square-text',13)}${uiT(`Linked messages (${linkedMsgs.length})`,`Pesan terkait (${linkedMsgs.length})`)}</span></div><div class="shelf-list">${linkedMsgs.map(m=>`<button type="button" class="shelf-item-card is-compact" data-desk="taskMsg" data-id="${E(linked.id+'|'+m.id)}"><span class="shelf-ic">${I('message-circle',14)}</span><span class="shelf-copy"><b>${E(m.text||m.file?.name||uiT('Attachment','Lampiran'))}</b><small>${E((m.kind==='out'?(m.by||uiT('Team','Tim')):(m.sender||linked.name))+' · '+(m.time||''))}</small></span>${I('chevron-right',14)}</button>`).join('')}</div></div>`:'';
-  return `<h3 class="modal-subtitle task-detail-title">${E(t.text)}</h3>${kv}${msgBlock}`+
-    (isViewer() ? (linked?btn('message-circle',uiT('Open chat','Buka chat'),'linkedChat',t.chat):'') : UI.dialogFooter(
-      `${btn('trash-2',uiT('Delete','Hapus'),'deleteTask',t.id,'danger')}${linked?btn('message-circle',uiT('Open chat','Buka chat'),'linkedChat',t.chat):''}`,
-      `${btn('pen-line',uiT('Edit','Ubah'),'editTask',t.id)}${btn('check',t.done?uiT('Reopen','Buka kembali'):uiT('Mark done','Tandai selesai'),'toggleTask',t.id,'primary')}`
-    ));
+  return `<div class="task-inspector-body">
+    ${status}<h3 class="task-detail-title">${E(t.text)}</h3>
+    ${taskProperties(t,srcSet)}${source}${msgBlock}
+  </div>`+(isViewer()?'':`<footer class="task-actions">
+    ${iconBtn('trash-2',uiT('Delete task','Hapus tugas'),'deleteTask',t.id)}
+    ${btn('pen-line',uiT('Edit','Ubah'),'editTask',t.id)}
+    ${btn('check',t.done?uiT('Reopen','Buka kembali'):uiT('Mark done','Tandai selesai'),'toggleTask',t.id,'primary')}
+  </footer>`);
 }
 function addNewChat(isContact=false){
   const title=isContact?uiT('New contact','Kontak baru'):uiT('New conversation','Percakapan baru');
@@ -5074,7 +5137,7 @@ function listPane(){
   return `<section class="chatlist" aria-label="Kotak masuk"><div class="listhead">
     <div class="listtitle"><h1>${archive?uiT('Archived','Arsip'):'Kotak masuk'}</h1>${selectionToggle()}${iconBtn('square-pen','Percakapan baru','newChat')}${wbBtn('ellipsis','Menu kotak masuk','inboxMenu')}</div>
     <label class="searchfield">${I('search',15)}<input id="search-list" placeholder="Cari percakapan…" aria-label="Cari percakapan" value="${E(U.q)}">${U.q?`<button type="button" class="search-clear" ${action('clearSearch')} aria-label="Hapus pencarian">${I('x',14)}</button>`:''}</label>
-    ${archive?'':`<div class="inbox-categories"><div class="filtertabs" role="group" aria-label="${uiT('Chat categories','Kategori chat')}">
+    ${archive?'':`<div class="inbox-categories"><div class="filtertabs ${Object.values(counts).some(n=>n>=10)?'has-large-counts':''}" role="group" aria-label="${uiT('Chat categories','Kategori chat')}">
       ${inboxTabs().map(t=>`<button type="button" aria-pressed="${U.tab===t}" class="${U.tab===t?'current':''}" ${action('listTab',t)}>${t}${t==='Semua'?'':`<span data-category-count="${E(t)}" ${counts[t]?'':'hidden'}>${counts[t]}</span>`}</button>`).join('')}
       </div>${listSwitcher()}${collectionState.filter?`<span class="active-list-filter" title="${E(savedList(collectionState.filter)?.name||'')}">${E(savedList(collectionState.filter)?.name||'')}</span>`:''}</div>`}
     <div class="inbox-filters">${archive?'':workPicker(work)}<button type="button" class="account-switch" aria-haspopup="menu" aria-expanded="false" title="Filter akun WhatsApp" ${wbAct('accountDropdown')}>${I('layers-3',15)}<span>${U.acc==='all'?'Semua akun':E(account(U.acc).name)}</span>${I('chevron-down',13)}</button></div>
@@ -5147,7 +5210,7 @@ function composer(c,note,sender){
    iconBtn('smile','Sisipkan emoji','emoji')+'<span class="tool-divider"></span>'+iconBtn('zap','Balasan cepat','quick')+
    `<button type="button" class="aidraft" aria-label="${uiT('Draft with AI','Bantu balas')}" ${action('aiDraft')}>${I('sparkles',15)}<span>Bantu balas</span></button>`;
  const warnBar=!note&&!sendCheck.ok?`<p class="composer-warning">${I(sender.online?'lock-keyhole':'unplug',14)} <span>${E(sendCheck.reason)}</span> · <button type="button" class="smalllink" data-desk="identity">${uiT('Switch sender','Ganti pengirim')}</button></p>`:'';
- return `<div class="composer-wrap"><div class="composer ${note?'isnote':'iscustomer'}"><div id="slash-popup" class="slash-popup" role="listbox" aria-label="Pintasan balasan cepat" hidden></div><div class="composerline"><div class="composetabs" role="tablist" aria-label="Mode penulisan"><button type="button" role="tab" aria-selected="${!note}" class="${!note?'here is-customer-tab':''}" ${action('composeTab','Balasan')}>${I('message-circle',13)}<span>Balasan</span></button><button type="button" role="tab" aria-selected="${note}" class="${note?'here is-note-tab':''}" ${action('composeTab','Catatan')}>${I('lock-keyhole',13)}<span>Catatan internal</span></button></div>${!note?`<button type="button" class="reply-identity ${!sendCheck.ok?'is-blocked':''} ${sender.id!==c.acc?'alternate':''}" aria-haspopup="menu" data-desk="identity" title="${E(uiT('Choose sender WhatsApp number & access','Pilih nomor WhatsApp pengirim & akses'))}"><i class="tiny-dot ${E(sender.tone)}"></i><span><span class="sender-prefix">${uiT('Reply as','Balas sebagai')} </span>${E(sender.name)}</span>${!sendCheck.ok?I('lock-keyhole',12):I('chevron-down',12)}</button>`:''}</div>
+ return `<div class="composer-wrap"><div class="composer ${note?'isnote':'iscustomer'}"><div id="slash-popup" class="slash-popup" role="listbox" aria-label="Pintasan balasan cepat" hidden></div><div class="composerline"><div class="composetabs" role="tablist" aria-label="Mode penulisan"><button type="button" role="tab" aria-selected="${!note}" class="${!note?'here is-customer-tab':''}" ${action('composeTab','Balasan')}>${I('message-circle',13)}<span>Balasan</span></button><button type="button" role="tab" aria-selected="${note}" class="${note?'here is-note-tab':''}" ${action('composeTab','Catatan')}>${I('lock-keyhole',13)}<span>Catatan internal</span></button></div>${!note?`<button type="button" aria-label="${E(uiT('Reply as ','Balas sebagai ')+sender.name)}" class="reply-identity ${!sendCheck.ok?'is-blocked':''} ${sender.id!==c.acc?'alternate':''}" aria-haspopup="menu" data-desk="identity" title="${E(uiT('Choose sender WhatsApp number & access','Pilih nomor WhatsApp pengirim & akses'))}"><i class="tiny-dot ${E(sender.tone)}"></i><span><span class="sender-prefix">${uiT('Reply as','Balas sebagai')} </span>${E(sender.name)}</span>${!sendCheck.ok?I('lock-keyhole',12):I('chevron-down',12)}</button>`:''}</div>
  ${warnBar}
  <div class="reply-slot ${c.replyTo&&!note&&can(c,'quotes')?'has-reply':''}" data-chat="${E(c.id)}">${replyStrip(c)}</div>
  <textarea id="composer" ${!note&&isViewer()?'readonly':''} aria-label="${note?'Tulis catatan internal':'Tulis balasan'}" placeholder="${note?uiT('Write a private team note…','Tulis catatan internal…'):uiT('Message… / for quick replies','Balas… / untuk balasan cepat')}">${E(c[draftField(U.compose)])}</textarea>
@@ -5171,13 +5234,13 @@ ${h.length?`<div class="assist-label">Riwayat asisten</div>${h.map((pair,i)=>`<d
 }
 function inspector(c,task=null){
  if(task)return `<aside class="inspector task-inspector" aria-labelledby="task-inspector-title">
-   <div class="inspect-tabs task-inspector-head">
+   <div class="task-inspector-head">
      <h2 id="task-inspector-title" tabindex="-1">${uiT('Task details','Rincian tugas')}</h2>
      ${wbBtn('x',uiT('Close task details','Tutup rincian tugas'),'closeTaskInspector')}
    </div>
-   <div class="task-inspector-body">${taskDetails(task)}</div>
+   ${taskDetails(task)}
  </aside>`;
- if(desk.inspector==='Search'&&inChatSearch?.cid===c.id)return threadSearchPanel(c);const activeTab=desk.inspector==='Saved'?'Work':desk.inspector;return `<aside class="inspector ${U.side?'drawer-open':''}" aria-label="Panel percakapan"><div class="inspect-tabs" role="tablist" aria-label="Tab panel">${[['Asisten','Asisten','sparkles'],['Detail','Detail','contact'],['Media','Media','image'],['Work','Pekerjaan','briefcase-business']].map(([key,label,icon])=>`<button type="button" role="tab" aria-selected="${activeTab===key}" class="inspect-tab ${activeTab===key?'active':''}" title="${E(label)}" aria-label="${E(label)}" data-tip-pos="bottom" ${wbAct('inspector',key)}>${I(icon,18)}</button>`).join('')}${wbBtn('x','Tutup panel','inspectorClose')}</div>${activeTab==='Asisten'?agentPanel(c):activeTab==='Detail'?detail(c):contextShelf(c)}</aside>`}
+ if(desk.inspector==='Search'&&inChatSearch?.cid===c.id)return threadSearchPanel(c);const activeTab=desk.inspector==='Saved'?'Work':desk.inspector;return `<aside class="inspector ${U.side?'drawer-open':''}" aria-label="Panel percakapan"><div class="inspect-tabs" role="tablist" aria-label="Tab panel">${[['Asisten',uiT('Assistant','Asisten'),'sparkles'],['Detail',uiT('Details','Detail'),'contact'],['Media','Media','image'],['Work',uiT('Work','Kerja'),'briefcase-business']].map(([key,label,icon])=>`<button type="button" role="tab" aria-selected="${activeTab===key}" class="inspect-tab ${activeTab===key?'active':''}" title="${E(label)}" aria-label="${E(label)}" data-tip-pos="bottom" ${wbAct('inspector',key)}>${I(icon,17)}<span>${E(label)}</span></button>`).join('')}${wbBtn('x','Tutup panel','inspectorClose')}</div>${activeTab==='Asisten'?agentPanel(c):activeTab==='Detail'?detail(c):contextShelf(c)}</aside>`}
 function toolPane(){const pages={lists:collectionPage,jump:jumpPage,boards:boardsPage,contacts:contactsPage,tasks:tasksPage,shift:shiftPage,ops:opsPage,ai:aiPage,rules:rulesPage,reports:reportsPage,settings:settingsPage};return `<section class="toolpane page-${E(U.page)}" aria-label="${E(PAGES[U.page][0])}">${pages[U.page]()}</section>`}
 function openCreator(title,kind,fields,submitLabel,id='',links=''){
  const restoreFocus=desk.creation?.restoreFocus||appFocus();
@@ -5299,12 +5362,13 @@ function updateChatList(resetScroll=true) {
  const slot=$('#filter-reset-slot');
  const work=workIndex();
  const picker=$('#work-view');
- if(picker)picker.innerHTML=workOptions(work);
+ if(picker)picker.innerHTML=workPickerContent(work);
  if(list){
    const top=list.scrollTop;
    list.innerHTML=inboxScrollContent(filtered(work),work);
    list.scrollTop=resetScroll?0:top;
    const counts=inboxCategoryCounts(work);
+   $('.chatlist .filtertabs')?.classList.toggle('has-large-counts',Object.values(counts).some(n=>n>=10));
    for(const el of list.closest('.chatlist').querySelectorAll('[data-category-count]')){
      const count=counts[el.dataset.categoryCount];
      el.textContent=count;
@@ -5592,6 +5656,11 @@ function mountPopup(anchor,type,label,markup,rows,style='',point=null){
  popup.querySelector('button:not(:disabled)')?.focus({preventScroll:true});
 }
 function placePopup(anchor,popup,point=popupPoint){
+ if(popup.classList.contains('work-menu')){
+   const box=anchor.getBoundingClientRect();
+   const space=Math.max(box.top,window.innerHeight-box.bottom)-14;
+   if(space>=150)popup.style.maxHeight=space+'px';
+ }
  const width=popup.offsetWidth||0,height=popup.offsetHeight||0;
  if(point&&Number.isFinite(point.x)&&Number.isFinite(point.y)){
    const pad=8;
@@ -5699,6 +5768,7 @@ function workspaceAction(el){const key=el.dataset.w,id=el.dataset.id;
  if(key.startsWith('wa:')){whatsCommand(key.slice(3),id);return}
  if(key==='messageDropdown'){msgMenu(active(),id,el);return}
  if(key==='quickReaction'){const c=active();const m=c&&selectedMessage(c,id);if(m)openReactionPicker(c,m,el);return}
+ if(key==='workDropdown'){workMenu(el);return}
  if(key==='accountDropdown'){accountFilter(el);return}
  if(key==='attachmentDropdown'){showAttachmentMenu(active(),el);return}
  if(key==='cancelMessageEdit'){cancelMessageEdit();return}
@@ -6877,9 +6947,9 @@ function listSwitcher(){
     : uiT('Filter by saved list','Filter daftar tersimpan');
   const inInbox=U.page!=='contacts';
   return `<button type="button" class="list-switch ${current?'is-filtered':''}" aria-haspopup="menu" aria-expanded="false" aria-label="${E(label)}" title="${E(label)}" ${wbAct('col:filterMenu')}>
-    ${current?listDot(current):I('list-filter',15)}
+    ${inInbox?'':current?listDot(current):I('list-filter',15)}
     ${!inInbox?`<span>${E(current?.name||uiT('All saved lists','Semua daftar tersimpan'))}</span>`:''}
-    ${I('chevron-down',12)}</button>`
+    ${I('chevron-down',inInbox?16:12)}</button>`
 }
 function collectionMembersHtml(current){
   const query=collectionState.memberSearch.trim().toLowerCase();
@@ -7760,14 +7830,6 @@ function contextShelf(c){
     if(pins.length){
       sections.push(`<section class="shelf-section">${head(uiT('Pinned quotes','Kutipan dipin'),pins.length)}<div class="shelf-list">${pins.map(p=>`<button type="button" class="shelf-item-card" data-desk="source" data-id="${E(p.mid)}"><span class="shelf-ic">${I('pin',14)}</span><span class="shelf-copy"><b>${E(p.text)}</b><small>${uiT('Pinned','Dipin')} · ${E(whenText(p.savedAt))}</small></span>${I('chevron-right',14)}</button>`).join('')}</div></section>`);
     }
-    const emptyBuckets=[];
-    if(!tasks.length)emptyBuckets.push(uiT('Tasks','Tugas'));
-    if(!queued)emptyBuckets.push(uiT('Scheduled','Terjadwal'));
-    if(!handovers.length)emptyBuckets.push(uiT('Handover','Serah terima'));
-    if(!notes.length)emptyBuckets.push(uiT('Notes','Catatan'));
-    if(!groups.length)emptyBuckets.push(uiT('Groups','Kelompok'));
-    if(!starred.length)emptyBuckets.push(uiT('Starred','Berbintang'));
-    if(!pins.length)emptyBuckets.push(uiT('Pins','Pin'));
     return `<div class="context-shelf">
       <div class="shelf-actions">
         <button type="button" class="btn secondary" ${action('addTask',c.id)}>${I('plus',14)}<span>${uiT('Task','Tugas')}</span></button>
@@ -7775,7 +7837,6 @@ function contextShelf(c){
         <button type="button" class="btn secondary" ${action('newShift',c.id)}>${I('repeat-2',14)}<span>${uiT('Handover','Alihkan')}</span></button>
       </div>
       ${sections.length?sections.join(''):UI.emptyBox('briefcase-business',uiT('No tasks, notes, or saved items yet','Belum ada tugas, catatan, atau item tersimpan'))}
-      ${emptyBuckets.length?`<div class="shelf-quiet"><span>${uiT('Empty','Kosong')}: ${E(emptyBuckets.join(' · '))}</span></div>`:''}
     </div>`;
   }
   return '<div class="context-shelf"></div>';
@@ -8711,8 +8772,8 @@ function englishLabel(value){
     else if((m=key.match(/^Buka chat (.+)$/)))res='Open chat with '+m[1];
     else if((m=key.match(/^Balas sebagai (.+)$/)))res='Replying as '+m[1];
     else if((m=key.match(/^(\d+) suara$/)))res=m[1]+(m[1]==='1'?' vote':' votes');
-    else if((m=key.match(/^(\d+) tugas terbuka$/)))res=m[1]+' open tasks';
-    else if((m=key.match(/^(\d+) catatan tim$/)))res=m[1]+' team notes';
+    else if((m=key.match(/^(\d+) tugas terbuka$/)))res=m[1]+(m[1]==='1'?' open task':' open tasks');
+    else if((m=key.match(/^(\d+) catatan tim$/)))res=m[1]+(m[1]==='1'?' team note':' team notes');
     else if((m=key.match(/^(\d+) percakapan ditandai sudah dibaca$/)))res=m[1]+' chats marked as read';
     else if((m=key.match(/^(\d+) percakapan diarsipkan$/)))res=m[1]+' chats archived';
     else if((m=key.match(/^Tugaskan (\d+) percakapan$/)))res='Assign '+m[1]+' chats';
@@ -8736,7 +8797,7 @@ function englishLabel(value){
   if(raw.length<=180){if(labelCache.size>2500)labelCache.clear();labelCache.set(raw,res);}
   return res;
 }
-const LOCALIZE_SKIP='.task-msg-opt small,.task-linked-msgs .shelf-copy b,.row-owner,.snippet-example,.choice-account,.task-account,.sent-by,.feed-card,.collection-tab span,.collection-detail h2,.task-summary,script,style,textarea,svg,use,#sela-tooltip,.msgtext,.preview,.message-quote,.quote-jump,.team-note p,.saved-set summary b,.switch-row b,.shelf-button[data-desk=source],.shelf-button[data-desk=record],.shelf-button[data-desk=media],.set-members span,.message-sender,.line1 b,.switch-name,.tenant,.pop-ws-name,.profile-ws,.identity h2,.identity h3,.order-file b,.pal-row[data-result-key^="bubble-"],.pal-row[data-result-key^="set-"],.pal-row[data-result-key^="note-"],.pal-row[data-result-key^="chat-"],.pal-row[data-result-key^="media-"],.acctag,.header-acc-pill,.sent-via-tag';
+const LOCALIZE_SKIP='.reply-identity > span,.task-source button,.task-detail-title,.task-preview-copy strong,.selection-preview div,.task-msg-opt small,.task-linked-msgs .shelf-copy b,.row-owner,.snippet-example,.choice-account,.task-account,.sent-by,.feed-card,.collection-tab span,.collection-detail h2,.task-summary,script,style,textarea,svg,use,#sela-tooltip,.msgtext,.preview,.message-quote,.quote-jump,.team-note p,.saved-set summary b,.switch-row b,.shelf-button[data-desk=source],.shelf-button[data-desk=record],.shelf-button[data-desk=media],.set-members span,.message-sender,.line1 b,.switch-name,.tenant,.pop-ws-name,.profile-ws,.identity h2,.identity h3,.order-file b,.pal-row[data-result-key^="bubble-"],.pal-row[data-result-key^="set-"],.pal-row[data-result-key^="note-"],.pal-row[data-result-key^="chat-"],.pal-row[data-result-key^="media-"],.acctag,.header-acc-pill,.sent-via-tag';
 function localizeUI(root){
   if(!root)return;
   if(root.nodeType===3){
@@ -8966,7 +9027,7 @@ const mediaUrls=new Map();
 let dbPromise;
 function mediaDB(){
   if(!dbPromise)dbPromise=new Promise((resolve,reject)=>{
-    const open=window.indexedDB.open('sela.attachments.v057',1);
+    const open=window.indexedDB.open('sela.attachments.v058',1);
     open.onupgradeneeded=()=>open.result.createObjectStore('files');
     open.onsuccess=()=>resolve(open.result);open.onerror=()=>reject(open.error);
   });

@@ -18,24 +18,34 @@ function writeDraft(c,text){
  save();
  notify('Draf siap disunting');
 }
+function taskProperties(t,srcSet=null){
+  const property=(icon,label,value)=>`<div>${I(icon,16)}<dt>${E(label)}</dt><dd>${E(value)}</dd></div>`;
+  return `<dl class="task-properties">
+      ${property('user-round',uiT('Assignee','Penanggung jawab'),t.owner||uiT('Unassigned','Belum ditugaskan'))}
+      ${property('calendar-clock',uiT('Deadline','Tenggat'),formatDate(t.due)+' WIB')}
+      ${srcSet?property('folder',uiT('Message group','Kelompok pesan'),srcSet.name):''}
+    </dl>`;
+}
 function taskDetails(t){
   const linked=chat(t.chat);
   const srcSet=linked&&t.setId?linked.messageSets?.find(s=>s.id===t.setId):null;
   const linkedMsgs=linked&&t.messageIds?.length?visibleMessages(linked).filter(m=>!m.revoked&&t.messageIds.includes(m.id)):[];
-  const kv=UI.kvList([
-    {icon:'circle-dot',label:uiT('Status','Status'),
-      value:t.done?pill(uiT('Done','Selesai'),'fern'):taskIsOverdue(t)?pill(uiT('Overdue','Terlambat'),'rose'):pill(uiT('Open','Terbuka'),'amber'),raw:true},
-    {icon:'user-round',label:uiT('Assignee','Penanggung jawab'),value:t.owner||uiT('Unassigned','Belum ditugaskan')},
-    {icon:'clock-3',label:uiT('Due · WIB','Tenggat · WIB'),value:formatDate(t.due)+' WIB'},
-    ...(linked?[{icon:'message-circle',label:uiT('Conversation','Percakapan'),value:linked.name}]:[]),
-    ...(srcSet?[{icon:'folder',label:uiT('Message group','Kelompok pesan'),value:srcSet.name}]:[])
-  ]);
+  const status=t.done?pill(uiT('Done','Selesai'),'fern'):taskIsOverdue(t)?pill(uiT('Overdue','Terlambat'),'rose'):pill(uiT('Open','Terbuka'),'amber');
+  const source=linked?`<section class="task-source">
+    <h4>${uiT('Conversation','Percakapan')}</h4>
+    <button type="button" ${action('linkedChat',linked.id)} title="${uiT('Open chat','Buka chat')}">
+      ${who(linked,34)}<span><b>${E(linked.name)}</b><small>${E(account(linked.acc).name)}</small></span>${I('chevron-right',16)}
+    </button>
+  </section>`:'';
   const msgBlock=linkedMsgs.length?`<div class="task-linked-msgs"><div class="task-msg-head"><span>${I('message-square-text',13)}${uiT(`Linked messages (${linkedMsgs.length})`,`Pesan terkait (${linkedMsgs.length})`)}</span></div><div class="shelf-list">${linkedMsgs.map(m=>`<button type="button" class="shelf-item-card is-compact" data-desk="taskMsg" data-id="${E(linked.id+'|'+m.id)}"><span class="shelf-ic">${I('message-circle',14)}</span><span class="shelf-copy"><b>${E(m.text||m.file?.name||uiT('Attachment','Lampiran'))}</b><small>${E((m.kind==='out'?(m.by||uiT('Team','Tim')):(m.sender||linked.name))+' · '+(m.time||''))}</small></span>${I('chevron-right',14)}</button>`).join('')}</div></div>`:'';
-  return `<h3 class="modal-subtitle task-detail-title">${E(t.text)}</h3>${kv}${msgBlock}`+
-    (isViewer() ? (linked?btn('message-circle',uiT('Open chat','Buka chat'),'linkedChat',t.chat):'') : UI.dialogFooter(
-      `${btn('trash-2',uiT('Delete','Hapus'),'deleteTask',t.id,'danger')}${linked?btn('message-circle',uiT('Open chat','Buka chat'),'linkedChat',t.chat):''}`,
-      `${btn('pen-line',uiT('Edit','Ubah'),'editTask',t.id)}${btn('check',t.done?uiT('Reopen','Buka kembali'):uiT('Mark done','Tandai selesai'),'toggleTask',t.id,'primary')}`
-    ));
+  return `<div class="task-inspector-body">
+    ${status}<h3 class="task-detail-title">${E(t.text)}</h3>
+    ${taskProperties(t,srcSet)}${source}${msgBlock}
+  </div>`+(isViewer()?'':`<footer class="task-actions">
+    ${iconBtn('trash-2',uiT('Delete task','Hapus tugas'),'deleteTask',t.id)}
+    ${btn('pen-line',uiT('Edit','Ubah'),'editTask',t.id)}
+    ${btn('check',t.done?uiT('Reopen','Buka kembali'):uiT('Mark done','Tandai selesai'),'toggleTask',t.id,'primary')}
+  </footer>`);
 }
 function addNewChat(isContact=false){
   const title=isContact?uiT('New contact','Kontak baru'):uiT('New conversation','Percakapan baru');

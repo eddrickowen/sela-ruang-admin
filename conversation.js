@@ -128,14 +128,6 @@ function contextShelf(c){
     if(pins.length){
       sections.push(`<section class="shelf-section">${head(uiT('Pinned quotes','Kutipan dipin'),pins.length)}<div class="shelf-list">${pins.map(p=>`<button type="button" class="shelf-item-card" data-desk="source" data-id="${E(p.mid)}"><span class="shelf-ic">${I('pin',14)}</span><span class="shelf-copy"><b>${E(p.text)}</b><small>${uiT('Pinned','Dipin')} · ${E(whenText(p.savedAt))}</small></span>${I('chevron-right',14)}</button>`).join('')}</div></section>`);
     }
-    const emptyBuckets=[];
-    if(!tasks.length)emptyBuckets.push(uiT('Tasks','Tugas'));
-    if(!queued)emptyBuckets.push(uiT('Scheduled','Terjadwal'));
-    if(!handovers.length)emptyBuckets.push(uiT('Handover','Serah terima'));
-    if(!notes.length)emptyBuckets.push(uiT('Notes','Catatan'));
-    if(!groups.length)emptyBuckets.push(uiT('Groups','Kelompok'));
-    if(!starred.length)emptyBuckets.push(uiT('Starred','Berbintang'));
-    if(!pins.length)emptyBuckets.push(uiT('Pins','Pin'));
     return `<div class="context-shelf">
       <div class="shelf-actions">
         <button type="button" class="btn secondary" ${action('addTask',c.id)}>${I('plus',14)}<span>${uiT('Task','Tugas')}</span></button>
@@ -143,7 +135,6 @@ function contextShelf(c){
         <button type="button" class="btn secondary" ${action('newShift',c.id)}>${I('repeat-2',14)}<span>${uiT('Handover','Alihkan')}</span></button>
       </div>
       ${sections.length?sections.join(''):UI.emptyBox('briefcase-business',uiT('No tasks, notes, or saved items yet','Belum ada tugas, catatan, atau item tersimpan'))}
-      ${emptyBuckets.length?`<div class="shelf-quiet"><span>${uiT('Empty','Kosong')}: ${E(emptyBuckets.join(' · '))}</span></div>`:''}
     </div>`;
   }
   return '<div class="context-shelf"></div>';

@@ -33,8 +33,8 @@ function englishLabel(value){
     else if((m=key.match(/^Buka chat (.+)$/)))res='Open chat with '+m[1];
     else if((m=key.match(/^Balas sebagai (.+)$/)))res='Replying as '+m[1];
     else if((m=key.match(/^(\d+) suara$/)))res=m[1]+(m[1]==='1'?' vote':' votes');
-    else if((m=key.match(/^(\d+) tugas terbuka$/)))res=m[1]+' open tasks';
-    else if((m=key.match(/^(\d+) catatan tim$/)))res=m[1]+' team notes';
+    else if((m=key.match(/^(\d+) tugas terbuka$/)))res=m[1]+(m[1]==='1'?' open task':' open tasks');
+    else if((m=key.match(/^(\d+) catatan tim$/)))res=m[1]+(m[1]==='1'?' team note':' team notes');
     else if((m=key.match(/^(\d+) percakapan ditandai sudah dibaca$/)))res=m[1]+' chats marked as read';
     else if((m=key.match(/^(\d+) percakapan diarsipkan$/)))res=m[1]+' chats archived';
     else if((m=key.match(/^Tugaskan (\d+) percakapan$/)))res='Assign '+m[1]+' chats';
@@ -58,7 +58,7 @@ function englishLabel(value){
   if(raw.length<=180){if(labelCache.size>2500)labelCache.clear();labelCache.set(raw,res);}
   return res;
 }
-const LOCALIZE_SKIP='.task-msg-opt small,.task-linked-msgs .shelf-copy b,.row-owner,.snippet-example,.choice-account,.task-account,.sent-by,.feed-card,.collection-tab span,.collection-detail h2,.task-summary,script,style,textarea,svg,use,#sela-tooltip,.msgtext,.preview,.message-quote,.quote-jump,.team-note p,.saved-set summary b,.switch-row b,.shelf-button[data-desk=source],.shelf-button[data-desk=record],.shelf-button[data-desk=media],.set-members span,.message-sender,.line1 b,.switch-name,.tenant,.pop-ws-name,.profile-ws,.identity h2,.identity h3,.order-file b,.pal-row[data-result-key^="bubble-"],.pal-row[data-result-key^="set-"],.pal-row[data-result-key^="note-"],.pal-row[data-result-key^="chat-"],.pal-row[data-result-key^="media-"],.acctag,.header-acc-pill,.sent-via-tag';
+const LOCALIZE_SKIP='.reply-identity > span,.task-source button,.task-detail-title,.task-preview-copy strong,.selection-preview div,.task-msg-opt small,.task-linked-msgs .shelf-copy b,.row-owner,.snippet-example,.choice-account,.task-account,.sent-by,.feed-card,.collection-tab span,.collection-detail h2,.task-summary,script,style,textarea,svg,use,#sela-tooltip,.msgtext,.preview,.message-quote,.quote-jump,.team-note p,.saved-set summary b,.switch-row b,.shelf-button[data-desk=source],.shelf-button[data-desk=record],.shelf-button[data-desk=media],.set-members span,.message-sender,.line1 b,.switch-name,.tenant,.pop-ws-name,.profile-ws,.identity h2,.identity h3,.order-file b,.pal-row[data-result-key^="bubble-"],.pal-row[data-result-key^="set-"],.pal-row[data-result-key^="note-"],.pal-row[data-result-key^="chat-"],.pal-row[data-result-key^="media-"],.acctag,.header-acc-pill,.sent-via-tag';
 function localizeUI(root){
   if(!root)return;
   if(root.nodeType===3){

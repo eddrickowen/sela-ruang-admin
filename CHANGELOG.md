@@ -6,6 +6,14 @@ This project follows [Semantic Versioning](https://semver.org/) (`v0.x.y` during
 
 ## [Unreleased]
 
+## [v0.5.8] — Task details and inbox controls
+
+- Aligns the sidebar headers, adds labels to conversation tabs and keeps task actions together below the scrolling details.
+- Shows the linked conversation and its WhatsApp account in one clickable row. The deadline and assignee also appear in the task preview.
+- Adapts category spacing and queue counts to the inbox width. Saved lists open from a single chevron.
+- Keeps sender names and styling consistent when switching accounts.
+- Uses separate browser storage for this preview.
+
 ## [v0.5.7] — Shared right sidebar
 
 - Task creation and editing, scheduling, handovers, saving to a list and grouping messages share the right column with task details and conversation tools.

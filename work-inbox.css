@@ -1,28 +1,3 @@
-.work-picker {
-  display: flex;
-  position: relative;
-  align-items: center;
-  margin-bottom: 6px;
-  color: var(--accent);
-}
-.work-picker > svg { position:absolute; left:10px; pointer-events:none }
-.work-picker > svg:last-child { left:auto; right:10px }
-.work-picker select {
-  appearance: none;
-  width: 100%;
-  min-width: 0;
-  cursor: pointer;
-  padding: 0 30px 0 34px;
-  height: 36px;
-  border-radius: var(--r-sm);
-  border: 1px solid color-mix(in srgb, var(--accent) 27%, var(--line));
-  background: var(--selected);
-  color: var(--accent);
-  font-size: 13px;
-  font-weight: 650;
-  text-overflow: ellipsis;
-}
-.work-picker option { background:var(--surface); color:var(--ink) }
 .rowmeta { gap:6px }
 .rowmeta .acctag, .work-badge, .work-actions button span, .sent-by {
   min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -72,7 +47,6 @@
   .work-actions button:not(.work-owner) { flex:none }
 }
 @media(max-width:640px){
-  .work-picker select { height:42px }
   .work-actions button { min-height:40px }
 }
 .selection-footer { flex-wrap:wrap; gap:6px }

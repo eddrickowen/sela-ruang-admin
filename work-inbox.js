@@ -49,7 +49,7 @@ function openNotices(){
   const count=sections.reduce((sum,[,rows])=>sum+rows.length,0);
   const body=count?`<p class="notice-count">${uiT(`${count} open`,`${count} terbuka`)}</p>`+
     sections.filter(([,rows])=>rows.length).map(([name,rows])=>
-      `<section class="notice-section"><h3>${E(name)} <small>${rows.length}</small></h3>${rows.join('')}</section>`).join('')
+      `<section class="notice-section ${rows===overdue?'is-overdue':''}"><h3>${E(name)} <small>${rows.length}</small></h3>${rows.join('')}</section>`).join('')
     : `<div class="notice-empty">${I('bell',22)}<p>${uiT('No open notifications','Tidak ada notifikasi terbuka')}</p></div>`;
   showModal(label,body,'notifications-dialog');
   if(!isViewer()&&!D.noticesRead){
@@ -93,7 +93,7 @@ function inWorkView(c,key,work){
   }
 }
 
-function workOptions(work){
+function workCounts(work){
   const keys=Object.keys(WORK_VIEWS);
   const counts=Object.fromEntries(keys.map(key=>[key,0]));
   const ids=listChatIds(savedList(collectionState.filter)),q=U.q.trim().toLowerCase();
@@ -101,11 +101,25 @@ function workOptions(work){
     if(archived(c)||(U.acc!=='all'&&c.acc!==U.acc)||(ids&&!ids.includes(c.id))||!chatMatchesQuery(c,q))continue;
     for(const key of keys)if(inWorkView(c,key,work))counts[key]++;
   }
-  return keys.map(key=>`<option value="${key}" ${U.work===key?'selected':''}>${workLabel(key)} (${counts[key]})</option>`).join('');
+  return counts;
+}
+
+function workPickerContent(work){
+  return `<span>${E(workLabel(U.work))}</span><small>${workCounts(work)[U.work]}</small>${I('chevron-down',14)}`;
 }
 
 function workPicker(work){
-  return `<label class="work-picker">${I('inbox',16)}<select id="work-view" aria-label="${uiT('Work queue','Antrean kerja')}">${workOptions(work)}</select>${I('chevron-down',14)}</label>`;
+  return `<button type="button" class="work-picker" id="work-view" aria-haspopup="menu" aria-expanded="false" title="${uiT('Work queue','Antrean kerja')}" ${wbAct('workDropdown')}>${workPickerContent(work)}</button>`;
+}
+
+function workMenu(anchor){
+  const label=uiT('Work queue','Antrean kerja');
+  const counts=workCounts(workIndex());
+  const icons={team:'inbox',mine:'user-round',unassigned:'circle-dot',reply:'message-circle',waiting:'clock-3',today:'calendar-clock',overdue:'circle-alert',handover:'repeat-2',resolved:'check-check'};
+  actionMenu(anchor,'work',label,[[label,Object.keys(WORK_VIEWS).map(key=>[
+    key,icons[key],workLabel(key),()=>{selectWorkView(key);$('#work-view')?.focus({preventScroll:true})},
+    `<small>${counts[key]}</small>${key===U.work?I('check',15):''}`
+  ])]],'work-menu');
 }
 
 function workBadge(c,work){
@@ -136,13 +150,10 @@ function openTaskPreview(anchor,id){
   const summary=`<div class="task-preview-copy">
     <small>${E(title)}</small>
     <strong>${E(task.text)}</strong>
-    ${UI.kvList([
-      {label:uiT('Assignee','Penanggung jawab'),value:task.owner||uiT('Unassigned','Belum ditugaskan')},
-      {label:uiT('Deadline','Tenggat'),value:formatDate(task.due)+' WIB'}
-    ])}
+    ${taskProperties(task)}
   </div>`;
   actionMenu(anchor,'taskPreview',title,[['',[
-    ['open-task','chevron-right',uiT('Open task details','Buka rincian tugas'),()=>openTaskInspector(id)]
+    ['open-task','',uiT('Open task details','Buka rincian tugas'),()=>openTaskInspector(id),I('chevron-right',16)]
   ]]],'task-preview',summary);
 }
 
@@ -165,10 +176,6 @@ function selectWorkView(key){
   if(active())updateJumpLocation(active());
   else history.replaceState(null,'',location.pathname+location.search);
 }
-
-document.addEventListener('change',e=>{
-  if(e.target.id==='work-view')selectWorkView(e.target.value);
-});
 
 function workActions(c,task){
   const pending=D.handovers.find(h=>!h.done&&h.chat===c.id);

@@ -80,6 +80,38 @@ class WorkspaceTests(unittest.TestCase):
         p.keyboard.press("Escape")
         expect(editor).to_be_hidden()
 
+    def test_sidebar_alignment_queue_and_sender(self):
+        p = self.page
+        p.set_viewport_size({"width": 1158, "height": 947})
+        p.evaluate("openTaskInspector(D.tasks[0].id)")
+        header = p.locator(".task-inspector-head")
+        self.assertTrue(header.evaluate("""node=>{
+          const center=n=>n.getBoundingClientRect().top+n.offsetHeight/2;
+          return Math.abs(center(node.querySelector('h2'))-center(node.querySelector('button')))<2
+        }"""))
+        expect(p.locator(".task-actions")).to_be_in_viewport()
+        expect(p.locator(".list-switch svg")).to_have_count(1)
+        expect(p.locator("#work-view small")).to_have_text("12")
+        p.click("#work-view")
+        expect(p.locator("#desk-popup.work-menu [role=menuitem]")).to_have_count(9)
+        p.keyboard.press("Escape")
+        expect(p.locator("#work-view")).to_be_focused()
+        sender = p.locator(".reply-identity")
+        style = """n=>{const s=getComputedStyle(n);
+            return [s.color,s.backgroundColor,s.borderWidth,s.padding,s.height]}"""
+        before = sender.evaluate(style)
+        sender.click()
+        option = p.locator("[data-desk=senderAcc]:enabled").last
+        name = option.locator(".ui-row-copy b").inner_text()
+        option.click()
+        p.mouse.move(0, 0)
+        expect(sender).to_contain_text(name)
+        self.assertEqual(before, sender.evaluate(style))
+        for width in [220, 302, 380]:
+            p.evaluate("w=>{D.prefs.paneWidths={list:w};render()}", width)
+            for item in [".inbox-categories", ".filtertabs", "#work-view", ".account-switch"]:
+                self.assertTrue(p.locator(item).evaluate("n=>n.scrollWidth<=n.clientWidth+1"), item)
+
     def test_split_editors_and_mobile_actions(self):
         p = self.page
         p.set_viewport_size({"width": 1158, "height": 947})
@@ -257,7 +289,8 @@ class WorkspaceTests(unittest.TestCase):
 
     def test_reply_queue_and_reopening(self):
         p = self.page
-        p.select_option("#work-view", "reply")
+        p.click("#work-view")
+        p.click('#desk-popup [data-id=reply]')
         p.click('[data-act=composeTab][data-id=Catatan]')
         p.fill("#composer", "Keep this open")
         p.click(".sendbtn")
@@ -267,7 +300,8 @@ class WorkspaceTests(unittest.TestCase):
         p.click(".sendbtn")
         self.assertFalse(p.evaluate("filtered().includes(chat('c0'))"))
         self.assertTrue(p.evaluate("active().messages.at(-1).by===currentAdmin()"))
-        p.select_option("#work-view", "waiting")
+        p.click("#work-view")
+        p.click('#desk-popup [data-id=waiting]')
         self.assertTrue(p.evaluate("filtered().includes(chat('c0'))"))
         p.click('.work-actions [data-act=setStatus]')
         self.assertEqual(p.evaluate("replyState(chat('c0'))"), "resolved")
@@ -276,15 +310,18 @@ class WorkspaceTests(unittest.TestCase):
         p.select_option('#workspace-form [name=mode]', "apply")
         p.click('#workspace-form [type=submit]')
         p.evaluate("closeModal()")
-        p.select_option("#work-view", "reply")
+        p.click("#work-view")
+        p.click('#desk-popup [data-id=reply]')
         self.assertTrue(p.evaluate("filtered().includes(chat('c0'))"))
         self.assertEqual(p.evaluate("chat('c0').unread"), 0)
 
     def test_ownership_deadlines_and_handover(self):
         p = self.page
-        p.select_option("#work-view", "unassigned")
+        p.click("#work-view")
+        p.click('#desk-popup [data-id=unassigned]')
         p.click(".work-actions [data-act=claimChat]")
-        p.select_option("#work-view", "mine")
+        p.click("#work-view")
+        p.click('#desk-popup [data-id=mine]')
         self.assertTrue(p.evaluate("filtered().includes(active())"))
         p.click(".work-actions [data-act=addTask]")
         p.fill("#workspace-form [name=text]", "Review request")
@@ -301,7 +338,8 @@ class WorkspaceTests(unittest.TestCase):
         p.evaluate("runAction('removeStaff',D.handovers[0].to)")
         self.assertTrue(p.evaluate("!!handoverRecipient(D.handovers[0])"))
         p.evaluate("runAction('switchAdmin',D.handovers[0].to)")
-        p.select_option("#work-view", "handover")
+        p.click("#work-view")
+        p.click('#desk-popup [data-id=handover]')
         p.click(".work-actions .pending-transfer")
         p.click('[data-act=acceptShift]')
         self.assertTrue(p.evaluate("D.handovers[0].done && active().owner===currentAdmin() && D.tasks[0].owner===currentAdmin()"))

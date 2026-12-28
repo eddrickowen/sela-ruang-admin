@@ -177,6 +177,11 @@ function mountPopup(anchor,type,label,markup,rows,style='',point=null){
  popup.querySelector('button:not(:disabled)')?.focus({preventScroll:true});
 }
 function placePopup(anchor,popup,point=popupPoint){
+ if(popup.classList.contains('work-menu')){
+   const box=anchor.getBoundingClientRect();
+   const space=Math.max(box.top,window.innerHeight-box.bottom)-14;
+   if(space>=150)popup.style.maxHeight=space+'px';
+ }
  const width=popup.offsetWidth||0,height=popup.offsetHeight||0;
  if(point&&Number.isFinite(point.x)&&Number.isFinite(point.y)){
    const pad=8;
@@ -284,6 +289,7 @@ function workspaceAction(el){const key=el.dataset.w,id=el.dataset.id;
  if(key.startsWith('wa:')){whatsCommand(key.slice(3),id);return}
  if(key==='messageDropdown'){msgMenu(active(),id,el);return}
  if(key==='quickReaction'){const c=active();const m=c&&selectedMessage(c,id);if(m)openReactionPicker(c,m,el);return}
+ if(key==='workDropdown'){workMenu(el);return}
  if(key==='accountDropdown'){accountFilter(el);return}
  if(key==='attachmentDropdown'){showAttachmentMenu(active(),el);return}
  if(key==='cancelMessageEdit'){cancelMessageEdit();return}
