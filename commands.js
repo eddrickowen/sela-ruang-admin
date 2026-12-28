@@ -295,7 +295,7 @@ function workspaceAction(el){const key=el.dataset.w,id=el.dataset.id;
  if(key==='full')fullScreen();
  if(key==='toolMax'){desk.toolMax=!desk.toolMax;render()}
  if(key==='closeTool'){U.page='inbox';saveUIState();render()}
- if(key==='toggleDetails'){const panel=$('.inspector');if(panel&&panel.offsetWidth&&desk.inspector==='Detail')toggleInspector(false);else openInspector('Detail')}
+ if(key==='toggleDetails'){const panel=$('.inspector:not(.work-editor,.task-inspector)');if(panel&&panel.offsetWidth&&desk.inspector==='Detail')toggleInspector(false);else openInspector('Detail')}
  if(key==='inspector')openInspector(id);
  if(key==='inspectorClose')toggleInspector(false);
  if(key==='prompt')agentAsk(id);
@@ -328,10 +328,11 @@ document.addEventListener('keydown',e=>{
    return;
  }
  if(!modal.open&&(e.ctrlKey||e.metaKey)&&!e.altKey&&e.key==='.'){e.preventDefault();toggleFocus();return}
- if(!modal.open&&(e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='i'&&active()){e.preventDefault();const panel=$('.inspector');if(panel&&panel.offsetWidth&&desk.inspector==='Detail')toggleInspector(false);else openInspector('Detail');return}
+ if(!modal.open&&(e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='i'&&active()){e.preventDefault();const panel=$('.inspector:not(.work-editor,.task-inspector)');if(panel&&panel.offsetWidth&&desk.inspector==='Detail')toggleInspector(false);else openInspector('Detail');return}
  if(!modal.open&&e.altKey&&!e.ctrlKey&&!e.metaKey&&e.key.toLowerCase()==='m'&&active()){e.preventDefault();runAction('composeTab',U.compose==='Catatan'?'Balasan':'Catatan');$('#composer')?.focus();return}
  const popup=$('#desk-popup');if(popup){if(e.key==='Escape'){e.preventDefault();closePopup(true);return}if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)||(popup.matches('.reaction-popup,.emoji-picker')&&['ArrowLeft','ArrowRight'].includes(e.key))){e.preventDefault();const items=[...popup.querySelectorAll('button:not(:disabled)')];const i=items.indexOf(document.activeElement);items[e.key==='Home'?0:e.key==='End'?items.length-1:(i+(['ArrowDown','ArrowRight'].includes(e.key)?1:-1)+items.length)%items.length]?.focus();return}}
  if(popup&&e.key==='Tab')closePopup(true);
+ if(e.key==='Escape'&&modal.open&&modal.classList.contains('work-editor')){e.preventDefault();e.stopImmediatePropagation();closeModal();return}
  if(e.key==='Escape'&&!modal.open&&desk.taskId){e.preventDefault();closeTaskInspector();return}
  if(e.key==='Escape'&&!modal.open&&desk.creation){e.preventDefault();closeCreator();return}
  if(e.key==='Escape'&&!modal.open){if(currentMessageEdit(active())){cancelMessageEdit();return}if(U.side){toggleInspector(false)}else if(U.page!=='inbox'){U.page='inbox';saveUIState();render()}else if(desk.focus)toggleFocus()}
@@ -342,7 +343,8 @@ modal.addEventListener('close',()=>{
  clearTimeout(paletteTimer);paletteTimer=0;
  paletteItems=[];paletteRecords=null;
  const wasMedia=modal.classList.contains('media-dialog');
- modal.classList.remove('media-dialog','work-editor','notifications-dialog');
+ undockEditor();
+ modal.classList.remove('media-dialog','notifications-dialog');
  delete modal.dataset.palette;
  modal.innerHTML='';
  U.modal=null;
@@ -426,7 +428,7 @@ document.addEventListener('keydown',e=>{
  if(e.shiftKey||U.page!=='inbox')return;
  const k=e.key.toLowerCase();
  if(k==='f'&&active()){e.preventDefault();toggleFocus();return}
- if(k===']'&&active()){e.preventDefault();const panel=$('.inspector');if(panel&&panel.offsetWidth&&desk.inspector==='Detail')toggleInspector(false);else openInspector('Detail');return}
+ if(k===']'&&active()){e.preventDefault();const panel=$('.inspector:not(.work-editor,.task-inspector)');if(panel&&panel.offsetWidth&&desk.inspector==='Detail')toggleInspector(false);else openInspector('Detail');return}
  if(k!=='j'&&k!=='k')return;
  const list=filtered();if(!list.length)return;
  e.preventDefault();const idx=list.findIndex(c=>c.id===U.chat);const next=Math.max(0,Math.min(list.length-1,idx+(k==='j'?1:-1)));openChat(list[next].id);

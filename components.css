@@ -601,14 +601,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
 #modal::backdrop { backdrop-filter:none }
 #modal .modal-head h2 { font-size:18px }
 #modal .task-msg-opt :is(b,small) { font-size:13px }
-#modal.work-editor { margin:0 0 0 auto; width:min(432px,100vw); max-width:100vw; height:100dvh; max-height:100dvh; border-radius:0; border:0; border-left:var(--hairline); background:var(--surface) }
-#modal.work-editor::backdrop { background:rgb(6 14 20 / 22%); backdrop-filter:none }
-#modal.work-editor .modal-head { padding:20px; border-bottom:var(--hairline) }
-#modal.work-editor .modal-body { padding:20px; max-height:calc(100dvh - 80px); overflow:auto }
-#modal.work-editor .formfoot { padding-top:16px; border-top:var(--hairline) }
 @media(max-width:640px) {
-  #modal.work-editor { width:100vw }
-  #modal.work-editor .modal-body { padding:16px }
   #desk-popup [role=menuitem] { min-height:42px }
 }
 @media(prefers-reduced-motion:reduce){
@@ -621,21 +614,6 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
 .task-preview-copy > strong { overflow-wrap:anywhere }
 .task-preview-copy .ui-kv-list { margin:0 }
 
-#app .panes.has-task-inspector {
-  grid-template-columns:var(--pane-list,clamp(302px,26vw,386px)) minmax(0,1fr) var(--pane-inspector,320px);
-}
-#app .panes.has-task-inspector.has-tool {
-  grid-template-columns:minmax(0,1fr) var(--pane-inspector,320px);
-}
-#app .panes.has-task-inspector.has-tool:not(.tool-max) {
-  grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) var(--pane-inspector,320px);
-}
-#app .task-inspector {
-  display:flex;
-  position:relative;
-  width:auto;
-  grid-column:-2;
-}
 .task-inspector-head { justify-content:space-between; min-height:50px; flex:none }
 .task-inspector-head h2 { font-size:15px; margin:0 }
 .task-inspector-body {
@@ -648,15 +626,71 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
 }
 .task-inspector-body > * { flex:none }
 .task-inspector-body .task-detail-title { margin:0; overflow-wrap:anywhere }
-@media (max-width:1100px) {
-  #app .panes.has-task-inspector,
-  #app .panes.has-task-inspector.has-tool:not(.tool-max) {
-    grid-template-columns:minmax(0,1fr) min(42%,320px);
+
+/* One right-hand column for conversation tools, tasks and work forms. */
+#app .panes:has(> .inspector) {
+  --right-width:clamp(284px,var(--pane-inspector,clamp(328px,29vw,388px)),42%);
+  grid-template-columns:min(var(--pane-list,clamp(302px,26vw,386px)),calc(100% - var(--right-width) - 350px)) minmax(0,1fr) var(--right-width);
+}
+#app .panes:has(> .inspector) > .inspector {
+  display:flex; flex-direction:column; position:relative; inset:auto; grid-column:-2;
+  width:auto; min-width:0; min-height:0; box-shadow:none; z-index:auto;
+  border:0; border-left:var(--hairline); background:var(--surface);
+}
+#app .panes:has(> .work-editor) > .inspector:not(.work-editor),
+#app .panes.has-tool:has(> .inspector) > .chatlist { display:none }
+#app .panes.has-tool:has(> .inspector),
+#app .panes.focus-thread:has(> .inspector) {
+  grid-template-columns:minmax(0,1fr) var(--right-width);
+}
+@media(min-width:1101px){
+  #app .panes.has-tool:not(.tool-max):has(> .inspector) {
+    grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) var(--right-width);
   }
-  #app .panes.has-task-inspector > .chatlist,
-  #app .panes.has-task-inspector.has-tool > .thread { display:none }
 }
-@media (max-width:640px) {
-  #app .panes.has-task-inspector > :is(.thread,.toolpane) { display:none }
-  #app .panes.has-task-inspector > .task-inspector { flex:1; border:0 }
+@media(max-width:1100px){
+  #app .panes:has(> .inspector) > .creation-pane { display:none }
+  #app .panes:has(> .inspector) { grid-template-columns:minmax(0,1fr) var(--right-width) }
+  #app .panes:has(> .inspector) > .chatlist,
+  #app .panes.has-tool:has(> .inspector) > .thread { display:none }
 }
+@media(max-width:640px){
+  #app .panes:has(> .inspector) > :is(.thread,.toolpane,.chatlist) { display:none }
+  #app .panes:has(> .inspector) > .inspector { flex:1; border:0 }
+}
+#app #modal.work-editor {
+  margin:0; padding:0; height:100%; max-height:none; max-width:none;
+  border-radius:0; overflow:visible; color:var(--ink);
+}
+#modal.work-editor .modal-head {
+  flex:none; padding:9px 14px; min-height:52px; border-bottom:var(--hairline);
+}
+#modal.work-editor .modal-head h2 { font-size:15px; line-height:1.35 }
+#modal.work-editor .modal-body, #modal.work-editor form {
+  display:flex; flex-direction:column; flex:1; min-height:0; gap:0; padding:0; max-height:none;
+}
+#modal.work-editor .editor-fields {
+  flex:1; min-height:0; overflow:auto; overscroll-behavior:contain;
+  display:grid; grid-template-columns:minmax(0,1fr); align-content:start; gap:16px;
+  padding:16px; overflow-wrap:anywhere;
+}
+#modal.work-editor .field { gap:6px; margin:0; min-width:0; font-size:13px }
+#modal.work-editor .field :is(input,select,textarea) {
+  width:100%; min-width:0; min-height:40px; padding:9px 10px; font-size:14px;
+}
+#modal.work-editor .field textarea { min-height:112px; resize:vertical }
+#modal.work-editor .formfoot {
+  flex:none; margin:0; padding:12px 16px; border-top:var(--hairline);
+  display:flex; justify-content:flex-end; flex-wrap:wrap; gap:8px;
+}
+#modal.work-editor .formfoot .btn { min-height:38px; height:auto; white-space:normal }
+#modal.work-editor .task-msg-head, #modal.work-editor .time-presets { flex-wrap:wrap }
+#modal.work-editor .task-msg-opt:has(:checked) { background:var(--selected) }
+#modal.work-editor .task-msg-list { max-height:clamp(160px,28dvh,300px) }
+#modal.work-editor .task-msg-picker[hidden] { display:none }
+.selection-preview { display:grid; gap:8px; font-size:13px }
+.selection-preview > div {
+  display:flex; gap:10px; padding:10px; background:var(--raised); border-radius:8px;
+}
+.selection-preview small { color:var(--sub); flex:none }
+.panes:has(.selection-preview) .selection-footer { display:none }

@@ -20,10 +20,20 @@ function selectionFooter(c){
   const n=picking.ids.size;
   return '<div class="selection-footer">'+deskButton('pickCancel',uiT('Cancel','Batal'))+'<strong aria-live="polite">'+n+' '+uiT('selected','dipilih')+'</strong>'+(can(c,'reactions')?deskButton('pickStar',uiT('Star','Bintangi')):'')+deskButton('pickTask',uiT('Create task','Buat tugas'))+deskButton('pickList',uiT('Save to list','Simpan ke daftar'))+deskButton('pickSave',uiT('Group messages','Kelompokkan'))+'</div>';
 }
+function selectionPreview(c,ids){
+  const rows=visibleMessages(c).filter(m=>!m.revoked&&ids.has(m.id));
+  const count=uiT(rows.length+' selected',rows.length+' dipilih');
+  return `<section class="selection-preview">
+    <strong aria-live="polite">${E(c.name)} · ${count}</strong>
+    ${rows.map(m=>`<div><input type="hidden" name="mid" value="${E(m.id)}"><small>${E(m.time)}</small><span>${E(quotedText(m))}</span></div>`).join('')}
+  </section>`;
+}
 function togglePick(row){
   const id=row.dataset.msg,box=row.querySelector('.message-check');if(!box)return;
   if(picking.ids.has(id))picking.ids.delete(id);else picking.ids.add(id);
   box.checked=picking.ids.has(id);row.classList.toggle('picked-message',box.checked);
+  const preview=modal.querySelector('.selection-preview');
+  if(preview)preview.outerHTML=selectionPreview(active(),picking.ids);
   $('.selection-footer strong').textContent=picking.ids.size+' '+uiT('selected','dipilih');
 }
 document.addEventListener('click',e=>{
@@ -104,8 +114,9 @@ document.addEventListener('submit',e=>{
     s=c.messageSets?.find(x=>x.id===f.dataset.id)||{id:makeId(),createdAt:Date.now()};
     Object.assign(s,{name,rule});
   }else{
-    if(!picking)return;c=chat(picking.cid);s=picking.set||{id:makeId(),createdAt:Date.now()};
-    const name=f.querySelector('input').value.trim();if(!name){modalError('Masukkan nama kelompok');return}
+    if(!picking?.ids.size){modalError(uiT('Select at least one message','Pilih minimal satu pesan'));return}
+    c=chat(picking.cid);s=picking.set||{id:makeId(),createdAt:Date.now()};
+    const name=f.elements.namedItem('name').value.trim();if(!name){modalError('Masukkan nama kelompok');return}
     Object.assign(s,{name,ids:[...picking.ids]});picking=null;
   }
   s.updatedAt=Date.now();c.messageSets||=[];if(!c.messageSets.includes(s))c.messageSets.push(s);
@@ -120,7 +131,7 @@ document.addEventListener('click',e=>{
     if(!rows.length){notify('Select at least one message');return}
     rows.forEach(m=>{if(!m.starred)m.starredAt=Date.now();m.starred=true});picking=null;save();render();notify('Messages starred');
   }
-  if(b.dataset.desk==='pickCancel'){picking=null;render()}
+  if(b.dataset.desk==='pickCancel'){if(modal.querySelector('.selection-preview'))closeModal();picking=null;render()}
   if(b.dataset.desk==='pickTask'&&picking){
     const c=chat(picking.cid)||active();
     const rows=c?visibleMessages(c).filter(m=>!m.revoked&&picking.ids.has(m.id)):[];
@@ -133,7 +144,7 @@ document.addEventListener('click',e=>{
   if(b.dataset.desk==='pickList'&&picking)saveMessagesDialog(chat(picking.cid),picking.ids);
   if(b.dataset.desk==='pickSave'&&picking){
     if(!picking.ids.size){notify(uiT('Select at least one message','Pilih minimal satu pesan'));return}
-    showModal(uiT('Group messages','Kelompokkan pesan'),'<form id="pick-name">'+field(uiT('Group name','Nama kelompok'),'name',picking.set?.name||'')+'<div class="formfoot">'+btn('',uiT('Cancel','Batal'),'close')+'<button class="btn primary" type="submit">'+uiT('Save group','Simpan kelompok')+'</button></div></form>');
+    showModal(uiT('Group messages','Kelompokkan pesan'),'<form id="pick-name">'+field(uiT('Group name','Nama kelompok'),'name',picking.set?.name||'')+selectionPreview(chat(picking.cid),picking.ids)+'<div class="formfoot">'+btn('',uiT('Cancel','Batal'),'close')+'<button class="btn primary" type="submit">'+uiT('Save group','Simpan kelompok')+'</button></div></form>');
     $('#pick-name input').focus();
   }
   if(b.dataset.desk==='smartEdit'){const [cid,id]=b.dataset.id.split('|'),c=chat(cid);if(c)smartEditor(c,c.messageSets?.find(s=>s.id===id))}
@@ -172,7 +183,7 @@ const mediaUrls=new Map();
 let dbPromise;
 function mediaDB(){
   if(!dbPromise)dbPromise=new Promise((resolve,reject)=>{
-    const open=window.indexedDB.open('sela.attachments.v056',1);
+    const open=window.indexedDB.open('sela.attachments.v057',1);
     open.onupgradeneeded=()=>open.result.createObjectStore('files');
     open.onsuccess=()=>resolve(open.result);open.onerror=()=>reject(open.error);
   });

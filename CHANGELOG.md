@@ -6,6 +6,13 @@ This project follows [Semantic Versioning](https://semver.org/) (`v0.x.y` during
 
 ## [Unreleased]
 
+## [v0.5.7] — Shared right sidebar
+
+- Task creation and editing, scheduling, handovers, saving to a list and grouping messages share the right column with task details and conversation tools.
+- Forms keep their actions visible while scrolling. On phones, the active panel fills the workspace.
+- Group and list editors preview the selected messages and update as you change your selection.
+- Uses separate local demo data and attachment storage for this preview.
+
 ## [v0.5.3] — Creation forms
 
 - Restores the original chat-row chevron and keeps it hidden until hover or keyboard focus on desktop.

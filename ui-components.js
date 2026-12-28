@@ -375,7 +375,7 @@ function paneBounds(key, hostEl) {
   const panes = document.querySelector('.panes');
   const total = panes?.clientWidth || window.innerWidth;
   if (key === 'list') {
-    const inspEl = (!desk.hidden && !panes?.classList.contains('has-tool')) ? document.querySelector('.inspector') : null;
+    const inspEl = panes?.querySelector('.work-editor') || panes?.querySelector('.inspector');
     const inspW = (inspEl && getComputedStyle(inspEl).position !== 'absolute') ? (inspEl.offsetWidth || 0) : 0;
     const toolW = (panes?.classList.contains('has-tool') && !panes.classList.contains('tool-max')) ? (document.querySelector('.toolpane')?.offsetWidth || 0) : 0;
     const maxSafe = Math.max(spec.min, Math.min(spec.max, total - inspW - toolW - 320));
@@ -579,7 +579,7 @@ function attachPaneResizers() {
   if (!isFocus && (!hasTool || (!toolMax && window.innerWidth >= 1180))) {
     mountResizer(panes.querySelector(':scope > .chatlist'), 'list');
   }
-  const insp = panes.querySelector(':scope > .inspector');
+  const insp = panes.querySelector(':scope > .work-editor') || panes.querySelector(':scope > .inspector');
   if (insp && getComputedStyle(insp).display !== 'none') {
     mountResizer(insp, 'inspector');
   }

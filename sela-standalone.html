@@ -2387,14 +2387,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
 #modal::backdrop { backdrop-filter:none }
 #modal .modal-head h2 { font-size:18px }
 #modal .task-msg-opt :is(b,small) { font-size:13px }
-#modal.work-editor { margin:0 0 0 auto; width:min(432px,100vw); max-width:100vw; height:100dvh; max-height:100dvh; border-radius:0; border:0; border-left:var(--hairline); background:var(--surface) }
-#modal.work-editor::backdrop { background:rgb(6 14 20 / 22%); backdrop-filter:none }
-#modal.work-editor .modal-head { padding:20px; border-bottom:var(--hairline) }
-#modal.work-editor .modal-body { padding:20px; max-height:calc(100dvh - 80px); overflow:auto }
-#modal.work-editor .formfoot { padding-top:16px; border-top:var(--hairline) }
 @media(max-width:640px) {
-  #modal.work-editor { width:100vw }
-  #modal.work-editor .modal-body { padding:16px }
   #desk-popup [role=menuitem] { min-height:42px }
 }
 @media(prefers-reduced-motion:reduce){
@@ -2407,21 +2400,6 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
 .task-preview-copy > strong { overflow-wrap:anywhere }
 .task-preview-copy .ui-kv-list { margin:0 }
 
-#app .panes.has-task-inspector {
-  grid-template-columns:var(--pane-list,clamp(302px,26vw,386px)) minmax(0,1fr) var(--pane-inspector,320px);
-}
-#app .panes.has-task-inspector.has-tool {
-  grid-template-columns:minmax(0,1fr) var(--pane-inspector,320px);
-}
-#app .panes.has-task-inspector.has-tool:not(.tool-max) {
-  grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) var(--pane-inspector,320px);
-}
-#app .task-inspector {
-  display:flex;
-  position:relative;
-  width:auto;
-  grid-column:-2;
-}
 .task-inspector-head { justify-content:space-between; min-height:50px; flex:none }
 .task-inspector-head h2 { font-size:15px; margin:0 }
 .task-inspector-body {
@@ -2434,18 +2412,74 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
 }
 .task-inspector-body > * { flex:none }
 .task-inspector-body .task-detail-title { margin:0; overflow-wrap:anywhere }
-@media (max-width:1100px) {
-  #app .panes.has-task-inspector,
-  #app .panes.has-task-inspector.has-tool:not(.tool-max) {
-    grid-template-columns:minmax(0,1fr) min(42%,320px);
+
+/* One right-hand column for conversation tools, tasks and work forms. */
+#app .panes:has(> .inspector) {
+  --right-width:clamp(284px,var(--pane-inspector,clamp(328px,29vw,388px)),42%);
+  grid-template-columns:min(var(--pane-list,clamp(302px,26vw,386px)),calc(100% - var(--right-width) - 350px)) minmax(0,1fr) var(--right-width);
+}
+#app .panes:has(> .inspector) > .inspector {
+  display:flex; flex-direction:column; position:relative; inset:auto; grid-column:-2;
+  width:auto; min-width:0; min-height:0; box-shadow:none; z-index:auto;
+  border:0; border-left:var(--hairline); background:var(--surface);
+}
+#app .panes:has(> .work-editor) > .inspector:not(.work-editor),
+#app .panes.has-tool:has(> .inspector) > .chatlist { display:none }
+#app .panes.has-tool:has(> .inspector),
+#app .panes.focus-thread:has(> .inspector) {
+  grid-template-columns:minmax(0,1fr) var(--right-width);
+}
+@media(min-width:1101px){
+  #app .panes.has-tool:not(.tool-max):has(> .inspector) {
+    grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) var(--right-width);
   }
-  #app .panes.has-task-inspector > .chatlist,
-  #app .panes.has-task-inspector.has-tool > .thread { display:none }
 }
-@media (max-width:640px) {
-  #app .panes.has-task-inspector > :is(.thread,.toolpane) { display:none }
-  #app .panes.has-task-inspector > .task-inspector { flex:1; border:0 }
+@media(max-width:1100px){
+  #app .panes:has(> .inspector) > .creation-pane { display:none }
+  #app .panes:has(> .inspector) { grid-template-columns:minmax(0,1fr) var(--right-width) }
+  #app .panes:has(> .inspector) > .chatlist,
+  #app .panes.has-tool:has(> .inspector) > .thread { display:none }
 }
+@media(max-width:640px){
+  #app .panes:has(> .inspector) > :is(.thread,.toolpane,.chatlist) { display:none }
+  #app .panes:has(> .inspector) > .inspector { flex:1; border:0 }
+}
+#app #modal.work-editor {
+  margin:0; padding:0; height:100%; max-height:none; max-width:none;
+  border-radius:0; overflow:visible; color:var(--ink);
+}
+#modal.work-editor .modal-head {
+  flex:none; padding:9px 14px; min-height:52px; border-bottom:var(--hairline);
+}
+#modal.work-editor .modal-head h2 { font-size:15px; line-height:1.35 }
+#modal.work-editor .modal-body, #modal.work-editor form {
+  display:flex; flex-direction:column; flex:1; min-height:0; gap:0; padding:0; max-height:none;
+}
+#modal.work-editor .editor-fields {
+  flex:1; min-height:0; overflow:auto; overscroll-behavior:contain;
+  display:grid; grid-template-columns:minmax(0,1fr); align-content:start; gap:16px;
+  padding:16px; overflow-wrap:anywhere;
+}
+#modal.work-editor .field { gap:6px; margin:0; min-width:0; font-size:13px }
+#modal.work-editor .field :is(input,select,textarea) {
+  width:100%; min-width:0; min-height:40px; padding:9px 10px; font-size:14px;
+}
+#modal.work-editor .field textarea { min-height:112px; resize:vertical }
+#modal.work-editor .formfoot {
+  flex:none; margin:0; padding:12px 16px; border-top:var(--hairline);
+  display:flex; justify-content:flex-end; flex-wrap:wrap; gap:8px;
+}
+#modal.work-editor .formfoot .btn { min-height:38px; height:auto; white-space:normal }
+#modal.work-editor .task-msg-head, #modal.work-editor .time-presets { flex-wrap:wrap }
+#modal.work-editor .task-msg-opt:has(:checked) { background:var(--selected) }
+#modal.work-editor .task-msg-list { max-height:clamp(160px,28dvh,300px) }
+#modal.work-editor .task-msg-picker[hidden] { display:none }
+.selection-preview { display:grid; gap:8px; font-size:13px }
+.selection-preview > div {
+  display:flex; gap:10px; padding:10px; background:var(--raised); border-radius:8px;
+}
+.selection-preview small { color:var(--sub); flex:none }
+.panes:has(.selection-preview) .selection-footer { display:none }
 
 </style>
 </head>
@@ -2811,8 +2845,8 @@ document.addEventListener('visibilitychange',refreshDeadlines);
 
 
 // === core.js ===
-const KEY='sela.demo.workspace.3.v056';
-const UI_KEY='sela.demo.ui.3.v056';
+const KEY='sela.demo.workspace.3.v057';
+const UI_KEY='sela.demo.ui.3.v057';
 let D, savedWorkspace, saveError='';
 let workspaceReady=false, stagingImport=false;
 try {
@@ -2920,11 +2954,12 @@ function notify(text,undoFn=null){
  clearTimeout(notify.timer);
  notify.timer=setTimeout(()=>{el.classList.remove('show');pendingUndo=null},pendingUndo?6000:3200);
 }
-function go(page){desk.creation=null;desk.taskId=null;U.page=page;U.nav=false;U.side=false;U.contactQ='';saveUIState();render()}
+function go(page){if(modal.classList.contains('work-editor'))closeModal();desk.creation=null;desk.taskId=null;U.page=page;U.nav=false;U.side=false;U.contactQ='';saveUIState();render()}
 function openChat(id){
  const c=chat(id);
  if(!c)return;
  const changed=U.chat!==id;
+ if(changed&&modal.classList.contains('work-editor'))closeModal();
  const finishingCreation=desk.creation&&(changed||U.page!=='inbox');
  if(finishingCreation)desk.creation=null;
  const leavingTask=desk.taskId&&(changed||U.page!=='inbox');
@@ -2935,7 +2970,7 @@ function openChat(id){
  U.selectedText='';
  const wasUnread=Boolean(c.unread);
  if(wasUnread&&!isViewer()){c.unread=0;save()}else saveUIState();
- if(finishingCreation||leavingTask)render();
+ if(finishingCreation||leavingTask||(compactWorkspace.matches&&$('.inspector')))render();
  else if(changed||$('.panes')?.classList.contains('mobile-list')||desk.navigated!=='inbox')paintConversation(c);
  else if(wasUnread)updateChatList(false);
  updateJumpLocation(c);
@@ -3353,7 +3388,7 @@ function paneBounds(key, hostEl) {
   const panes = document.querySelector('.panes');
   const total = panes?.clientWidth || window.innerWidth;
   if (key === 'list') {
-    const inspEl = (!desk.hidden && !panes?.classList.contains('has-tool')) ? document.querySelector('.inspector') : null;
+    const inspEl = panes?.querySelector('.work-editor') || panes?.querySelector('.inspector');
     const inspW = (inspEl && getComputedStyle(inspEl).position !== 'absolute') ? (inspEl.offsetWidth || 0) : 0;
     const toolW = (panes?.classList.contains('has-tool') && !panes.classList.contains('tool-max')) ? (document.querySelector('.toolpane')?.offsetWidth || 0) : 0;
     const maxSafe = Math.max(spec.min, Math.min(spec.max, total - inspW - toolW - 320));
@@ -3557,7 +3592,7 @@ function attachPaneResizers() {
   if (!isFocus && (!hasTool || (!toolMax && window.innerWidth >= 1180))) {
     mountResizer(panes.querySelector(':scope > .chatlist'), 'list');
   }
-  const insp = panes.querySelector(':scope > .inspector');
+  const insp = panes.querySelector(':scope > .work-editor') || panes.querySelector(':scope > .inspector');
   if (insp && getComputedStyle(insp).display !== 'none') {
     mountResizer(insp, 'inspector');
   }
@@ -3778,11 +3813,19 @@ function modalError(msg){
   box.scrollIntoView({block:'nearest'});
 }
 function clearModalError(){modal.querySelector('.modal-error')?.remove()}
+// Keep the original form node (including file references and user input) across workspace renders.
+function undockEditor(){
+  if(!modal.classList.contains('work-editor'))return;
+  modal.classList.remove('work-editor','inspector');
+  document.body.append(modal);
+  attachPaneResizers();
+}
 function closeModal(){
   const wasMedia=modal.classList.contains('media-dialog');
   modal.classList.remove('media-dialog');
   delete modal.dataset.palette;
   if(modal.open)modal.close();
+  undockEditor();
   modal.innerHTML='';
   U.modal=null;
   if(wasMedia&&window.location?.hash?.startsWith('#media/')){
@@ -3800,9 +3843,23 @@ function showModal(title,html,variant=''){
   modal.innerHTML=`<div class="modal-head"><h2 id="dialog-title">${E(title)}</h2>${iconBtn('x','Tutup dialog','close')}</div><div class="modal-body">${html}</div>`;
   const editor=modal.querySelector('[data-kind="task"],[data-kind="taskEdit"],[data-kind="shift"],#schedule-form,[data-kind="collectionMessages"],#pick-name');
   modal.classList.toggle('notifications-dialog',variant==='notifications-dialog');
-  modal.classList.toggle('work-editor',Boolean(editor));
+  if(modal.open && Boolean(editor)!==modal.classList.contains('work-editor')){
+    modal.close();
+    undockEditor();
+  }
   modal.setAttribute('aria-labelledby','dialog-title');
-  if(!modal.open)modal.showModal();
+  if(editor){
+    modal.classList.add('work-editor','inspector');
+    const content=document.createElement('div');
+    content.className='editor-fields';
+    const footer=editor.querySelector('.formfoot');
+    for(const node of [...editor.childNodes])if(node!==footer)content.append(node);
+    editor.prepend(content);
+    $('.panes').append(modal);
+    if(!modal.open)modal.show();
+    attachPaneResizers();
+    content.querySelector('input:not([type=hidden]),textarea,select')?.focus({preventScroll:true});
+  }else if(!modal.open)modal.showModal();
   modal.scrollTop=0;
   const bodyEl=modal.querySelector('.modal-body');if(bodyEl)bodyEl.scrollTop=0;
 }
@@ -3858,9 +3915,9 @@ function addTask(id,presetText='',opts={}){
   showModal('Buat tugas atau janji',form('task',
     field('Pekerjaan yang perlu dilakukan','text',presetText)+
     selField('Percakapan terkait','chat',[['','Tugas pribadi'],...chatChoices()],linkedId)+
-    taskMessagePicker(linkedId,messageIds,setId)+
     selField('Penanggung jawab','owner',members,members.includes(chat(linkedId)?.owner)?chat(linkedId).owner:currentAdmin())+
-    field('Tenggat · WIB','due',localInput(Date.now()+3600000),'datetime-local'),
+    field('Tenggat · WIB','due',localInput(Date.now()+3600000),'datetime-local')+
+    taskMessagePicker(linkedId,messageIds,setId),
     'Buat tugas'));
 }
 function setupRule(id){const r=D.rules.find(x=>x.id===id)||{name:'',account:D.accounts[0].id,scope:'Chat pribadi',keyword:'',action:'Labeli Pengiriman',reply:''};showModal(id?'Ubah aturan':'Buat aturan',form('rule',field('Nama aturan','name',r.name)+selField('Akun','account',D.accounts.map(a=>[a.id,a.name]),r.account)+selField('Jenis chat','scope',['Chat pribadi','Grup'],r.scope)+field('Jika pesan memuat','keyword',r.keyword)+selField('Tindakan','effect',['Labeli Pengiriman','Buat tugas','Balas cepat'],r.action)+`<div id="rule-label" ${r.action==='Labeli Pengiriman'?'':'hidden'}>${field(uiT('Chat label','Label chat'),'label',r.label||'Pengiriman','text',false)}</div><div id="rule-reply" ${r.action==='Balas cepat'?'':'hidden'}>${field('Teks balasan','reply',r.reply,'area',false)}</div>`,'Simpan aturan',id))}
@@ -5149,6 +5206,8 @@ function closeCreator(){
  if(document.activeElement===document.body)
    $('.listtitle [data-act="newChat"], .page-contacts [data-act="newContact"], .back-list')?.focus({preventScroll:true});
 }
+const compactWorkspace=window.matchMedia('(max-width:1100px)');
+compactWorkspace.addEventListener('change',()=>render());
 function render(){
  hideHoverTip();
  pruneExpired();scheduleExpiry();if(processQueue(Date.now()))save();armDelivery();
@@ -5157,6 +5216,9 @@ function render(){
  keepThreadPosition();
  if(desk.creation?.page!==U.page)desk.creation=null;
  const creator=desk.creation?.panel;
+ const editorOpen=modal.open&&modal.classList.contains('work-editor');
+ const editorFocus=editorOpen&&modal.contains(document.activeElement)?document.activeElement:null;
+ const editorTop=modal.querySelector('.editor-fields')?.scrollTop;
  const creatorFocus=creator?.contains(document.activeElement)?document.activeElement:null;
  const creatorScroll=creator?.querySelector('.creation-scroll').scrollTop;
  const oldTool=$('.toolpane .page-scroll');if(oldTool&&desk.navigated)desk.toolScroll[desk.navigated]=oldTool.scrollTop;
@@ -5169,11 +5231,15 @@ function render(){
  const focusThread=desk.focus&&!opened&&!creator&&!task;
  const needList=!creator&&((!opened&&!focusThread)||(opened&&!task&&!desk.toolMax&&window.innerWidth>=1180));
  const needThread=!opened||!desk.toolMax;
- const needInspector=!creator&&(task||(opened?Boolean(U.side&&c):Boolean(c&&!focusThread&&(!desk.hidden||U.side))));
+ const needInspector=!creator&&(task||(opened?Boolean(U.side&&c):Boolean(c&&!focusThread&&((!compactWorkspace.matches&&!desk.hidden)||U.side))));
  $('#app').innerHTML=`<div class="studio"><div class="deskmain">${rail()}<main class="panes ${creator?'is-creating':opened?('has-tool'+(desk.toolMax?' tool-max':'')):''} ${focusThread?'focus-thread':''} ${task?'has-task-inspector':desk.hidden?'no-inspector':''} mobile-${creator?'list':U.mobile}">${needList?listPane():''}${needThread?(c?thread(c):`<section class="thread">${empty('messages-square','Pilih percakapan','Gunakan inbox atau buat percakapan baru.')}</section>`):''}${opened?toolPane():''}${needInspector?inspector(c,task):''}</main></div>${mobileNavigation()}</div>`;
  if(creator){
    $('.panes').prepend(creator);
    creator.querySelector('.creation-scroll').scrollTop=creatorScroll;
+ }
+ if(editorOpen){
+   $('.panes').append(modal);
+   modal.querySelector('.editor-fields').scrollTop=editorTop;
  }
  if($('.list-scroll'))$('.list-scroll').scrollTop=listTop;
  if($('.railnav'))$('.railnav').scrollTop=railTop;
@@ -5182,10 +5248,11 @@ function render(){
  if(opened&&$('.toolpane .page-scroll'))$('.toolpane .page-scroll').scrollTop=desk.toolScroll[U.page]||0;
  document.title=(creator?$('#creation-title').textContent:englishLabel(PAGES[U.page][0]))+' · Sela';
  if(typeof attachPaneResizers==='function')attachPaneResizers();
- if(creatorFocus)creatorFocus.focus({preventScroll:true});
+ if(editorFocus)editorFocus.focus({preventScroll:true});
+ else if(creatorFocus)creatorFocus.focus({preventScroll:true});
  else restoreFocus();
 }
-function openInspector(t){if(!active())return;desk.taskId=null;U.mobile='thread';desk.inspector=t==='Saved'?'Work':t;desk.hidden=false;desk.focus=false;U.side=true;if(t!=='Search'){D.prefs.inspectorTab=desk.inspector;D.prefs.inspectorHidden=false;save()}render()}
+function openInspector(t){if(!active())return;if(modal.classList.contains('work-editor'))closeModal();desk.taskId=null;U.mobile='thread';desk.inspector=t==='Saved'?'Work':t;desk.hidden=false;desk.focus=false;U.side=true;if(t!=='Search'){D.prefs.inspectorTab=desk.inspector;D.prefs.inspectorHidden=false;save()}render()}
 function openTaskInspector(id){
  if(!D.tasks.some(t=>t.id===id))return;
  closePopup(true);
@@ -5643,7 +5710,7 @@ function workspaceAction(el){const key=el.dataset.w,id=el.dataset.id;
  if(key==='full')fullScreen();
  if(key==='toolMax'){desk.toolMax=!desk.toolMax;render()}
  if(key==='closeTool'){U.page='inbox';saveUIState();render()}
- if(key==='toggleDetails'){const panel=$('.inspector');if(panel&&panel.offsetWidth&&desk.inspector==='Detail')toggleInspector(false);else openInspector('Detail')}
+ if(key==='toggleDetails'){const panel=$('.inspector:not(.work-editor,.task-inspector)');if(panel&&panel.offsetWidth&&desk.inspector==='Detail')toggleInspector(false);else openInspector('Detail')}
  if(key==='inspector')openInspector(id);
  if(key==='inspectorClose')toggleInspector(false);
  if(key==='prompt')agentAsk(id);
@@ -5676,10 +5743,11 @@ document.addEventListener('keydown',e=>{
    return;
  }
  if(!modal.open&&(e.ctrlKey||e.metaKey)&&!e.altKey&&e.key==='.'){e.preventDefault();toggleFocus();return}
- if(!modal.open&&(e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='i'&&active()){e.preventDefault();const panel=$('.inspector');if(panel&&panel.offsetWidth&&desk.inspector==='Detail')toggleInspector(false);else openInspector('Detail');return}
+ if(!modal.open&&(e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='i'&&active()){e.preventDefault();const panel=$('.inspector:not(.work-editor,.task-inspector)');if(panel&&panel.offsetWidth&&desk.inspector==='Detail')toggleInspector(false);else openInspector('Detail');return}
  if(!modal.open&&e.altKey&&!e.ctrlKey&&!e.metaKey&&e.key.toLowerCase()==='m'&&active()){e.preventDefault();runAction('composeTab',U.compose==='Catatan'?'Balasan':'Catatan');$('#composer')?.focus();return}
  const popup=$('#desk-popup');if(popup){if(e.key==='Escape'){e.preventDefault();closePopup(true);return}if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)||(popup.matches('.reaction-popup,.emoji-picker')&&['ArrowLeft','ArrowRight'].includes(e.key))){e.preventDefault();const items=[...popup.querySelectorAll('button:not(:disabled)')];const i=items.indexOf(document.activeElement);items[e.key==='Home'?0:e.key==='End'?items.length-1:(i+(['ArrowDown','ArrowRight'].includes(e.key)?1:-1)+items.length)%items.length]?.focus();return}}
  if(popup&&e.key==='Tab')closePopup(true);
+ if(e.key==='Escape'&&modal.open&&modal.classList.contains('work-editor')){e.preventDefault();e.stopImmediatePropagation();closeModal();return}
  if(e.key==='Escape'&&!modal.open&&desk.taskId){e.preventDefault();closeTaskInspector();return}
  if(e.key==='Escape'&&!modal.open&&desk.creation){e.preventDefault();closeCreator();return}
  if(e.key==='Escape'&&!modal.open){if(currentMessageEdit(active())){cancelMessageEdit();return}if(U.side){toggleInspector(false)}else if(U.page!=='inbox'){U.page='inbox';saveUIState();render()}else if(desk.focus)toggleFocus()}
@@ -5690,7 +5758,8 @@ modal.addEventListener('close',()=>{
  clearTimeout(paletteTimer);paletteTimer=0;
  paletteItems=[];paletteRecords=null;
  const wasMedia=modal.classList.contains('media-dialog');
- modal.classList.remove('media-dialog','work-editor','notifications-dialog');
+ undockEditor();
+ modal.classList.remove('media-dialog','notifications-dialog');
  delete modal.dataset.palette;
  modal.innerHTML='';
  U.modal=null;
@@ -5774,7 +5843,7 @@ document.addEventListener('keydown',e=>{
  if(e.shiftKey||U.page!=='inbox')return;
  const k=e.key.toLowerCase();
  if(k==='f'&&active()){e.preventDefault();toggleFocus();return}
- if(k===']'&&active()){e.preventDefault();const panel=$('.inspector');if(panel&&panel.offsetWidth&&desk.inspector==='Detail')toggleInspector(false);else openInspector('Detail');return}
+ if(k===']'&&active()){e.preventDefault();const panel=$('.inspector:not(.work-editor,.task-inspector)');if(panel&&panel.offsetWidth&&desk.inspector==='Detail')toggleInspector(false);else openInspector('Detail');return}
  if(k!=='j'&&k!=='k')return;
  const list=filtered();if(!list.length)return;
  e.preventDefault();const idx=list.findIndex(c=>c.id===U.chat);const next=Math.max(0,Math.min(list.length-1,idx+(k==='j'?1:-1)));openChat(list[next].id);
@@ -6639,7 +6708,7 @@ function paintConversation(c) {
   main.classList.toggle('mobile-list',U.mobile==='list');
   main.classList.toggle('mobile-thread',U.mobile==='thread');
   current.outerHTML=thread(c);
-  const panel=$('.inspector');
+  const panel=$('.inspector:not(.work-editor)');
   if(panel&&!desk.taskId)panel.outerHTML=inspector(c);
   updateChatList(false);
   autosizeComposer();
@@ -7085,8 +7154,8 @@ function saveMessagesDialog(c,ids){
   const newLabel=uiT('New list','Daftar baru');
   const fields=selField(uiT('Destination','Tujuan'),'list',[['',newLabel],...D.collections.map(l=>[l.id,l.name])],'')+
     '<div id="new-list-name">'+field(uiT('List name','Nama daftar'),'name')+'</div>'+
-    selected.map(m=>'<input type="hidden" name="mid" value="'+E(m.id)+'">').join('')+
-    '<p class="dialog-copy">'+E(c.name)+' · '+selected.length+' '+uiT('selected. Only these messages will be saved. Nothing is forwarded.','dipilih. Hanya pesan ini yang disimpan. Tidak ada pesan yang diteruskan.')+'</p>';
+    selectionPreview(c,ids)+
+    '<p class="dialog-copy">'+uiT('Only selected messages will be saved. Nothing is forwarded.','Hanya pesan terpilih yang disimpan. Tidak ada pesan yang diteruskan.')+'</p>';
   showModal(label,form('collectionMessages',fields,label,c.id));
 }
 document.addEventListener('change',e=>{
@@ -7496,9 +7565,9 @@ function editTask(id){
   if(!t)return;
   showModal('Ubah tugas',form('taskEdit',field('Pekerjaan yang perlu dilakukan','text',t.text)+
     selField('Percakapan terkait','chat',[['','Tugas pribadi'],...chatChoices()],t.chat)+
-    taskMessagePicker(t.chat,t.messageIds||[],t.setId||'')+
     selField('Penanggung jawab','owner',staffList(),t.owner)+
-    field('Tenggat · WIB','due',t.due,'datetime-local'),'Simpan tugas',id));
+    field('Tenggat · WIB','due',t.due,'datetime-local')+
+    taskMessagePicker(t.chat,t.messageIds||[],t.setId||''),'Simpan tugas',id));
 }
 function editContact(id){
   const c=chat(id);
@@ -8734,10 +8803,20 @@ function selectionFooter(c){
   const n=picking.ids.size;
   return '<div class="selection-footer">'+deskButton('pickCancel',uiT('Cancel','Batal'))+'<strong aria-live="polite">'+n+' '+uiT('selected','dipilih')+'</strong>'+(can(c,'reactions')?deskButton('pickStar',uiT('Star','Bintangi')):'')+deskButton('pickTask',uiT('Create task','Buat tugas'))+deskButton('pickList',uiT('Save to list','Simpan ke daftar'))+deskButton('pickSave',uiT('Group messages','Kelompokkan'))+'</div>';
 }
+function selectionPreview(c,ids){
+  const rows=visibleMessages(c).filter(m=>!m.revoked&&ids.has(m.id));
+  const count=uiT(rows.length+' selected',rows.length+' dipilih');
+  return `<section class="selection-preview">
+    <strong aria-live="polite">${E(c.name)} · ${count}</strong>
+    ${rows.map(m=>`<div><input type="hidden" name="mid" value="${E(m.id)}"><small>${E(m.time)}</small><span>${E(quotedText(m))}</span></div>`).join('')}
+  </section>`;
+}
 function togglePick(row){
   const id=row.dataset.msg,box=row.querySelector('.message-check');if(!box)return;
   if(picking.ids.has(id))picking.ids.delete(id);else picking.ids.add(id);
   box.checked=picking.ids.has(id);row.classList.toggle('picked-message',box.checked);
+  const preview=modal.querySelector('.selection-preview');
+  if(preview)preview.outerHTML=selectionPreview(active(),picking.ids);
   $('.selection-footer strong').textContent=picking.ids.size+' '+uiT('selected','dipilih');
 }
 document.addEventListener('click',e=>{
@@ -8818,8 +8897,9 @@ document.addEventListener('submit',e=>{
     s=c.messageSets?.find(x=>x.id===f.dataset.id)||{id:makeId(),createdAt:Date.now()};
     Object.assign(s,{name,rule});
   }else{
-    if(!picking)return;c=chat(picking.cid);s=picking.set||{id:makeId(),createdAt:Date.now()};
-    const name=f.querySelector('input').value.trim();if(!name){modalError('Masukkan nama kelompok');return}
+    if(!picking?.ids.size){modalError(uiT('Select at least one message','Pilih minimal satu pesan'));return}
+    c=chat(picking.cid);s=picking.set||{id:makeId(),createdAt:Date.now()};
+    const name=f.elements.namedItem('name').value.trim();if(!name){modalError('Masukkan nama kelompok');return}
     Object.assign(s,{name,ids:[...picking.ids]});picking=null;
   }
   s.updatedAt=Date.now();c.messageSets||=[];if(!c.messageSets.includes(s))c.messageSets.push(s);
@@ -8834,7 +8914,7 @@ document.addEventListener('click',e=>{
     if(!rows.length){notify('Select at least one message');return}
     rows.forEach(m=>{if(!m.starred)m.starredAt=Date.now();m.starred=true});picking=null;save();render();notify('Messages starred');
   }
-  if(b.dataset.desk==='pickCancel'){picking=null;render()}
+  if(b.dataset.desk==='pickCancel'){if(modal.querySelector('.selection-preview'))closeModal();picking=null;render()}
   if(b.dataset.desk==='pickTask'&&picking){
     const c=chat(picking.cid)||active();
     const rows=c?visibleMessages(c).filter(m=>!m.revoked&&picking.ids.has(m.id)):[];
@@ -8847,7 +8927,7 @@ document.addEventListener('click',e=>{
   if(b.dataset.desk==='pickList'&&picking)saveMessagesDialog(chat(picking.cid),picking.ids);
   if(b.dataset.desk==='pickSave'&&picking){
     if(!picking.ids.size){notify(uiT('Select at least one message','Pilih minimal satu pesan'));return}
-    showModal(uiT('Group messages','Kelompokkan pesan'),'<form id="pick-name">'+field(uiT('Group name','Nama kelompok'),'name',picking.set?.name||'')+'<div class="formfoot">'+btn('',uiT('Cancel','Batal'),'close')+'<button class="btn primary" type="submit">'+uiT('Save group','Simpan kelompok')+'</button></div></form>');
+    showModal(uiT('Group messages','Kelompokkan pesan'),'<form id="pick-name">'+field(uiT('Group name','Nama kelompok'),'name',picking.set?.name||'')+selectionPreview(chat(picking.cid),picking.ids)+'<div class="formfoot">'+btn('',uiT('Cancel','Batal'),'close')+'<button class="btn primary" type="submit">'+uiT('Save group','Simpan kelompok')+'</button></div></form>');
     $('#pick-name input').focus();
   }
   if(b.dataset.desk==='smartEdit'){const [cid,id]=b.dataset.id.split('|'),c=chat(cid);if(c)smartEditor(c,c.messageSets?.find(s=>s.id===id))}
@@ -8886,7 +8966,7 @@ const mediaUrls=new Map();
 let dbPromise;
 function mediaDB(){
   if(!dbPromise)dbPromise=new Promise((resolve,reject)=>{
-    const open=window.indexedDB.open('sela.attachments.v056',1);
+    const open=window.indexedDB.open('sela.attachments.v057',1);
     open.onupgradeneeded=()=>open.result.createObjectStore('files');
     open.onsuccess=()=>resolve(open.result);open.onerror=()=>reject(open.error);
   });

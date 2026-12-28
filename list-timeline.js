@@ -19,8 +19,8 @@ function saveMessagesDialog(c,ids){
   const newLabel=uiT('New list','Daftar baru');
   const fields=selField(uiT('Destination','Tujuan'),'list',[['',newLabel],...D.collections.map(l=>[l.id,l.name])],'')+
     '<div id="new-list-name">'+field(uiT('List name','Nama daftar'),'name')+'</div>'+
-    selected.map(m=>'<input type="hidden" name="mid" value="'+E(m.id)+'">').join('')+
-    '<p class="dialog-copy">'+E(c.name)+' · '+selected.length+' '+uiT('selected. Only these messages will be saved. Nothing is forwarded.','dipilih. Hanya pesan ini yang disimpan. Tidak ada pesan yang diteruskan.')+'</p>';
+    selectionPreview(c,ids)+
+    '<p class="dialog-copy">'+uiT('Only selected messages will be saved. Nothing is forwarded.','Hanya pesan terpilih yang disimpan. Tidak ada pesan yang diteruskan.')+'</p>';
   showModal(label,form('collectionMessages',fields,label,c.id));
 }
 document.addEventListener('change',e=>{

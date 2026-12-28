@@ -13,11 +13,19 @@ function modalError(msg){
   box.scrollIntoView({block:'nearest'});
 }
 function clearModalError(){modal.querySelector('.modal-error')?.remove()}
+// Keep the original form node (including file references and user input) across workspace renders.
+function undockEditor(){
+  if(!modal.classList.contains('work-editor'))return;
+  modal.classList.remove('work-editor','inspector');
+  document.body.append(modal);
+  attachPaneResizers();
+}
 function closeModal(){
   const wasMedia=modal.classList.contains('media-dialog');
   modal.classList.remove('media-dialog');
   delete modal.dataset.palette;
   if(modal.open)modal.close();
+  undockEditor();
   modal.innerHTML='';
   U.modal=null;
   if(wasMedia&&window.location?.hash?.startsWith('#media/')){
@@ -35,9 +43,23 @@ function showModal(title,html,variant=''){
   modal.innerHTML=`<div class="modal-head"><h2 id="dialog-title">${E(title)}</h2>${iconBtn('x','Tutup dialog','close')}</div><div class="modal-body">${html}</div>`;
   const editor=modal.querySelector('[data-kind="task"],[data-kind="taskEdit"],[data-kind="shift"],#schedule-form,[data-kind="collectionMessages"],#pick-name');
   modal.classList.toggle('notifications-dialog',variant==='notifications-dialog');
-  modal.classList.toggle('work-editor',Boolean(editor));
+  if(modal.open && Boolean(editor)!==modal.classList.contains('work-editor')){
+    modal.close();
+    undockEditor();
+  }
   modal.setAttribute('aria-labelledby','dialog-title');
-  if(!modal.open)modal.showModal();
+  if(editor){
+    modal.classList.add('work-editor','inspector');
+    const content=document.createElement('div');
+    content.className='editor-fields';
+    const footer=editor.querySelector('.formfoot');
+    for(const node of [...editor.childNodes])if(node!==footer)content.append(node);
+    editor.prepend(content);
+    $('.panes').append(modal);
+    if(!modal.open)modal.show();
+    attachPaneResizers();
+    content.querySelector('input:not([type=hidden]),textarea,select')?.focus({preventScroll:true});
+  }else if(!modal.open)modal.showModal();
   modal.scrollTop=0;
   const bodyEl=modal.querySelector('.modal-body');if(bodyEl)bodyEl.scrollTop=0;
 }
@@ -93,9 +115,9 @@ function addTask(id,presetText='',opts={}){
   showModal('Buat tugas atau janji',form('task',
     field('Pekerjaan yang perlu dilakukan','text',presetText)+
     selField('Percakapan terkait','chat',[['','Tugas pribadi'],...chatChoices()],linkedId)+
-    taskMessagePicker(linkedId,messageIds,setId)+
     selField('Penanggung jawab','owner',members,members.includes(chat(linkedId)?.owner)?chat(linkedId).owner:currentAdmin())+
-    field('Tenggat · WIB','due',localInput(Date.now()+3600000),'datetime-local'),
+    field('Tenggat · WIB','due',localInput(Date.now()+3600000),'datetime-local')+
+    taskMessagePicker(linkedId,messageIds,setId),
     'Buat tugas'));
 }
 function setupRule(id){const r=D.rules.find(x=>x.id===id)||{name:'',account:D.accounts[0].id,scope:'Chat pribadi',keyword:'',action:'Labeli Pengiriman',reply:''};showModal(id?'Ubah aturan':'Buat aturan',form('rule',field('Nama aturan','name',r.name)+selField('Akun','account',D.accounts.map(a=>[a.id,a.name]),r.account)+selField('Jenis chat','scope',['Chat pribadi','Grup'],r.scope)+field('Jika pesan memuat','keyword',r.keyword)+selField('Tindakan','effect',['Labeli Pengiriman','Buat tugas','Balas cepat'],r.action)+`<div id="rule-label" ${r.action==='Labeli Pengiriman'?'':'hidden'}>${field(uiT('Chat label','Label chat'),'label',r.label||'Pengiriman','text',false)}</div><div id="rule-reply" ${r.action==='Balas cepat'?'':'hidden'}>${field('Teks balasan','reply',r.reply,'area',false)}</div>`,'Simpan aturan',id))}

@@ -104,7 +104,7 @@ function paintConversation(c) {
   main.classList.toggle('mobile-list',U.mobile==='list');
   main.classList.toggle('mobile-thread',U.mobile==='thread');
   current.outerHTML=thread(c);
-  const panel=$('.inspector');
+  const panel=$('.inspector:not(.work-editor)');
   if(panel&&!desk.taskId)panel.outerHTML=inspector(c);
   updateChatList(false);
   autosizeComposer();

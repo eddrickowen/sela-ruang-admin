@@ -261,6 +261,8 @@ function closeCreator(){
  if(document.activeElement===document.body)
    $('.listtitle [data-act="newChat"], .page-contacts [data-act="newContact"], .back-list')?.focus({preventScroll:true});
 }
+const compactWorkspace=window.matchMedia('(max-width:1100px)');
+compactWorkspace.addEventListener('change',()=>render());
 function render(){
  hideHoverTip();
  pruneExpired();scheduleExpiry();if(processQueue(Date.now()))save();armDelivery();
@@ -269,6 +271,9 @@ function render(){
  keepThreadPosition();
  if(desk.creation?.page!==U.page)desk.creation=null;
  const creator=desk.creation?.panel;
+ const editorOpen=modal.open&&modal.classList.contains('work-editor');
+ const editorFocus=editorOpen&&modal.contains(document.activeElement)?document.activeElement:null;
+ const editorTop=modal.querySelector('.editor-fields')?.scrollTop;
  const creatorFocus=creator?.contains(document.activeElement)?document.activeElement:null;
  const creatorScroll=creator?.querySelector('.creation-scroll').scrollTop;
  const oldTool=$('.toolpane .page-scroll');if(oldTool&&desk.navigated)desk.toolScroll[desk.navigated]=oldTool.scrollTop;
@@ -281,11 +286,15 @@ function render(){
  const focusThread=desk.focus&&!opened&&!creator&&!task;
  const needList=!creator&&((!opened&&!focusThread)||(opened&&!task&&!desk.toolMax&&window.innerWidth>=1180));
  const needThread=!opened||!desk.toolMax;
- const needInspector=!creator&&(task||(opened?Boolean(U.side&&c):Boolean(c&&!focusThread&&(!desk.hidden||U.side))));
+ const needInspector=!creator&&(task||(opened?Boolean(U.side&&c):Boolean(c&&!focusThread&&((!compactWorkspace.matches&&!desk.hidden)||U.side))));
  $('#app').innerHTML=`<div class="studio"><div class="deskmain">${rail()}<main class="panes ${creator?'is-creating':opened?('has-tool'+(desk.toolMax?' tool-max':'')):''} ${focusThread?'focus-thread':''} ${task?'has-task-inspector':desk.hidden?'no-inspector':''} mobile-${creator?'list':U.mobile}">${needList?listPane():''}${needThread?(c?thread(c):`<section class="thread">${empty('messages-square','Pilih percakapan','Gunakan inbox atau buat percakapan baru.')}</section>`):''}${opened?toolPane():''}${needInspector?inspector(c,task):''}</main></div>${mobileNavigation()}</div>`;
  if(creator){
    $('.panes').prepend(creator);
    creator.querySelector('.creation-scroll').scrollTop=creatorScroll;
+ }
+ if(editorOpen){
+   $('.panes').append(modal);
+   modal.querySelector('.editor-fields').scrollTop=editorTop;
  }
  if($('.list-scroll'))$('.list-scroll').scrollTop=listTop;
  if($('.railnav'))$('.railnav').scrollTop=railTop;
@@ -294,10 +303,11 @@ function render(){
  if(opened&&$('.toolpane .page-scroll'))$('.toolpane .page-scroll').scrollTop=desk.toolScroll[U.page]||0;
  document.title=(creator?$('#creation-title').textContent:englishLabel(PAGES[U.page][0]))+' · Sela';
  if(typeof attachPaneResizers==='function')attachPaneResizers();
- if(creatorFocus)creatorFocus.focus({preventScroll:true});
+ if(editorFocus)editorFocus.focus({preventScroll:true});
+ else if(creatorFocus)creatorFocus.focus({preventScroll:true});
  else restoreFocus();
 }
-function openInspector(t){if(!active())return;desk.taskId=null;U.mobile='thread';desk.inspector=t==='Saved'?'Work':t;desk.hidden=false;desk.focus=false;U.side=true;if(t!=='Search'){D.prefs.inspectorTab=desk.inspector;D.prefs.inspectorHidden=false;save()}render()}
+function openInspector(t){if(!active())return;if(modal.classList.contains('work-editor'))closeModal();desk.taskId=null;U.mobile='thread';desk.inspector=t==='Saved'?'Work':t;desk.hidden=false;desk.focus=false;U.side=true;if(t!=='Search'){D.prefs.inspectorTab=desk.inspector;D.prefs.inspectorHidden=false;save()}render()}
 function openTaskInspector(id){
  if(!D.tasks.some(t=>t.id===id))return;
  closePopup(true);

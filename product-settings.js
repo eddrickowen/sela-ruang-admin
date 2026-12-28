@@ -47,9 +47,9 @@ function editTask(id){
   if(!t)return;
   showModal('Ubah tugas',form('taskEdit',field('Pekerjaan yang perlu dilakukan','text',t.text)+
     selField('Percakapan terkait','chat',[['','Tugas pribadi'],...chatChoices()],t.chat)+
-    taskMessagePicker(t.chat,t.messageIds||[],t.setId||'')+
     selField('Penanggung jawab','owner',staffList(),t.owner)+
-    field('Tenggat · WIB','due',t.due,'datetime-local'),'Simpan tugas',id));
+    field('Tenggat · WIB','due',t.due,'datetime-local')+
+    taskMessagePicker(t.chat,t.messageIds||[],t.setId||''),'Simpan tugas',id));
 }
 function editContact(id){
   const c=chat(id);

@@ -80,6 +80,47 @@ class WorkspaceTests(unittest.TestCase):
         p.keyboard.press("Escape")
         expect(editor).to_be_hidden()
 
+    def test_split_editors_and_mobile_actions(self):
+        p = self.page
+        p.set_viewport_size({"width": 1158, "height": 947})
+        panel = p.locator(".panes > #modal.work-editor")
+        for action in ["addTask(active().id)", "editTask(D.tasks[0].id)",
+                       "scheduleEditor(active())", "runAction('newShift')"]:
+            p.evaluate(action)
+            expect(panel).to_be_visible()
+            self.assertFalse(panel.evaluate("n=>n.matches(':modal')"))
+            thread = p.locator(".thread").bounding_box()
+            self.assertLessEqual(thread["x"] + thread["width"], panel.bounding_box()["x"] + 1)
+            self.assertLess(panel.locator(".formfoot .primary").bounding_box()["height"], 50)
+            p.keyboard.press("Escape")
+            expect(panel).to_have_count(0)
+        p.evaluate("openInspector('Detail');addTask(active().id)")
+        panel.locator("[name=text]").fill("Dispatch follow-up")
+        p.evaluate("render()")
+        expect(panel.locator("[name=text]")).to_have_value("Dispatch follow-up")
+        expect(p.locator(".inspector:visible")).to_have_count(1)
+        p.set_viewport_size({"width": 320, "height": 568})
+        expect(panel.locator(".formfoot .primary")).to_be_in_viewport()
+        expect(p.locator(".thread")).to_be_hidden()
+        panel.locator(".formfoot .primary").click()
+        self.assertEqual(p.evaluate("D.tasks[0].text"), "Dispatch follow-up")
+        expect(p.locator(".inspector:visible")).to_have_count(1)
+
+    def test_group_and_list_sidebar_selection(self):
+        p = self.page
+        for action in ["pickSave", "pickList"]:
+            p.evaluate("startPicking(active(),null,active().messages[0].id)")
+            p.locator(f"[data-desk={action}]").click()
+            panel = p.locator(".panes > .work-editor")
+            expect(panel.locator(".selection-preview")).to_contain_text("1 selected")
+            p.locator(".message-check").nth(1).click()
+            expect(panel.locator(".selection-preview")).to_contain_text("2 selected")
+            panel.locator("input[name=name]").fill("Dispatch notes")
+            panel.locator(".formfoot .primary").click()
+            expect(panel).to_have_count(0)
+        self.assertEqual(p.evaluate("active().messageSets.at(-1).ids.length"), 2)
+        self.assertEqual(p.evaluate("D.collections[0].saved.length"), 2)
+
     def test_compact_composer_and_latest_message(self):
         p = self.page
         p.set_viewport_size({"width": 320, "height": 600})
