@@ -339,7 +339,7 @@ modal.addEventListener('close',()=>{
  clearTimeout(paletteTimer);paletteTimer=0;
  paletteItems=[];paletteRecords=null;
  const wasMedia=modal.classList.contains('media-dialog');
- modal.classList.remove('media-dialog','work-editor');
+ modal.classList.remove('media-dialog','work-editor','notifications-dialog','task-details-dialog');
  delete modal.dataset.palette;
  modal.innerHTML='';
  U.modal=null;

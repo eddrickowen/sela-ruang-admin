@@ -424,34 +424,17 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
 }
 .thread .team-note { border-radius:10px; padding:10px 14px }
 .thread .team-note p { font-size:14px }
-.thread .promise-strip {
-  display:flex;
-  align-items:center;
-  min-height:44px;
-  width:100%;
-  gap:9px;
-  margin:0;
-  padding:7px 16px;
-  font-size:13px;
+.work-actions .thread-task {
+  margin-inline-start:auto;
+  flex:none;
+  width:34px;
   background:var(--raised);
-  border-block-start:var(--hairline);
-  border-radius:0;
-  color:var(--sub);
-  text-align:left;
 }
-.thread .promise-strip.is-overdue { background:var(--note-bg); color:var(--note-ink) }
-.thread .promise-strip:hover { filter:brightness(.96) }
-.promise-strip > svg { flex:none }
-.promise-strip .promise-copy { display:flex; align-items:baseline; min-width:0; flex:1; gap:8px }
-.promise-copy strong { flex:none; font-size:12px }
-.promise-copy span, .promise-strip small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
-.thread .promise-strip small { max-width:38%; font-size:12px; color:inherit }
+.work-actions .thread-task.is-overdue { background:var(--note-bg); color:var(--note-ink) }
+.work-actions .thread-task + [data-act="addTask"] { margin-inline-start:0 }
 @container thread (max-width:560px) {
   .thread .timeline-panel .thread-scroll { padding:12px 12px 14px }
   .thread .msggroup { max-width:89% }
-  .thread .promise-strip { padding:6px 10px; gap:7px }
-  .promise-strip .promise-copy { flex-direction:column; align-items:stretch; gap:1px }
-  .promise-strip small span { display:block }
 }
 .composer-wrap { padding:7px 14px 9px }
 .thread .composer { border-radius:15px; border:var(--control-edge); box-shadow:0 2px 6px rgb(0 0 0 / 5%) }
@@ -496,8 +479,6 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
   .thread .compose-tools .aidraft span, .thread .tool-divider { display:none }
   .thread .sendbtn { min-height:40px; padding:0 11px; font-size:13px; white-space:nowrap }
   .thread .compose-tools :is(.iconbtn,.wb-icon,.aidraft), .thread .send-controls .wb-icon { width:40px; height:40px; min-width:40px; padding:0; justify-content:center }
-  .thread .promise-strip { padding:5px 12px; gap:6px }
-  .thread .promise-strip b { display:none }
   .thread #composer { font-size:16px }
   .threadhead :is(.wb-icon,.iconbtn,.thread-pill-btn) { width:40px; min-width:40px; height:40px; min-height:40px }
   .threadhead { gap:3px }
@@ -568,32 +549,39 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
 #desk-popup .pop-admin-card { margin:0; padding:10px; border-bottom:var(--hairline) }
 #desk-popup .pop-group > span { font-size:12px }
 #desk-popup .pop-group > button > small { color:var(--sub); font-size:11px }
-#desk-popup.notices-popup { width:min(380px,calc(100vw - 16px)); padding:0 6px 6px }
-.notice-head {
-  display:flex;
-  align-items:center;
-  gap:9px;
-  padding:7px 6px 7px 10px;
-  position:sticky;
-  top:0;
+#modal.notifications-dialog {
+  width:min(660px,calc(100vw - 24px));
+  max-width:none;
+  max-height:calc(100dvh - 24px);
   background:var(--surface);
-  border-bottom:var(--hairline);
-  z-index:1;
 }
-.notice-head b { flex:1; font-size:16px }
-.notice-head span, .notice-empty { color:var(--sub); font-size:12px }
-#desk-popup .notice-head .notice-close { width:34px; justify-content:center }
-#desk-popup .notice-empty { padding:18px; text-align:center }
-#desk-popup.notices-popup .pop-group { padding:7px 0 3px }
-#desk-popup.notices-popup button:has(.notice-detail) {
+#modal.notifications-dialog .modal-body {
+  display:block;
+  padding:16px 20px 22px;
+  max-height:calc(100dvh - 96px);
+  overflow:auto;
+}
+.notice-count { margin:0 0 14px; color:var(--sub) }
+.notice-section + .notice-section { margin-top:18px }
+.notice-section h3 { margin:0 0 6px; font-size:14px }
+.notice-section h3 small { margin-inline-start:5px; color:var(--sub) }
+.notice-row {
   display:grid;
-  grid-template-columns:22px minmax(0,1fr);
-  gap:3px 7px;
-  padding:9px 10px;
+  grid-template-columns:18px minmax(0,1fr) 15px;
+  align-items:center;
+  gap:12px;
+  width:100%;
+  min-height:56px;
+  border-radius:8px;
+  border-bottom:var(--hairline);
+  padding:10px 8px;
+  color:var(--ink);
+  text-align:start;
 }
-#desk-popup.notices-popup button:has(.notice-detail) > svg { align-self:start; margin-top:2px }
-#desk-popup.notices-popup button:has(.notice-detail) > span { min-width:0; white-space:normal; overflow-wrap:anywhere; font-weight:550 }
-#desk-popup.notices-popup button .notice-detail { grid-column:2; font-size:12px; overflow-wrap:anywhere }
+.notice-row:hover { background:var(--raised) }
+.notice-row span { display:grid; gap:4px; overflow-wrap:anywhere }
+.notice-row small, .notice-row > svg { color:var(--sub) }
+.notice-empty { padding:24px 12px; text-align:center; color:var(--sub) }
 #desk-popup.field-picker { width:min(252px,calc(100vw - 16px)) }
 #desk-popup.emoji-picker { width:196px }
 .emoji-picker .pop-group { display:grid; grid-template-columns:repeat(4,1fr); gap:2px; padding:0 }
@@ -626,3 +614,12 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
 @media(prefers-reduced-motion:reduce){
   *, *::before, *::after { animation:none !important; transition:none !important; scroll-behavior:auto !important }
 }
+
+#modal.task-details-dialog .modal-body {
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-start;
+  gap:14px;
+}
+#modal.task-details-dialog .modal-body > * { flex:none }
+#modal.task-details-dialog .task-detail-title { margin:0; overflow-wrap:anywhere }

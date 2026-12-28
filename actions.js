@@ -37,7 +37,8 @@ function showTask(t){
     (isViewer() ? (linked?btn('message-circle',uiT('Open chat','Buka chat'),'linkedChat',t.chat):'') : UI.dialogFooter(
       `${btn('trash-2',uiT('Delete','Hapus'),'deleteTask',t.id,'danger')}${linked?btn('message-circle',uiT('Open chat','Buka chat'),'linkedChat',t.chat):''}`,
       `${btn('pen-line',uiT('Edit','Ubah'),'editTask',t.id)}${btn('check',t.done?uiT('Reopen','Buka kembali'):uiT('Mark done','Tandai selesai'),'toggleTask',t.id,'primary')}`
-    ))
+    )),
+    'task-details-dialog'
   );
 }
 function addNewChat(isContact=false){
@@ -207,7 +208,7 @@ function runAction(a,id,trigger){
  }
  case 'menu':U.nav=!U.nav;render();break;
  case 'close':closeModal();break;
- case 'nav':U.pageAcc='all';if(id==='inbox'){U.mobile='list';desk.focus=false;}go(id);break;
+ case 'nav':if(modal.classList.contains('notifications-dialog'))closeModal();U.pageAcc='all';if(id==='inbox'){U.mobile='list';desk.focus=false;}go(id);break;
  case 'chat':switchWithinWorkspace(id);break;
  case 'linkedChat':closeModal();navigateToChat(id);break;
  case 'backList':U.mobile='list';U.side=false;render();break;
@@ -257,7 +258,7 @@ function runAction(a,id,trigger){
  case 'newChat':addNewChat();break;
  case 'newContact':addNewChat(true);break;
  case 'search':openPalette();break;
- case 'notices':openNotices(trigger);break;
+ case 'notices':openNotices();break;
  case 'chatMenu':openPalette('Percakapan');break;
  case 'starContact':{const x=chat(id);if(!x)return;const next=!(x.favorite??x.star);x.star=next;x.favorite=next;x.favoriteAt=next?Date.now():null;done(next?'Ditambahkan ke Favorit':'Dihapus dari Favorit');break}
  case 'pinContactChat':{const x=chat(id);if(!x)return;x.chatPinned=!x.chatPinned;x.chatPinnedAt=x.chatPinned?Date.now():null;done(x.chatPinned?'Chat disematkan':'Pin chat dilepas');break}

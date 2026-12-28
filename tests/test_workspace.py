@@ -116,17 +116,20 @@ class WorkspaceTests(unittest.TestCase):
         p = self.page
         p.evaluate("""D.tasks[0].chat=U.chat;D.tasks[0].text='Check dispatch deadline';
             D.tasks[0].due='2020-01-01T10:00';D.noticesRead=false;render()""")
-        expect(p.locator(".promise-strip.is-overdue")).to_contain_text("Check dispatch deadline")
-        expect(p.locator(".promise-strip")).to_contain_text("10.00 WIB")
+        reminder = p.locator(".thread-task.is-overdue")
+        expect(reminder).to_have_attribute("aria-label", "Task overdue · Check dispatch deadline")
+        expect(reminder.locator("+ [data-act=addTask]")).to_have_count(1)
         p.click(".rail-notices")
-        expect(p.locator("#desk-popup.notices-popup")).to_contain_text("Overdue tasks")
+        expect(p.locator("#modal.notifications-dialog")).to_contain_text("Overdue tasks")
         expect(p.locator(".rail-notices .rail-badge")).to_have_count(0)
-        expect(p.locator("#modal")).to_be_hidden()
         p.keyboard.press("Escape")
         expect(p.locator(".rail-notices")).to_be_focused()
-        p.click(".promise-strip")
+        reminder.click()
         expect(p.locator("#modal.work-editor")).to_contain_text("Check dispatch deadline")
         expect(p.locator("#modal")).to_contain_text("Overdue")
+        expect(p.locator("#modal")).to_contain_text("10.00 WIB")
+        p.click("#modal [data-act=toggleTask]")
+        expect(reminder).to_have_count(0)
 
     def test_rail_density_and_inbox_row_actions(self):
         p = self.page

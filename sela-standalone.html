@@ -2210,34 +2210,17 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
 }
 .thread .team-note { border-radius:10px; padding:10px 14px }
 .thread .team-note p { font-size:14px }
-.thread .promise-strip {
-  display:flex;
-  align-items:center;
-  min-height:44px;
-  width:100%;
-  gap:9px;
-  margin:0;
-  padding:7px 16px;
-  font-size:13px;
+.work-actions .thread-task {
+  margin-inline-start:auto;
+  flex:none;
+  width:34px;
   background:var(--raised);
-  border-block-start:var(--hairline);
-  border-radius:0;
-  color:var(--sub);
-  text-align:left;
 }
-.thread .promise-strip.is-overdue { background:var(--note-bg); color:var(--note-ink) }
-.thread .promise-strip:hover { filter:brightness(.96) }
-.promise-strip > svg { flex:none }
-.promise-strip .promise-copy { display:flex; align-items:baseline; min-width:0; flex:1; gap:8px }
-.promise-copy strong { flex:none; font-size:12px }
-.promise-copy span, .promise-strip small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
-.thread .promise-strip small { max-width:38%; font-size:12px; color:inherit }
+.work-actions .thread-task.is-overdue { background:var(--note-bg); color:var(--note-ink) }
+.work-actions .thread-task + [data-act="addTask"] { margin-inline-start:0 }
 @container thread (max-width:560px) {
   .thread .timeline-panel .thread-scroll { padding:12px 12px 14px }
   .thread .msggroup { max-width:89% }
-  .thread .promise-strip { padding:6px 10px; gap:7px }
-  .promise-strip .promise-copy { flex-direction:column; align-items:stretch; gap:1px }
-  .promise-strip small span { display:block }
 }
 .composer-wrap { padding:7px 14px 9px }
 .thread .composer { border-radius:15px; border:var(--control-edge); box-shadow:0 2px 6px rgb(0 0 0 / 5%) }
@@ -2282,8 +2265,6 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
   .thread .compose-tools .aidraft span, .thread .tool-divider { display:none }
   .thread .sendbtn { min-height:40px; padding:0 11px; font-size:13px; white-space:nowrap }
   .thread .compose-tools :is(.iconbtn,.wb-icon,.aidraft), .thread .send-controls .wb-icon { width:40px; height:40px; min-width:40px; padding:0; justify-content:center }
-  .thread .promise-strip { padding:5px 12px; gap:6px }
-  .thread .promise-strip b { display:none }
   .thread #composer { font-size:16px }
   .threadhead :is(.wb-icon,.iconbtn,.thread-pill-btn) { width:40px; min-width:40px; height:40px; min-height:40px }
   .threadhead { gap:3px }
@@ -2354,32 +2335,39 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
 #desk-popup .pop-admin-card { margin:0; padding:10px; border-bottom:var(--hairline) }
 #desk-popup .pop-group > span { font-size:12px }
 #desk-popup .pop-group > button > small { color:var(--sub); font-size:11px }
-#desk-popup.notices-popup { width:min(380px,calc(100vw - 16px)); padding:0 6px 6px }
-.notice-head {
-  display:flex;
-  align-items:center;
-  gap:9px;
-  padding:7px 6px 7px 10px;
-  position:sticky;
-  top:0;
+#modal.notifications-dialog {
+  width:min(660px,calc(100vw - 24px));
+  max-width:none;
+  max-height:calc(100dvh - 24px);
   background:var(--surface);
-  border-bottom:var(--hairline);
-  z-index:1;
 }
-.notice-head b { flex:1; font-size:16px }
-.notice-head span, .notice-empty { color:var(--sub); font-size:12px }
-#desk-popup .notice-head .notice-close { width:34px; justify-content:center }
-#desk-popup .notice-empty { padding:18px; text-align:center }
-#desk-popup.notices-popup .pop-group { padding:7px 0 3px }
-#desk-popup.notices-popup button:has(.notice-detail) {
+#modal.notifications-dialog .modal-body {
+  display:block;
+  padding:16px 20px 22px;
+  max-height:calc(100dvh - 96px);
+  overflow:auto;
+}
+.notice-count { margin:0 0 14px; color:var(--sub) }
+.notice-section + .notice-section { margin-top:18px }
+.notice-section h3 { margin:0 0 6px; font-size:14px }
+.notice-section h3 small { margin-inline-start:5px; color:var(--sub) }
+.notice-row {
   display:grid;
-  grid-template-columns:22px minmax(0,1fr);
-  gap:3px 7px;
-  padding:9px 10px;
+  grid-template-columns:18px minmax(0,1fr) 15px;
+  align-items:center;
+  gap:12px;
+  width:100%;
+  min-height:56px;
+  border-radius:8px;
+  border-bottom:var(--hairline);
+  padding:10px 8px;
+  color:var(--ink);
+  text-align:start;
 }
-#desk-popup.notices-popup button:has(.notice-detail) > svg { align-self:start; margin-top:2px }
-#desk-popup.notices-popup button:has(.notice-detail) > span { min-width:0; white-space:normal; overflow-wrap:anywhere; font-weight:550 }
-#desk-popup.notices-popup button .notice-detail { grid-column:2; font-size:12px; overflow-wrap:anywhere }
+.notice-row:hover { background:var(--raised) }
+.notice-row span { display:grid; gap:4px; overflow-wrap:anywhere }
+.notice-row small, .notice-row > svg { color:var(--sub) }
+.notice-empty { padding:24px 12px; text-align:center; color:var(--sub) }
 #desk-popup.field-picker { width:min(252px,calc(100vw - 16px)) }
 #desk-popup.emoji-picker { width:196px }
 .emoji-picker .pop-group { display:grid; grid-template-columns:repeat(4,1fr); gap:2px; padding:0 }
@@ -2412,6 +2400,15 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
 @media(prefers-reduced-motion:reduce){
   *, *::before, *::after { animation:none !important; transition:none !important; scroll-behavior:auto !important }
 }
+
+#modal.task-details-dialog .modal-body {
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-start;
+  gap:14px;
+}
+#modal.task-details-dialog .modal-body > * { flex:none }
+#modal.task-details-dialog .task-detail-title { margin:0; overflow-wrap:anywhere }
 
 </style>
 </head>
@@ -2533,38 +2530,36 @@ function replyState(c){
   return last.kind==='in'?'reply':'waiting';
 }
 
-function openNotices(anchor){
-  anchor ||= [...document.querySelectorAll('[data-act="notices"]')].find(button=>button.offsetWidth)
-    || $('.threadhead [data-w="context"]');
-  if(!anchor)return;
-  if(popupOpenFor(anchor,'notices')){closePopup(true);return;}
+function openNotices(){
+  closePopup();
   const label=uiT('Notifications','Notifikasi');
   const now=Date.now();
   const tasks=D.tasks.filter(t=>!t.done).sort((a,b)=>a.due.localeCompare(b.due));
-  const caption=text=>`<small class="notice-detail">${E(text)}</small>`;
+  const row=(icon,title,detail,act,id)=>`<button type="button" class="notice-row" ${action(act,id)}>
+    ${I(icon,18)}<span><strong>${E(title)}</strong><small>${E(detail)}</small></span>${I('chevron-right',15)}
+  </button>`;
   const overdue=[],upcoming=[];
   for(const task of tasks){
     const rows=taskIsOverdue(task,now)?overdue:upcoming;
-    rows.push(['task-'+task.id,'calendar-check-2',task.text,()=>runAction('taskView',task.id),
-      caption([formatDate(task.due)+' WIB',task.owner,chat(task.chat)?.name].filter(Boolean).join(' · '))]);
+    rows.push(row('calendar-check-2',task.text,
+      [formatDate(task.due)+' WIB',task.owner,chat(task.chat)?.name].filter(Boolean).join(' · '),'taskView',task.id));
   }
-  const handovers=D.handovers.filter(h=>!h.done).map(h=>[
-    'handover-'+h.id,'repeat-2',chat(h.chat)?.name||uiT('Handover','Serah terima'),()=>runAction('nav','shift'),
-    caption(h.from+' → '+h.to+(h.text?' · '+h.text:''))
-  ]);
-  const paused=D.chats.flatMap(c=>(c.outbox||[]).filter(j=>j.state==='paused').map(j=>[
-    'schedule-'+c.id+'-'+j.id,'clock-3',c.name,()=>runAction('linkedChat',c.id),
-    caption([j.reason||uiT('Scheduled message paused','Pesan terjadwal dijeda'),j.text||j.file?.name].filter(Boolean).join(' · '))
-  ]));
+  const handovers=D.handovers.filter(h=>!h.done).map(h=>
+    row('repeat-2',chat(h.chat)?.name||uiT('Handover','Serah terima'),
+      h.from+' → '+h.to+(h.text?' · '+h.text:''),'nav','shift'));
+  const paused=D.chats.flatMap(c=>(c.outbox||[]).filter(j=>j.state==='paused').map(j=>
+    row('clock-3',c.name,[j.reason||uiT('Scheduled message paused','Pesan terjadwal dijeda'),
+      j.text||j.file?.name].filter(Boolean).join(' · '),'linkedChat',c.id)));
   const sections=[
     [workLabel('overdue'),overdue],[uiT('Paused messages','Pesan dijeda'),paused],
     [uiT('Pending handovers','Serah terima menunggu'),handovers],[uiT('Upcoming tasks','Tugas mendatang'),upcoming]
   ];
   const count=sections.reduce((sum,[,rows])=>sum+rows.length,0);
-  const header=`<header class="notice-head"><b>${label}</b><span>${uiT(`${count} open`,`${count} terbuka`)}</span>
-    <button type="button" role="menuitem" class="notice-close" data-w="closePopup" aria-label="${uiT('Close notifications','Tutup notifikasi')}">${I('x',17)}</button></header>`;
-  const emptyState=count?'':`<div class="notice-empty">${I('bell',22)}<p>${uiT('No open notifications','Tidak ada notifikasi terbuka')}</p></div>`;
-  actionMenu(anchor,'notices',label,sections.map(([name,rows])=>[`${name} · ${rows.length}`,rows]),'notices-popup',header+emptyState);
+  const body=count?`<p class="notice-count">${uiT(`${count} open`,`${count} terbuka`)}</p>`+
+    sections.filter(([,rows])=>rows.length).map(([name,rows])=>
+      `<section class="notice-section"><h3>${E(name)} <small>${rows.length}</small></h3>${rows.join('')}</section>`).join('')
+    : `<div class="notice-empty">${I('bell',22)}<p>${uiT('No open notifications','Tidak ada notifikasi terbuka')}</p></div>`;
+  showModal(label,body,'notifications-dialog');
   if(!isViewer()&&!D.noticesRead){
     D.noticesRead=true;
     save();
@@ -2637,12 +2632,9 @@ function nextTaskButton(task){
   if(!task)return '';
   const late=taskIsOverdue(task);
   const label=late?uiT('Task overdue','Tugas terlambat'):uiT('Next task','Tugas berikutnya');
-  return `<button type="button" class="promise-strip ${late?'is-overdue':''}" ${action('taskView',task.id)}>
-    ${I(late?'clock-3':'calendar-check-2',17)}
-    <span class="promise-copy"><strong>${label}</strong><span>${E(task.text)}</span></span>
-    <small>${E(formatDate(task.due))} WIB <span>· ${E(task.owner)}</span></small>
-    ${I('chevron-right',15)}
-  </button>`;
+  const description=`${label} · ${task.text}`;
+  return `<button type="button" class="thread-task ${late?'is-overdue':''}" ${action('taskView',task.id)}
+    title="${E(description)}" aria-label="${E(description)}" aria-haspopup="dialog">${I(late?'clock-3':'calendar-check-2',16)}</button>`;
 }
 
 function selectWorkView(key){
@@ -2669,7 +2661,7 @@ document.addEventListener('change',e=>{
   if(e.target.id==='work-view')selectWorkView(e.target.value);
 });
 
-function workActions(c){
+function workActions(c,task){
   const pending=D.handovers.find(h=>!h.done&&h.chat===c.id);
   const closed=c.status==='Selesai';
   const take=c.owner===UNASSIGNED&&!closed;
@@ -2683,6 +2675,7 @@ function workActions(c){
     ${viewOnly?'':control('tag',c.tags[0]||uiT('Label','Label'),'tags','','work-tag')}
     ${c.disappearSeconds&&can(c,'disappearing')?pill(uiT('Disappearing','Pesan sementara'),'violet','clock-3'):''}
     ${pending?control('repeat-2',uiT('Handover','Serah terima'),'nav','shift','pending-transfer'):''}
+    ${nextTaskButton(task)}
     ${viewOnly?'':control('calendar-check-2',uiT('Follow up','Tindak lanjut'),'addTask',c.id)}
     ${viewOnly?'':control(closed?'rotate-ccw':'check',closed?uiT('Reopen','Buka kembali'):uiT('Resolve','Selesaikan'),'setStatus',closed?'Ditangani':'Selesai','work-resolve')}
   </div>`;
@@ -2751,7 +2744,7 @@ function refreshDeadlines(){
   if(minute===workMinute)return;
   workMinute=minute;
   updateChatList(false);
-  const reminder=$('.promise-strip');
+  const reminder=$('.thread-task');
   if(reminder&&document.activeElement!==reminder){
     const task=workIndex().deadlines.get(U.chat);
     const updated=nextTaskButton(task);
@@ -2764,8 +2757,8 @@ document.addEventListener('visibilitychange',refreshDeadlines);
 
 
 // === core.js ===
-const KEY='sela.demo.workspace.3.v054';
-const UI_KEY='sela.demo.ui.3.v054';
+const KEY='sela.demo.workspace.3.v055';
+const UI_KEY='sela.demo.ui.3.v055';
 let D, savedWorkspace, saveError='';
 let workspaceReady=false, stagingImport=false;
 try {
@@ -3742,7 +3735,7 @@ function closeModal(){
     else window.history?.replaceState(null,'',window.location.pathname+window.location.search);
   }
 }
-function showModal(title,html){
+function showModal(title,html,variant=''){
   if(!modal.open&&document.activeElement&&document.activeElement!==document.body){
     previousFocus=document.activeElement;
   }
@@ -3750,6 +3743,8 @@ function showModal(title,html){
   delete modal.dataset.palette;
   modal.innerHTML=`<div class="modal-head"><h2 id="dialog-title">${E(title)}</h2>${iconBtn('x','Tutup dialog','close')}</div><div class="modal-body">${html}</div>`;
   const editor=modal.querySelector('[data-kind="task"],[data-kind="taskEdit"],[data-kind="shift"],#schedule-form,[data-kind="collectionMessages"],.task-detail-title,#pick-name');
+  modal.classList.toggle('notifications-dialog',variant==='notifications-dialog');
+  modal.classList.toggle('task-details-dialog',variant==='task-details-dialog');
   modal.classList.toggle('work-editor',Boolean(editor));
   modal.setAttribute('aria-labelledby','dialog-title');
   if(!modal.open)modal.showModal();
@@ -3978,7 +3973,8 @@ function showTask(t){
     (isViewer() ? (linked?btn('message-circle',uiT('Open chat','Buka chat'),'linkedChat',t.chat):'') : UI.dialogFooter(
       `${btn('trash-2',uiT('Delete','Hapus'),'deleteTask',t.id,'danger')}${linked?btn('message-circle',uiT('Open chat','Buka chat'),'linkedChat',t.chat):''}`,
       `${btn('pen-line',uiT('Edit','Ubah'),'editTask',t.id)}${btn('check',t.done?uiT('Reopen','Buka kembali'):uiT('Mark done','Tandai selesai'),'toggleTask',t.id,'primary')}`
-    ))
+    )),
+    'task-details-dialog'
   );
 }
 function addNewChat(isContact=false){
@@ -4148,7 +4144,7 @@ function runAction(a,id,trigger){
  }
  case 'menu':U.nav=!U.nav;render();break;
  case 'close':closeModal();break;
- case 'nav':U.pageAcc='all';if(id==='inbox'){U.mobile='list';desk.focus=false;}go(id);break;
+ case 'nav':if(modal.classList.contains('notifications-dialog'))closeModal();U.pageAcc='all';if(id==='inbox'){U.mobile='list';desk.focus=false;}go(id);break;
  case 'chat':switchWithinWorkspace(id);break;
  case 'linkedChat':closeModal();navigateToChat(id);break;
  case 'backList':U.mobile='list';U.side=false;render();break;
@@ -4198,7 +4194,7 @@ function runAction(a,id,trigger){
  case 'newChat':addNewChat();break;
  case 'newContact':addNewChat(true);break;
  case 'search':openPalette();break;
- case 'notices':openNotices(trigger);break;
+ case 'notices':openNotices();break;
  case 'chatMenu':openPalette('Percakapan');break;
  case 'starContact':{const x=chat(id);if(!x)return;const next=!(x.favorite??x.star);x.star=next;x.favorite=next;x.favoriteAt=next?Date.now():null;done(next?'Ditambahkan ke Favorit':'Dihapus dari Favorit');break}
  case 'pinContactChat':{const x=chat(id);if(!x)return;x.chatPinned=!x.chatPinned;x.chatPinnedAt=x.chatPinned?Date.now():null;done(x.chatPinned?'Chat disematkan':'Pin chat dilepas');break}
@@ -4908,7 +4904,7 @@ function rail() {
   const toggleLabel=expanded?(en?'Collapse sidebar':'Ringkas sidebar'):(en?'Expand sidebar':'Perluas sidebar');
   const profileLabel=`${D.prefs.workspace} · ${adminName} (${adminRole}) · ${onlineCount}/${D.accounts.length} ${en?'accounts connected':'akun terhubung'}`;
   return `<nav class="rail ${expanded?'expanded':''}" aria-label="Modul ruang kerja"><div class="railtop"><div class="rail-brand"><img src="${window.__SELA_ASSETS__['assets/sela.svg']}" alt="" width="28" height="28"><strong>Sela</strong></div><button type="button" class="rail-action rail-search" data-tip-pos="right" ${action('search')} title="${E(searchLabel)}" aria-label="${E(searchLabel)}">${I('search',18)}<span>${en?'Search':'Cari'}</span><kbd>${keyHint()}</kbd></button><hr></div><div class="railnav">${group(['inbox','tasks','lists','shift'])}<hr>${group(['boards','contacts','ops'])}<hr>${group(['ai','rules','reports'])}</div>
-  <div class="railtail"><hr><button type="button" class="rail-action rail-notices" data-tip-pos="right" aria-haspopup="menu" aria-expanded="false" ${action('notices')} title="${E(noticeLabel)}" aria-label="${E(noticeLabel)}">${I('bell',18)}<span>${en?'Notifications':'Notifikasi'}</span>${unreadNotices?`<i class="rail-badge is-alert" aria-hidden="true">${Math.min(nCount,99)}</i>`:''}</button><button type="button" class="rail-expand" data-tip-pos="right" ${wbAct('toggleRail')} title="${E(toggleLabel)}" aria-label="${E(toggleLabel)}" aria-expanded="${expanded}">${I('panel-left',18)}<span>${expanded?(en?'Collapse':'Ringkas'):(en?'Expand':'Perluas')}</span></button>${group(['settings'])}<button type="button" class="rail-profile" data-tip-pos="right" aria-haspopup="menu" aria-expanded="false" ${wbAct('workspaceMenu')} title="${E(profileLabel)}" aria-label="${E(profileLabel)}">${who({img:'initial',name:adminName},28)}<i class="profile-status ${onlineCount?'on':''}" aria-hidden="true"></i><span class="profile-label"><b class="profile-ws">${E(D.prefs.workspace)}</b><small>${E(adminName.split(' ')[0])} · ${E(adminRole)}</small></span><span class="profile-chevron" aria-hidden="true">${I('chevron-down',13)}</span></button></div></nav>`;
+  <div class="railtail"><hr><button type="button" class="rail-action rail-notices" data-tip-pos="right" aria-haspopup="dialog" ${action('notices')} title="${E(noticeLabel)}" aria-label="${E(noticeLabel)}">${I('bell',18)}<span>${en?'Notifications':'Notifikasi'}</span>${unreadNotices?`<i class="rail-badge is-alert" aria-hidden="true">${Math.min(nCount,99)}</i>`:''}</button><button type="button" class="rail-expand" data-tip-pos="right" ${wbAct('toggleRail')} title="${E(toggleLabel)}" aria-label="${E(toggleLabel)}" aria-expanded="${expanded}">${I('panel-left',18)}<span>${expanded?(en?'Collapse':'Ringkas'):(en?'Expand':'Perluas')}</span></button>${group(['settings'])}<button type="button" class="rail-profile" data-tip-pos="right" aria-haspopup="menu" aria-expanded="false" ${wbAct('workspaceMenu')} title="${E(profileLabel)}" aria-label="${E(profileLabel)}">${who({img:'initial',name:adminName},28)}<i class="profile-status ${onlineCount?'on':''}" aria-hidden="true"></i><span class="profile-label"><b class="profile-ws">${E(D.prefs.workspace)}</b><small>${E(adminName.split(' ')[0])} · ${E(adminRole)}</small></span><span class="profile-chevron" aria-hidden="true">${I('chevron-down',13)}</span></button></div></nav>`;
 }
 function mobileNavigation() {
   const nCount=noticeCount();
@@ -4916,7 +4912,7 @@ function mobileNavigation() {
   const en=uiEn();
   const noticeLabel=unreadNotices?`${en?'Notifications':'Notifikasi'} · ${nCount}`:(en?'Notifications':'Notifikasi');
   return `<nav class="mobile-nav" aria-label="Navigasi utama">${['inbox','boards','tasks'].map(key=>navButton(key,'mobile-navitem')).join('')}
-   <button type="button" class="mobile-navitem mobile-notice-btn" aria-haspopup="menu" aria-expanded="false" ${action('notices')} aria-label="${E(noticeLabel)}">${I('bell',19)}<span>${en?'Alerts':'Notifikasi'}</span>${unreadNotices?`<i class="mobile-badge" aria-hidden="true">${Math.min(nCount,99)}</i>`:''}</button>
+   <button type="button" class="mobile-navitem mobile-notice-btn" aria-haspopup="dialog" ${action('notices')} aria-label="${E(noticeLabel)}">${I('bell',19)}<span>${en?'Alerts':'Notifikasi'}</span>${unreadNotices?`<i class="mobile-badge" aria-hidden="true">${Math.min(nCount,99)}</i>`:''}</button>
    <button type="button" class="mobile-navitem" aria-haspopup="menu" aria-expanded="false" ${wbAct('mobileMenu')} aria-label="Alat lainnya">${I('ellipsis',20)}<span>Lainnya</span></button></nav>`;
 }
 function noticeCount(){
@@ -5024,10 +5020,9 @@ function thread(c){
  return `<section class="thread" aria-label="Percakapan ${E(c.name)}"><header class="threadhead">${iconBtn('chevron-left','Daftar percakapan','backList','','back-list')}${who(c,32)}<div class="grow"><div class="thread-title-row"><h2 class="thread-title"><button type="button" class="switch-name" data-desk="switch" title="Switch chat">${E(c.name)} ${I('chevron-down',13)}</button></h2><span class="header-acc-pill" title="Akun WhatsApp chat ini"><i class="tiny-dot ${E(chatAcct.tone)}"></i>${E(chatAcct.name)}</span></div></div>
 ${c.order?`<button type="button" class="header-order-pill ${c.tracking?.verified?'is-verified':''}" ${action('order',c.id)} title="Rincian pesanan #${E(c.order)}">${I('package',13)}<span>#${E(c.order)}</span>${c.tracking?.verified?I('check',12):''}</button>`:''}
 ${wbBtn('search','Cari di percakapan','wa:find')}${wbBtn('sparkles','Buka panel asisten','inspector','Asisten','header-ai')}<button type="button" class="thread-pill-btn focus-toggle ${desk.focus?'is-active':''}" ${wbAct('focus')} aria-pressed="${desk.focus}" title="${desk.focus?'Akhiri fokus · Esc':'Fokus ke percakapan · F'}">${I('panels-top-left',14)}<span>${desk.focus?'Akhiri fokus':'Fokus'}</span></button><button type="button" class="thread-pill-btn details-toggle ${detailsOpen?'is-active':''}" ${wbAct('toggleDetails','Detail')} aria-pressed="${detailsOpen}" title="Toggle conversation details · ]">${I('panel-right-open',14)}<span>Detail</span></button>${wbBtn('ellipsis','Tindakan percakapan','context')}</header>
-${workActions(c)}<div class="timeline-panel"><div class="thread-scroll" data-cid="${E(c.id)}">
+${workActions(c,task)}<div class="timeline-panel"><div class="thread-scroll" data-cid="${E(c.id)}">
 <div class="msgs">${timelineHtml||empty('message-circle','Percakapan baru','Tulis pesan pertama di bawah.')}</div></div>
 <button type="button" class="latest-message" aria-label="Ke pesan terbaru" title="Ke pesan terbaru" ${wbAct('latestMessage')} hidden>${I('chevron-down',19)}</button></div>
-${nextTaskButton(task)}
 ${pickFor(c)?selectionFooter(c):composer(c,note,sender)}</section>`;
 }
 function composer(c,note,sender){
@@ -5615,7 +5610,7 @@ modal.addEventListener('close',()=>{
  clearTimeout(paletteTimer);paletteTimer=0;
  paletteItems=[];paletteRecords=null;
  const wasMedia=modal.classList.contains('media-dialog');
- modal.classList.remove('media-dialog','work-editor');
+ modal.classList.remove('media-dialog','work-editor','notifications-dialog','task-details-dialog');
  delete modal.dataset.palette;
  modal.innerHTML='';
  U.modal=null;
@@ -8809,7 +8804,7 @@ const mediaUrls=new Map();
 let dbPromise;
 function mediaDB(){
   if(!dbPromise)dbPromise=new Promise((resolve,reject)=>{
-    const open=window.indexedDB.open('sela.attachments.v054',1);
+    const open=window.indexedDB.open('sela.attachments.v055',1);
     open.onupgradeneeded=()=>open.result.createObjectStore('files');
     open.onsuccess=()=>resolve(open.result);open.onerror=()=>reject(open.error);
   });

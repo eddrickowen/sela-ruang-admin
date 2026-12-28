@@ -22,38 +22,36 @@ function replyState(c){
   return last.kind==='in'?'reply':'waiting';
 }
 
-function openNotices(anchor){
-  anchor ||= [...document.querySelectorAll('[data-act="notices"]')].find(button=>button.offsetWidth)
-    || $('.threadhead [data-w="context"]');
-  if(!anchor)return;
-  if(popupOpenFor(anchor,'notices')){closePopup(true);return;}
+function openNotices(){
+  closePopup();
   const label=uiT('Notifications','Notifikasi');
   const now=Date.now();
   const tasks=D.tasks.filter(t=>!t.done).sort((a,b)=>a.due.localeCompare(b.due));
-  const caption=text=>`<small class="notice-detail">${E(text)}</small>`;
+  const row=(icon,title,detail,act,id)=>`<button type="button" class="notice-row" ${action(act,id)}>
+    ${I(icon,18)}<span><strong>${E(title)}</strong><small>${E(detail)}</small></span>${I('chevron-right',15)}
+  </button>`;
   const overdue=[],upcoming=[];
   for(const task of tasks){
     const rows=taskIsOverdue(task,now)?overdue:upcoming;
-    rows.push(['task-'+task.id,'calendar-check-2',task.text,()=>runAction('taskView',task.id),
-      caption([formatDate(task.due)+' WIB',task.owner,chat(task.chat)?.name].filter(Boolean).join(' · '))]);
+    rows.push(row('calendar-check-2',task.text,
+      [formatDate(task.due)+' WIB',task.owner,chat(task.chat)?.name].filter(Boolean).join(' · '),'taskView',task.id));
   }
-  const handovers=D.handovers.filter(h=>!h.done).map(h=>[
-    'handover-'+h.id,'repeat-2',chat(h.chat)?.name||uiT('Handover','Serah terima'),()=>runAction('nav','shift'),
-    caption(h.from+' → '+h.to+(h.text?' · '+h.text:''))
-  ]);
-  const paused=D.chats.flatMap(c=>(c.outbox||[]).filter(j=>j.state==='paused').map(j=>[
-    'schedule-'+c.id+'-'+j.id,'clock-3',c.name,()=>runAction('linkedChat',c.id),
-    caption([j.reason||uiT('Scheduled message paused','Pesan terjadwal dijeda'),j.text||j.file?.name].filter(Boolean).join(' · '))
-  ]));
+  const handovers=D.handovers.filter(h=>!h.done).map(h=>
+    row('repeat-2',chat(h.chat)?.name||uiT('Handover','Serah terima'),
+      h.from+' → '+h.to+(h.text?' · '+h.text:''),'nav','shift'));
+  const paused=D.chats.flatMap(c=>(c.outbox||[]).filter(j=>j.state==='paused').map(j=>
+    row('clock-3',c.name,[j.reason||uiT('Scheduled message paused','Pesan terjadwal dijeda'),
+      j.text||j.file?.name].filter(Boolean).join(' · '),'linkedChat',c.id)));
   const sections=[
     [workLabel('overdue'),overdue],[uiT('Paused messages','Pesan dijeda'),paused],
     [uiT('Pending handovers','Serah terima menunggu'),handovers],[uiT('Upcoming tasks','Tugas mendatang'),upcoming]
   ];
   const count=sections.reduce((sum,[,rows])=>sum+rows.length,0);
-  const header=`<header class="notice-head"><b>${label}</b><span>${uiT(`${count} open`,`${count} terbuka`)}</span>
-    <button type="button" role="menuitem" class="notice-close" data-w="closePopup" aria-label="${uiT('Close notifications','Tutup notifikasi')}">${I('x',17)}</button></header>`;
-  const emptyState=count?'':`<div class="notice-empty">${I('bell',22)}<p>${uiT('No open notifications','Tidak ada notifikasi terbuka')}</p></div>`;
-  actionMenu(anchor,'notices',label,sections.map(([name,rows])=>[`${name} · ${rows.length}`,rows]),'notices-popup',header+emptyState);
+  const body=count?`<p class="notice-count">${uiT(`${count} open`,`${count} terbuka`)}</p>`+
+    sections.filter(([,rows])=>rows.length).map(([name,rows])=>
+      `<section class="notice-section"><h3>${E(name)} <small>${rows.length}</small></h3>${rows.join('')}</section>`).join('')
+    : `<div class="notice-empty">${I('bell',22)}<p>${uiT('No open notifications','Tidak ada notifikasi terbuka')}</p></div>`;
+  showModal(label,body,'notifications-dialog');
   if(!isViewer()&&!D.noticesRead){
     D.noticesRead=true;
     save();
@@ -126,12 +124,9 @@ function nextTaskButton(task){
   if(!task)return '';
   const late=taskIsOverdue(task);
   const label=late?uiT('Task overdue','Tugas terlambat'):uiT('Next task','Tugas berikutnya');
-  return `<button type="button" class="promise-strip ${late?'is-overdue':''}" ${action('taskView',task.id)}>
-    ${I(late?'clock-3':'calendar-check-2',17)}
-    <span class="promise-copy"><strong>${label}</strong><span>${E(task.text)}</span></span>
-    <small>${E(formatDate(task.due))} WIB <span>· ${E(task.owner)}</span></small>
-    ${I('chevron-right',15)}
-  </button>`;
+  const description=`${label} · ${task.text}`;
+  return `<button type="button" class="thread-task ${late?'is-overdue':''}" ${action('taskView',task.id)}
+    title="${E(description)}" aria-label="${E(description)}" aria-haspopup="dialog">${I(late?'clock-3':'calendar-check-2',16)}</button>`;
 }
 
 function selectWorkView(key){
@@ -158,7 +153,7 @@ document.addEventListener('change',e=>{
   if(e.target.id==='work-view')selectWorkView(e.target.value);
 });
 
-function workActions(c){
+function workActions(c,task){
   const pending=D.handovers.find(h=>!h.done&&h.chat===c.id);
   const closed=c.status==='Selesai';
   const take=c.owner===UNASSIGNED&&!closed;
@@ -172,6 +167,7 @@ function workActions(c){
     ${viewOnly?'':control('tag',c.tags[0]||uiT('Label','Label'),'tags','','work-tag')}
     ${c.disappearSeconds&&can(c,'disappearing')?pill(uiT('Disappearing','Pesan sementara'),'violet','clock-3'):''}
     ${pending?control('repeat-2',uiT('Handover','Serah terima'),'nav','shift','pending-transfer'):''}
+    ${nextTaskButton(task)}
     ${viewOnly?'':control('calendar-check-2',uiT('Follow up','Tindak lanjut'),'addTask',c.id)}
     ${viewOnly?'':control(closed?'rotate-ccw':'check',closed?uiT('Reopen','Buka kembali'):uiT('Resolve','Selesaikan'),'setStatus',closed?'Ditangani':'Selesai','work-resolve')}
   </div>`;
@@ -240,7 +236,7 @@ function refreshDeadlines(){
   if(minute===workMinute)return;
   workMinute=minute;
   updateChatList(false);
-  const reminder=$('.promise-strip');
+  const reminder=$('.thread-task');
   if(reminder&&document.activeElement!==reminder){
     const task=workIndex().deadlines.get(U.chat);
     const updated=nextTaskButton(task);
