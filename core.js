@@ -1,5 +1,5 @@
-const KEY='sela.demo.workspace.3.v053';
-const UI_KEY='sela.demo.ui.3.v053';
+const KEY='sela.demo.workspace.3.v054';
+const UI_KEY='sela.demo.ui.3.v054';
 let D, savedWorkspace, saveError='';
 let workspaceReady=false, stagingImport=false;
 try {

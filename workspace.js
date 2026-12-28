@@ -144,9 +144,12 @@ function message(m,c,justSent=false){
   const mine=m.kind==='out';
   const title=m.revoked?'<em>Pesan telah dihapus</em>':E(m.text);
   const altSender=mine&&!m.revoked&&m.fromAcc&&m.fromAcc!==c.acc?account(m.fromAcc):null;
-  const body=m.revoked?title:(altSender?`<div class="sent-via-tag"><i class="tiny-dot ${E(altSender.tone)}"></i><span>via ${E(altSender.name)}</span></div>`:'')+messageExtras(m,c)+'<div class="msgtext">'+title+'</div>'+
+  const source=!m.revoked&&m.file&&can(c,'media')?attachmentSource(m.file):null;
+  const imageFirst=source?.type.startsWith('image/');
+  const attachment=m.revoked?'':messageFile(m,c,source);
+  const body=m.revoked?title:(altSender?`<div class="sent-via-tag"><i class="tiny-dot ${E(altSender.tone)}"></i><span>via ${E(altSender.name)}</span></div>`:'')+messageExtras(m,c)+(imageFirst?attachment:'')+'<div class="msgtext">'+title+'</div>'+
     (m.ref?`<button type="button" class="order-file" ${action('order',c.id)}><span class="file-icon">${I('package',17)}</span><span><b>#${E(m.ref)}</b><small>Referensi pesanan</small></span>${I('chevron-right',14)}</button>`:'')+
-    messageFile(m,c)+shareBody(m);
+    (imageFirst?'':attachment)+shareBody(m);
   const menu=m.revoked?'':wbBtn('chevron-down','Tindakan pesan','messageDropdown',m.id,'message-dropdown');
   const reactions=can(c,'reactions')&&!m.revoked;
   const quick=reactions?wbBtn('smile','Beri reaksi','quickReaction',m.id,'message-reaction'):'';

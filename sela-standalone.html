@@ -2139,8 +2139,8 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
   border-top:var(--hairline);
 }
 .thread .timeline-panel .thread-scroll { padding:18px clamp(14px,4cqi,44px) 17px }
-.thread .msgs { width:100%; max-width:1040px; margin-inline:auto; gap:8px }
-.thread .daypill { margin-block:10px; }
+.thread .msgs { width:100%; max-width:1040px; margin-inline:auto; gap:4px }
+.thread .daypill { margin-block:6px; }
 .thread :is(.message.in + .message.out,.message.out + .message.in) { margin-top:6px }
 .thread .msggroup { max-width:min(78%,600px) }
 .thread .message .msgtext { overflow-wrap:anywhere }
@@ -2148,18 +2148,66 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
   min-height:34px;
   border-radius:8px;
 }
-.thread .message .bubble { border-radius:14px; padding:10px 13px; line-height:1.5 }
+.thread .message .bubble { border-radius:11px; padding:6px 11px; line-height:1.4 }
 @media (max-width:640px), (pointer:coarse) {
   .thread .message .bubble.has-message-menu { padding-inline-end:47px }
   .thread .message-dropdown { background:transparent; color:var(--sub); border:0; box-shadow:none }
 }
 .thread .message.in .bubble { border-bottom-left-radius:4px }
 .thread .message.out .bubble { border-bottom-right-radius:4px }
-.thread .msgtext { font-size:var(--text-chat); line-height:1.48; letter-spacing:0 }
+.thread .msgtext { font-size:var(--text-chat); line-height:1.4; letter-spacing:0 }
 .thread .message-meta { font-size:12px; font-variant-numeric:tabular-nums }
-.thread .media-inline-img { aspect-ratio:1.65; object-fit:contain; background:var(--raised) }
-.thread .media-inline-card { width:min(230px,100%); grid-template-columns:minmax(0,1fr); border-radius:10px; overflow:hidden }
-.thread .media-inline-caption { padding:6px; font-size:12px }
+.thread .bubble:has(> .media-inline-card) {
+  width:min(330px,100%);
+  padding:4px 4px 6px;
+}
+.thread .msggroup:has(.media-inline-card) { width:330px }
+.thread .media-inline-card {
+  display:block;
+  width:100%;
+  max-width:none;
+  padding:0;
+  margin:0 0 4px;
+  border:0;
+  background:transparent;
+  border-radius:8px;
+  overflow:hidden;
+}
+.thread .media-inline-img {
+  aspect-ratio: auto 1.65;
+  width:100%;
+  height:auto;
+  max-height:clamp(122px,20dvh,210px);
+  object-fit:contain;
+  background:var(--raised);
+}
+.thread .bubble:has(> .media-inline-card) > .message-meta { float:right; margin:2px 0 0; padding-inline:6px }
+.thread .media-inline-card:hover .media-inline-img { filter:brightness(.94) }
+.thread .bubble:has(> .media-inline-card) > .message-sender { padding:2px 6px }
+.thread .bubble:has(> .media-inline-card) > .msgtext { padding-inline:6px }
+
+.thread .bubble > .msgtext:empty { display:none }
+.thread .bubble:has(> .msgtext + .message-meta) > .msgtext:not(:empty) { display:inline }
+.thread .bubble > .msgtext:not(:empty) + .message-meta {
+  display:inline-flex;
+  vertical-align:baseline;
+  margin-inline-start:7px;
+  white-space:nowrap;
+  max-width:100%;
+}
+@media (max-width:640px), (pointer:coarse) {
+  .thread .message .bubble.has-message-menu:has(> .media-inline-card) { padding-inline-end:4px }
+  .thread .bubble:has(> .media-inline-card) .message-dropdown {
+    top:5px;
+    right:5px;
+    background:var(--surface);
+    width:34px;
+    min-width:34px;
+    height:34px;
+    min-height:34px;
+  }
+  .thread .bubble:has(> .media-inline-card) > .message-sender { padding-right:40px }
+}
 .thread .team-note { border-radius:10px; padding:10px 14px }
 .thread .team-note p { font-size:14px }
 .thread .promise-strip {
@@ -2191,7 +2239,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
   .promise-strip .promise-copy { flex-direction:column; align-items:stretch; gap:1px }
   .promise-strip small span { display:block }
 }
-.composer-wrap { padding:10px 16px 14px }
+.composer-wrap { padding:7px 14px 9px }
 .thread .composer { border-radius:15px; border:var(--control-edge); box-shadow:0 2px 6px rgb(0 0 0 / 5%) }
 .thread .composer:focus-within { border-color:var(--accent); box-shadow:0 0 0 3px var(--ring) }
 .thread .composerline { padding:6px 8px 0; gap:6px; flex-wrap:nowrap; min-width:0 }
@@ -2716,8 +2764,8 @@ document.addEventListener('visibilitychange',refreshDeadlines);
 
 
 // === core.js ===
-const KEY='sela.demo.workspace.3.v053';
-const UI_KEY='sela.demo.ui.3.v053';
+const KEY='sela.demo.workspace.3.v054';
+const UI_KEY='sela.demo.ui.3.v054';
 let D, savedWorkspace, saveError='';
 let workspaceReady=false, stagingImport=false;
 try {
@@ -4937,9 +4985,12 @@ function message(m,c,justSent=false){
   const mine=m.kind==='out';
   const title=m.revoked?'<em>Pesan telah dihapus</em>':E(m.text);
   const altSender=mine&&!m.revoked&&m.fromAcc&&m.fromAcc!==c.acc?account(m.fromAcc):null;
-  const body=m.revoked?title:(altSender?`<div class="sent-via-tag"><i class="tiny-dot ${E(altSender.tone)}"></i><span>via ${E(altSender.name)}</span></div>`:'')+messageExtras(m,c)+'<div class="msgtext">'+title+'</div>'+
+  const source=!m.revoked&&m.file&&can(c,'media')?attachmentSource(m.file):null;
+  const imageFirst=source?.type.startsWith('image/');
+  const attachment=m.revoked?'':messageFile(m,c,source);
+  const body=m.revoked?title:(altSender?`<div class="sent-via-tag"><i class="tiny-dot ${E(altSender.tone)}"></i><span>via ${E(altSender.name)}</span></div>`:'')+messageExtras(m,c)+(imageFirst?attachment:'')+'<div class="msgtext">'+title+'</div>'+
     (m.ref?`<button type="button" class="order-file" ${action('order',c.id)}><span class="file-icon">${I('package',17)}</span><span><b>#${E(m.ref)}</b><small>Referensi pesanan</small></span>${I('chevron-right',14)}</button>`:'')+
-    messageFile(m,c)+shareBody(m);
+    (imageFirst?'':attachment)+shareBody(m);
   const menu=m.revoked?'':wbBtn('chevron-down','Tindakan pesan','messageDropdown',m.id,'message-dropdown');
   const reactions=can(c,'reactions')&&!m.revoked;
   const quick=reactions?wbBtn('smile','Beri reaksi','quickReaction',m.id,'message-reaction'):'';
@@ -5831,13 +5882,12 @@ function shareBody(m) {
   if(s.kind==='location') return '<div class="share-box"><b>'+I('compass',16)+' '+E(s.label)+'</b><a href="https://www.openstreetmap.org/?mlat='+E(s.lat)+'&amp;mlon='+E(s.lon)+'#map=16/'+E(s.lat)+'/'+E(s.lon)+'" target="_blank" rel="noopener noreferrer">Buka peta · '+E(s.lat)+', '+E(s.lon)+'</a></div>';
   return '<div class="share-box contact-share"><b>'+I('contact',16)+' '+E(s.label)+'</b><span>'+E(s.phone)+'</span><div class="share-actions"><button type="button" class="share-btn" '+wbAct('wa:copyContact',m.id)+'>'+I('copy',13)+'Salin nomor</button><button type="button" class="share-btn primary-tint" '+wbAct('wa:chatContact',m.id)+'>'+I('message-circle',13)+'Buka chat</button></div></div>';
 }
-function messageFile(m,c) {
+function messageFile(m,c,source) {
   if(!m.file) return '';
   if(!can(c,'media')) return '<small class="attachment-name">'+I('paperclip',13)+' '+E(m.file.name)+'</small>';
   const f=m.file;
-  const source=attachmentSource(f);
   if(source?.type.startsWith('image/')){
-    return '<button type="button" class="media-inline-card attachment-view" '+wbAct('wa:openMedia',m.id)+'><img class="media-inline-img" alt="'+E(f.name)+'" src="'+E(source.src)+'" loading="lazy" decoding="async"><span class="media-inline-caption">'+I('image',13)+'<span>'+E(f.name)+'</span></span></button>';
+    return '<button type="button" class="media-inline-card attachment-view" title="'+E(f.name)+'" '+wbAct('wa:openMedia',m.id)+'><img class="media-inline-img" alt="'+E(f.name)+'" src="'+E(source.src)+'" loading="lazy" decoding="async"></button>';
   }
   const preview=I(source?.type==='application/pdf'?'file-text':'paperclip',15);
   return '<button type="button" class="order-file attachment-view" '+wbAct('wa:openMedia',m.id)+'>'+preview+E(f.name)+'</button>';
@@ -8759,7 +8809,7 @@ const mediaUrls=new Map();
 let dbPromise;
 function mediaDB(){
   if(!dbPromise)dbPromise=new Promise((resolve,reject)=>{
-    const open=window.indexedDB.open('sela.attachments.v053',1);
+    const open=window.indexedDB.open('sela.attachments.v054',1);
     open.onupgradeneeded=()=>open.result.createObjectStore('files');
     open.onsuccess=()=>resolve(open.result);open.onerror=()=>reject(open.error);
   });

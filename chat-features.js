@@ -172,13 +172,12 @@ function shareBody(m) {
   if(s.kind==='location') return '<div class="share-box"><b>'+I('compass',16)+' '+E(s.label)+'</b><a href="https://www.openstreetmap.org/?mlat='+E(s.lat)+'&amp;mlon='+E(s.lon)+'#map=16/'+E(s.lat)+'/'+E(s.lon)+'" target="_blank" rel="noopener noreferrer">Buka peta · '+E(s.lat)+', '+E(s.lon)+'</a></div>';
   return '<div class="share-box contact-share"><b>'+I('contact',16)+' '+E(s.label)+'</b><span>'+E(s.phone)+'</span><div class="share-actions"><button type="button" class="share-btn" '+wbAct('wa:copyContact',m.id)+'>'+I('copy',13)+'Salin nomor</button><button type="button" class="share-btn primary-tint" '+wbAct('wa:chatContact',m.id)+'>'+I('message-circle',13)+'Buka chat</button></div></div>';
 }
-function messageFile(m,c) {
+function messageFile(m,c,source) {
   if(!m.file) return '';
   if(!can(c,'media')) return '<small class="attachment-name">'+I('paperclip',13)+' '+E(m.file.name)+'</small>';
   const f=m.file;
-  const source=attachmentSource(f);
   if(source?.type.startsWith('image/')){
-    return '<button type="button" class="media-inline-card attachment-view" '+wbAct('wa:openMedia',m.id)+'><img class="media-inline-img" alt="'+E(f.name)+'" src="'+E(source.src)+'" loading="lazy" decoding="async"><span class="media-inline-caption">'+I('image',13)+'<span>'+E(f.name)+'</span></span></button>';
+    return '<button type="button" class="media-inline-card attachment-view" title="'+E(f.name)+'" '+wbAct('wa:openMedia',m.id)+'><img class="media-inline-img" alt="'+E(f.name)+'" src="'+E(source.src)+'" loading="lazy" decoding="async"></button>';
   }
   const preview=I(source?.type==='application/pdf'?'file-text':'paperclip',15);
   return '<button type="button" class="order-file attachment-view" '+wbAct('wa:openMedia',m.id)+'>'+preview+E(f.name)+'</button>';

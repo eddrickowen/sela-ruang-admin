@@ -353,8 +353,8 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
   border-top:var(--hairline);
 }
 .thread .timeline-panel .thread-scroll { padding:18px clamp(14px,4cqi,44px) 17px }
-.thread .msgs { width:100%; max-width:1040px; margin-inline:auto; gap:8px }
-.thread .daypill { margin-block:10px; }
+.thread .msgs { width:100%; max-width:1040px; margin-inline:auto; gap:4px }
+.thread .daypill { margin-block:6px; }
 .thread :is(.message.in + .message.out,.message.out + .message.in) { margin-top:6px }
 .thread .msggroup { max-width:min(78%,600px) }
 .thread .message .msgtext { overflow-wrap:anywhere }
@@ -362,18 +362,66 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
   min-height:34px;
   border-radius:8px;
 }
-.thread .message .bubble { border-radius:14px; padding:10px 13px; line-height:1.5 }
+.thread .message .bubble { border-radius:11px; padding:6px 11px; line-height:1.4 }
 @media (max-width:640px), (pointer:coarse) {
   .thread .message .bubble.has-message-menu { padding-inline-end:47px }
   .thread .message-dropdown { background:transparent; color:var(--sub); border:0; box-shadow:none }
 }
 .thread .message.in .bubble { border-bottom-left-radius:4px }
 .thread .message.out .bubble { border-bottom-right-radius:4px }
-.thread .msgtext { font-size:var(--text-chat); line-height:1.48; letter-spacing:0 }
+.thread .msgtext { font-size:var(--text-chat); line-height:1.4; letter-spacing:0 }
 .thread .message-meta { font-size:12px; font-variant-numeric:tabular-nums }
-.thread .media-inline-img { aspect-ratio:1.65; object-fit:contain; background:var(--raised) }
-.thread .media-inline-card { width:min(230px,100%); grid-template-columns:minmax(0,1fr); border-radius:10px; overflow:hidden }
-.thread .media-inline-caption { padding:6px; font-size:12px }
+.thread .bubble:has(> .media-inline-card) {
+  width:min(330px,100%);
+  padding:4px 4px 6px;
+}
+.thread .msggroup:has(.media-inline-card) { width:330px }
+.thread .media-inline-card {
+  display:block;
+  width:100%;
+  max-width:none;
+  padding:0;
+  margin:0 0 4px;
+  border:0;
+  background:transparent;
+  border-radius:8px;
+  overflow:hidden;
+}
+.thread .media-inline-img {
+  aspect-ratio: auto 1.65;
+  width:100%;
+  height:auto;
+  max-height:clamp(122px,20dvh,210px);
+  object-fit:contain;
+  background:var(--raised);
+}
+.thread .bubble:has(> .media-inline-card) > .message-meta { float:right; margin:2px 0 0; padding-inline:6px }
+.thread .media-inline-card:hover .media-inline-img { filter:brightness(.94) }
+.thread .bubble:has(> .media-inline-card) > .message-sender { padding:2px 6px }
+.thread .bubble:has(> .media-inline-card) > .msgtext { padding-inline:6px }
+
+.thread .bubble > .msgtext:empty { display:none }
+.thread .bubble:has(> .msgtext + .message-meta) > .msgtext:not(:empty) { display:inline }
+.thread .bubble > .msgtext:not(:empty) + .message-meta {
+  display:inline-flex;
+  vertical-align:baseline;
+  margin-inline-start:7px;
+  white-space:nowrap;
+  max-width:100%;
+}
+@media (max-width:640px), (pointer:coarse) {
+  .thread .message .bubble.has-message-menu:has(> .media-inline-card) { padding-inline-end:4px }
+  .thread .bubble:has(> .media-inline-card) .message-dropdown {
+    top:5px;
+    right:5px;
+    background:var(--surface);
+    width:34px;
+    min-width:34px;
+    height:34px;
+    min-height:34px;
+  }
+  .thread .bubble:has(> .media-inline-card) > .message-sender { padding-right:40px }
+}
 .thread .team-note { border-radius:10px; padding:10px 14px }
 .thread .team-note p { font-size:14px }
 .thread .promise-strip {
@@ -405,7 +453,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
   .promise-strip .promise-copy { flex-direction:column; align-items:stretch; gap:1px }
   .promise-strip small span { display:block }
 }
-.composer-wrap { padding:10px 16px 14px }
+.composer-wrap { padding:7px 14px 9px }
 .thread .composer { border-radius:15px; border:var(--control-edge); box-shadow:0 2px 6px rgb(0 0 0 / 5%) }
 .thread .composer:focus-within { border-color:var(--accent); box-shadow:0 0 0 3px var(--ring) }
 .thread .composerline { padding:6px 8px 0; gap:6px; flex-wrap:nowrap; min-width:0 }
