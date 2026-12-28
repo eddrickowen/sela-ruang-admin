@@ -173,7 +173,7 @@ function mountPopup(anchor,type,label,markup,rows,style='',point=null){
  anchor.setAttribute('aria-expanded','true');
  placePopup(anchor,popup,popupPoint);
  popup.classList.add('popup-enter');
- popup.querySelector('button')?.focus({preventScroll:true});
+ popup.querySelector('button:not(:disabled)')?.focus({preventScroll:true});
 }
 function placePopup(anchor,popup,point=popupPoint){
  const width=popup.offsetWidth||0,height=popup.offsetHeight||0;
@@ -218,7 +218,7 @@ function openWorkspaceMenu(anchor){
  const activeAdm=currentAdmin();
  const en=uiEn();
  const onlineCount=D.accounts.filter(a=>a.online).length;
- const headerHtml=`<div class="pop-admin-card"><img class="pop-ws-logo" src="assets/sela.svg" alt="" width="22" height="22"><div><b class="pop-ws-name">${E(D.prefs.workspace)}</b><small>${onlineCount}/${D.accounts.length} ${en?'accounts connected':'akun terhubung'}</small></div><span class="mode-demo" title="${E(en?'Local demo mode · no real WhatsApp messages are sent':'Mode demo lokal · tidak mengirim pesan WhatsApp asli')}">Demo · v0.5.0</span></div>`;
+ const headerHtml=`<div class="pop-admin-card"><img class="pop-ws-logo" src="assets/sela.svg" alt="" width="22" height="22"><div><b class="pop-ws-name">${E(D.prefs.workspace)}</b><small>${onlineCount}/${D.accounts.length} ${en?'accounts connected':'akun terhubung'}</small></div><span class="mode-demo" title="${E(en?'Local demo mode · no real WhatsApp messages are sent':'Mode demo lokal · tidak mengirim pesan WhatsApp asli')}">Demo · v0.5.1</span></div>`;
  const acctRows=[
    ['acc-all','layers-3',en?'All accounts':'Semua akun',()=>runAction('filterAccount','all'),U.acc==='all'?I('check',14):''],
    ...D.accounts.map(a=>['acc-'+a.id,a.icon,a.name,()=>runAction('filterAccount',a.id),`<span class="tiny-status ${a.online&&a.authState==='connected'?'on':''}">${accountStatusMeta(a).label}</span>`])
@@ -280,7 +280,7 @@ function workspaceAction(el){const key=el.dataset.w,id=el.dataset.id;
  if(key==='workspaceMenu'){openWorkspaceMenu(el);return}
  if(key==='focus'){toggleFocus();return}
  if(key==='shortcuts'){showKeys();return}
- if(key==='toggleRail'){D.prefs.railExpanded=!D.prefs.railExpanded;save();render();return}
+ if(key==='toggleRail'){D.prefs.railExpanded=!railExpanded();save();render();return}
  if(key==='mediaViewMenu'){openMediaViewMenu(el);return}
  if(key==='setMediaView'){D.prefs.mediaView=id;save();closePopup(true);render();return}
  if(key==='jumpType'){jumpState.type=id;jumpState.showLimit=50;render();return}
@@ -308,7 +308,7 @@ function workspaceAction(el){const key=el.dataset.w,id=el.dataset.id;
 }
 document.addEventListener('click',e=>{
  const el=e.target.closest('[data-w]');
- if(!e.target.closest('#desk-popup')&&el!==popupSource)closePopup();
+ if(!e.target.closest('#desk-popup')&&!popupSource?.contains(e.target))closePopup();
  if(el)workspaceAction(el);
 });
 document.addEventListener('input',e=>{
@@ -334,7 +334,7 @@ document.addEventListener('keydown',e=>{
  if(!modal.open&&(e.ctrlKey||e.metaKey)&&!e.altKey&&e.key==='.'){e.preventDefault();toggleFocus();return}
  if(!modal.open&&(e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='i'&&active()){e.preventDefault();const panel=$('.inspector');if(panel&&panel.offsetWidth&&desk.inspector==='Detail')toggleInspector(false);else openInspector('Detail');return}
  if(!modal.open&&e.altKey&&!e.ctrlKey&&!e.metaKey&&e.key.toLowerCase()==='m'&&active()){e.preventDefault();runAction('composeTab',U.compose==='Catatan'?'Balasan':'Catatan');$('#composer')?.focus();return}
- const popup=$('#desk-popup');if(popup){if(e.key==='Escape'){e.preventDefault();closePopup(true);return}if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)||(popup.classList.contains('reaction-popup')&&['ArrowLeft','ArrowRight'].includes(e.key))){e.preventDefault();const items=[...popup.querySelectorAll('button')];const i=items.indexOf(document.activeElement);items[e.key==='Home'?0:e.key==='End'?items.length-1:(i+(['ArrowDown','ArrowRight'].includes(e.key)?1:-1)+items.length)%items.length]?.focus();return}}
+ const popup=$('#desk-popup');if(popup){if(e.key==='Escape'){e.preventDefault();closePopup(true);return}if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)||(popup.matches('.reaction-popup,.emoji-picker')&&['ArrowLeft','ArrowRight'].includes(e.key))){e.preventDefault();const items=[...popup.querySelectorAll('button:not(:disabled)')];const i=items.indexOf(document.activeElement);items[e.key==='Home'?0:e.key==='End'?items.length-1:(i+(['ArrowDown','ArrowRight'].includes(e.key)?1:-1)+items.length)%items.length]?.focus();return}}
  if(popup&&e.key==='Tab')closePopup(true);
  if(e.key==='Escape'&&!modal.open){if(currentMessageEdit(active())){cancelMessageEdit();return}if(U.side){toggleInspector(false)}else if(U.page!=='inbox'){U.page='inbox';saveUIState();render()}else if(desk.focus)toggleFocus()}
  if(e.target.id==='desk-prompt'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();agentAsk(e.target.value)}
@@ -344,7 +344,7 @@ modal.addEventListener('close',()=>{
  clearTimeout(paletteTimer);paletteTimer=0;
  paletteItems=[];paletteRecords=null;
  const wasMedia=modal.classList.contains('media-dialog');
- modal.classList.remove('media-dialog');
+ modal.classList.remove('media-dialog','work-editor');
  delete modal.dataset.palette;
  modal.innerHTML='';
  U.modal=null;
@@ -358,7 +358,7 @@ modal.addEventListener('close',()=>{
 });
 window.addEventListener('resize',()=>{
  closePopup();
- let needRender=false;
+ let needRender=$('.rail')?.classList.contains('expanded')!==railExpanded();
  if(typeof D.prefs.inspectorHidden!=='boolean'){
    const next=window.innerWidth<1520;
    if(desk.hidden!==next){desk.hidden=next;needRender=true;}

@@ -7,8 +7,20 @@ function keepThreadPosition() {
   const view=$('.thread-scroll');
   if(view&&view.clientHeight>0)desk.scroll.set(view.dataset.cid,readThreadPosition(view));
 }
+// Follow media and viewport size changes only while reading the latest message.
+let observedThread;
+const threadSize=new ResizeObserver(()=>{
+  if(observedThread?.isConnected && observedThread.clientHeight && $('.latest-message')?.hidden)
+    observedThread.scrollTop=observedThread.scrollHeight;
+});
 function restoreThreadPosition(position,view=$('.thread-scroll')) {
   if(!view)return;
+  if(observedThread!==view){
+    threadSize.disconnect();
+    observedThread=view;
+    threadSize.observe(view);
+    threadSize.observe(view.querySelector('.msgs'));
+  }
   view.scrollTop=position===null?view.scrollHeight:position;
   syncLatestButton(view);
 }
@@ -40,20 +52,21 @@ function autosizeComposer(input=$('#composer')) {
     }
     return;
   }
-  const prevPx=input._heightPx||44;
+  const minimum=parseFloat(getComputedStyle(input).minHeight)||36;
+  const prevPx=input._heightPx||minimum;
   const needsShrink=val.length<prevLen||val.includes('\n');
   if(needsShrink){
     const pos=readThreadPosition();
     input.style.height='0px';
-    const nextPx=Math.min(124,Math.max(44,input.scrollHeight));
-    input.style.height=nextPx>44?nextPx+'px':'';
+    const nextPx=Math.min(124,Math.max(minimum,input.scrollHeight));
+    input.style.height=nextPx>minimum?nextPx+'px':'';
     input._heightPx=nextPx;
     if(nextPx!==prevPx)restoreThreadPosition(pos);
   }else{
-    const nextPx=Math.min(124,Math.max(44,input.scrollHeight));
+    const nextPx=Math.min(124,Math.max(minimum,input.scrollHeight));
     if(nextPx!==prevPx){
       const pos=readThreadPosition();
-      input.style.height=nextPx>44?nextPx+'px':'';
+      input.style.height=nextPx>minimum?nextPx+'px':'';
       input._heightPx=nextPx;
       restoreThreadPosition(pos);
     }

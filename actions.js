@@ -86,9 +86,10 @@ const viewerActions = new Set([
  'contactTab','taskTab','aiTab','testTool','settingsTab',
  'exportContactsCSV','exportReportsCSV','exportWorkspace'
 ]);
-function runAction(a,id){
+function runAction(a,id,trigger){
  if(!viewerActions.has(a)&&!requireEditor())return;
  const c=active();
+ if(c&&trigger&&!modal.open&&openCompactPicker(trigger,a,c))return;
  switch(a){
  case 'pickSlash':applySlashSelection(Number(id));break;
  case 'clearSearch':{U.q='';if(typeof chatListLimit!=='undefined')chatListLimit=60;updateChatList();$('#search-list')?.focus();break}
@@ -539,7 +540,7 @@ function runAction(a,id){
 }
 function askAssistant(q){const c=chat(U.aiChat);if(!c)return;if(c.aiMode==='Mati'){notify('Mode AI chat ini mati. Ubah dari menu percakapan.');return}const hist=(D.aiHistory[c.id]||=[]);hist.push({q,answer:aiAnswer(c,q)});if(hist.length>30)hist.splice(0,hist.length-30);save();render();const box=$('.ai-history');if(box)box.scrollTop=box.scrollHeight}
 let listSearchTimer=0,contactSearchTimer=0;
-document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(el){if(el.disabled)return;runAction(el.dataset.act,el.dataset.id||'')}if(!e.target.closest('#slash-popup')&&e.target.id!=='composer')closeSlashMenu()});
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(el){if(el.disabled)return;runAction(el.dataset.act,el.dataset.id||'',el)}if(!e.target.closest('#slash-popup')&&e.target.id!=='composer')closeSlashMenu()});
 document.addEventListener('input',e=>{
   const id=e.target.id;
   if(id==='search-list'){

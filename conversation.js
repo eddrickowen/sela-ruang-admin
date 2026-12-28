@@ -205,11 +205,11 @@ document.addEventListener('input',e=>{
   const emp=$('#switch-empty');
   if(emp)emp.hidden=visible>0;
 });
-function senderPicker(c){
+function openLinePicker(anchor,c){
+  if(popupOpenFor(anchor,'line')){closePopup(true);return}
   if(!c)return;
   ensureGovernance();
   const currentAcc=replyAccount(c);
-  const primaryAcc=account(c.acc);
   const admin=currentAdmin();
   const role=roleLabel(currentRole());
   const rows=D.accounts.map(a=>{
@@ -236,22 +236,17 @@ function senderPicker(c){
       selected:isCurrent,
       disabled:!check.ok,
       locked:!check.ok,
-      attrs:`data-desk="senderAcc" data-id="${E(a.id)}"`
+      attrs:`role="menuitem" data-desk="senderAcc" data-id="${E(a.id)}"`
     });
   });
-  const intro=UI.callout({
-    tone:c.group?'amber':'info',
-    icon:c.group?'users-round':'user-round',
-    title:uiT(`Sending as ${admin} (${role})`,`Mengirim sebagai ${admin} (${role})`),
-    text:c.group
-      ? uiT(`Group replies stay locked to ${primaryAcc.name} because only that line is in this WhatsApp group.`,`Balasan grup dikunci ke ${primaryAcc.name} karena hanya nomor tersebut yang tergabung di grup WhatsApp ini.`)
-      : uiT(`Choose which authorized WhatsApp number sends your next reply to ${c.name}. Switching away from ${primaryAcc.name} stamps "via Account".`,`Pilih nomor WhatsApp terotorisasi untuk balasan berikutnya ke ${c.name}. Mengganti dari ${primaryAcc.name} akan menandai "via Akun".`)
-  });
-  const foot=UI.dialogFooter(
-    canManageWorkspace()?`<button type="button" class="btn secondary" ${action('settingsTab','Akun')}>${I('settings-2',14)}${uiT('Manage accounts & access','Kelola akun & akses')}</button>`:'',
-    btn('',uiT('Done','Tutup'),'close')
-  );
-  showModal(uiT('Reply as','Balas sebagai'), intro + UI.pickerList(rows,{scroll:true}) + foot);
+  const hint=c.group
+    ?uiT('Only the group account can send here.','Hanya akun grup yang dapat mengirim di sini.')
+    :uiT('This chat uses your selection until you switch again.','Pilihan ini berlaku untuk chat ini sampai Anda menggantinya.');
+  const heading=uiT('Reply as','Balas sebagai');
+  const settings=canManageWorkspace()?btn('settings-2',uiT('Manage access','Kelola akses'),'settingsTab','Akun'):'';
+  const html=`<header><b>${heading}</b><small>${E(admin)} · ${E(role)}</small></header>
+    ${rows.join('')}<footer><small>${hint}</small>${settings}</footer>`;
+  mountPopup(anchor,'line',heading,html,new Map(),'line-picker');
 }
 let photoSession=null;
 function showImageViewer(c,m){
@@ -279,9 +274,10 @@ document.addEventListener('click',e=>{
     case 'smart':smartEditor(c);break;
     case 'switch':switchChatPicker();break;
     case 'chooseChat':closeModal();switchWithinWorkspace(id);break;
-    case 'identity':senderPicker(c);break;
+    case 'identity':openLinePicker(b,c);break;
     case 'sender':closeModal();if(id!==c?.id)openChat(id);break;
     case 'senderAcc':{
+      closePopup();
       if(!c)return;
       const acct=D.accounts.find(a=>a.id===id);
       const check=canSendAs(acct,c);

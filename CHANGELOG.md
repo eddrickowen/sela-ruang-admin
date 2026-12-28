@@ -6,6 +6,13 @@ This project follows [Semantic Versioning](https://semver.org/) (`v0.x.y` during
 
 ## [Unreleased]
 
+## [v0.5.1] — Interface review
+
+- Updated the type scale, theme colors, keyboard focus indicators and navigation labels. The inbox shows the account, owner and next action together.
+- Moved sender, owner, status, emoji and quick replies to menus beside their controls. Tasks and related forms open from the side on desktop.
+- Made more space for messages on phones and kept the latest message visible through layout changes.
+- This preview stores its demo data and attachments separately from earlier versions. It does not connect to a live WhatsApp account.
+
 ## [v0.5.0] — Review build
 
 This build is for review on `review/v0.5.0`. The workspace still uses local data format 3. No reset is required.

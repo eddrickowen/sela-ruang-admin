@@ -65,11 +65,15 @@ function workPicker(work){
 }
 
 function workBadge(c,work){
-  const key=work.overdue.has(c.id)?'overdue':work.today.has(c.id)?'today':replyState(c);
-  if(!key)return '';
+  const state=replyState(c);
+  const deadline=work.overdue.has(c.id)?'overdue':work.today.has(c.id)?'today':'';
+  const labels={reply:workLabel('reply'),waiting:uiT('Waiting','Menunggu'),resolved:workLabel('resolved')};
+  const badge=state?`<span class="work-badge ${state}" title="${E(workLabel(state))}">${labels[state]}</span>`:'';
+  if(!deadline)return badge;
   const task=work.deadlines.get(c.id);
-  const title=(key==='overdue'||key==='today')?task.text+' · '+formatDate(task.due)+' WIB':workLabel(key);
-  return `<span class="work-badge ${key}" title="${E(title)}">${workLabel(key)}</span>`;
+  const title=workLabel(deadline)+' · '+task.text+' · '+formatDate(task.due)+' WIB';
+  const due=deadline==='overdue'?workLabel('overdue'):task.due.slice(11,16);
+  return badge+`<span class="work-due ${deadline}" title="${E(title)}">${I('clock-3',12)}${E(due)}</span>`;
 }
 
 function selectWorkView(key){
@@ -102,10 +106,13 @@ function workActions(c){
   const take=c.owner===UNASSIGNED&&!closed;
   const viewOnly=isViewer();
   const control=(icon,label,act,id='',style='')=>
-    `<button type="button" class="${style}" ${action(act,id)} aria-label="${E(label)}" title="${E(label)}">${I(icon,13)}<span>${E(label)}</span></button>`;
+    `<button type="button" class="${style}" ${action(act,id)} aria-label="${E(label)}" title="${E(label)}" ${['assign','changeStatus'].includes(act)?'aria-haspopup="menu"':''}>${I(icon,14)}<span>${E(label)}</span>${['assign','changeStatus'].includes(act)?I('chevron-down',12):''}</button>`;
   const owner=take?uiT('Take chat','Ambil chat'):c.owner;
   return `<div class="work-actions">
     ${viewOnly?`<span>${E(c.owner)}</span>`:control('user-round',owner,take?'claimChat':'assign',c.id,'work-owner')}
+    ${viewOnly?pill(c.status,'neutral'):control('circle-dot',c.status,'changeStatus','','work-status')}
+    ${viewOnly?'':control('tag',c.tags[0]||uiT('Label','Label'),'tags','','work-tag')}
+    ${c.disappearSeconds&&can(c,'disappearing')?pill(uiT('Disappearing','Pesan sementara'),'violet','clock-3'):''}
     ${pending?control('repeat-2',uiT('Handover','Serah terima'),'nav','shift','pending-transfer'):''}
     ${viewOnly?'':control('calendar-check-2',uiT('Follow up','Tindak lanjut'),'addTask',c.id)}
     ${viewOnly?'':control(closed?'rotate-ccw':'check',closed?uiT('Reopen','Buka kembali'):uiT('Resolve','Selesaikan'),'setStatus',closed?'Ditangani':'Selesai','work-resolve')}

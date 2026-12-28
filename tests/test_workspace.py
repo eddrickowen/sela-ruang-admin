@@ -53,6 +53,47 @@ class WorkspaceTests(unittest.TestCase):
     def tearDown(self):
         self.assertEqual(self.errors, [])
 
+    def test_inbox_menus_and_editor(self):
+        p = self.page
+        p.click(".work-owner")
+        expect(p.locator("#desk-popup")).to_be_visible()
+        expect(p.locator("#modal")).to_be_hidden()
+        p.keyboard.press("ArrowDown")
+        p.keyboard.press("Escape")
+        expect(p.locator(".work-owner")).to_be_focused()
+        p.click(".work-status")
+        p.locator("#desk-popup button").last.click()
+        expect(p.locator("#desk-popup")).to_have_count(0)
+        p.click("[data-act=emoji]")
+        p.keyboard.press("ArrowRight")
+        p.keyboard.press("Enter")
+        expect(p.locator("#composer")).to_have_value("😊")
+        p.click(".reply-identity")
+        p.locator("[data-desk=senderAcc]:enabled").last.click()
+        expect(p.locator(".reply-identity.alternate")).to_be_visible()
+        expect(p.locator("#composer")).to_have_value("😊")
+        p.click(".work-actions [data-act=addTask]")
+        editor = p.locator("#modal.work-editor")
+        expect(editor).to_be_visible()
+        box = editor.bounding_box()
+        self.assertAlmostEqual(box["x"] + box["width"], p.viewport_size["width"], delta=1)
+        p.keyboard.press("Escape")
+        expect(editor).to_be_hidden()
+
+    def test_compact_composer_and_latest_message(self):
+        p = self.page
+        p.set_viewport_size({"width": 320, "height": 600})
+        p.evaluate("D.prefs.language='id';render()")
+        p.locator(".chatrow").first.click()
+        expect(p.locator("#composer")).to_be_visible()
+        for selector in [".work-actions", ".composer-wrap", ".composebottom", ".composerline"]:
+            self.assertTrue(p.locator(selector).evaluate("n=>n.scrollWidth<=n.clientWidth"), selector)
+        p.wait_for_function("readThreadPosition()===null")
+        p.locator(".thread-scroll").evaluate("n=>n.scrollTop=0")
+        expect(p.locator(".latest-message")).to_be_visible()
+        p.click(".latest-message")
+        expect(p.locator(".latest-message")).to_be_hidden()
+
     def test_reply_queue_and_reopening(self):
         p = self.page
         p.select_option("#work-view", "reply")

@@ -242,11 +242,11 @@ body.is-resizing-pane {
 
 @media (min-width: 641px) {
   .panes:not(.focus-thread):not(.has-tool) {
-    grid-template-columns: var(--pane-list, clamp(245px, 22vw, 320px)) minmax(290px, 1fr) var(--pane-inspector, clamp(260px, 22vw, 315px));
+    grid-template-columns: var(--pane-list, clamp(302px, 26vw, 386px)) minmax(290px, 1fr) var(--pane-inspector, clamp(260px, 22vw, 315px));
   }
   .panes.no-inspector:not(.focus-thread):not(.has-tool),
   .panes:not(.focus-thread):not(.has-tool):has(>.thread:last-child) {
-    grid-template-columns: var(--pane-list, clamp(245px, 22vw, 320px)) minmax(0, 1fr);
+    grid-template-columns: var(--pane-list, clamp(302px, 26vw, 386px)) minmax(0, 1fr);
   }
   .panes.has-tool:not(.tool-max) {
     grid-template-columns: minmax(280px, 1fr) var(--pane-tool, minmax(410px, 1.35fr));
