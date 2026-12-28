@@ -6,6 +6,12 @@ This project follows [Semantic Versioning](https://semver.org/) (`v0.x.y` during
 
 ## [Unreleased]
 
+## [v0.5.3] — Creation forms
+
+- Restores the original chat-row chevron and keeps it hidden until hover or keyboard focus on desktop.
+- Opens new chat, contact and group forms in the inbox column. On narrow screens the form uses the available width.
+- Keeps separate demo data for this preview.
+
 ## [v0.5.2] — Inbox and notification review
 
 - Gives the desktop sidebar consistent spacing across viewport sizes and keeps the manual collapse preference.

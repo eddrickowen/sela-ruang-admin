@@ -73,12 +73,16 @@ function groupForm(c) {
   if(c&&!groupAdmin(c))return;
   const accounts=groupAccounts();
   if(!c&&!accounts.length)return;
-  showModal(c?'Edit grup':'Grup baru',form('waGroup',
-    field('Nama grup','name',c?.name)+
-    (c?'':selField('Akun WhatsApp','account',accounts.map(a=>[a.id,a.name]),U.acc))+
-    field('Deskripsi grup','description',c?.groupDescription,'area',false)+
-    field(c?'Tambahkan nomor peserta (pisahkan dengan koma)':'Nomor peserta (pisahkan dengan koma)','phones','','text',!c),
-    c?'Simpan grup':'Buat grup demo',c?.id));
+  const name=field(uiT('Group name','Nama grup'),'name',c?.name);
+  const description=field(uiT('Description (optional)','Deskripsi (opsional)'),'description',c?.groupDescription,'area',false);
+  if(c){
+    const participants=field('Tambahkan nomor peserta (pisahkan dengan koma)','phones','','text',false);
+    showModal('Edit grup',form('waGroup',name+description+participants,'Simpan grup',c.id));
+    return;
+  }
+  const accountsField=selField(uiT('WhatsApp account','Akun WhatsApp'),'account',accounts.map(a=>[a.id,a.name]),U.acc);
+  const participants=field(uiT('Participant numbers (comma-separated)','Nomor peserta (pisahkan dengan koma)'),'phones');
+  openCreator(uiT('New group','Grup baru'),'waGroup',name+accountsField+participants+description,uiT('Create group','Buat grup'));
 }
 function whatsCommand(key,id='',c=active()) {
   if(!['find','gotoMessage','gallery','openMedia','starred','groupInfo','copyContact','chatContact'].includes(key)&&!requireEditor())return;
@@ -228,14 +232,17 @@ function whatsCommand(key,id='',c=active()) {
       break;
   }
 }
-function saveGroup(data,id){
-  const c=chat(id),acc=c?.acc||data.account;
-  if(!data.name||!hasFeature('groups',acc)||!D.accounts.some(a=>a.id===acc))return;
+function saveGroup(data,formNode){
+  const c=chat(formNode.dataset.id),acc=c?.acc||data.account;
+  if(!data.name){formError(formNode,uiT('Enter a group name','Masukkan nama grup'));return}
+  if(!D.accounts.some(a=>a.id===acc)||!hasFeature('groups',acc)){
+    formError(formNode,uiT('Choose an account with groups enabled','Pilih akun yang tersedia dan mendukung grup'));return;
+  }
   if(c&&!groupAdmin(c))return;
   const access=canSendAs(account(acc),c);
-  if(!access.ok){modalError(access.reason);return}
+  if(!access.ok){formError(formNode,access.reason);return}
   const numbers=[...new Set(data.phones.split(',').map(safePhone).filter(Boolean))];
-  if((!c&&!numbers.length)||numbers.some(p=>!validPhone(p))){modalError('Masukkan nomor internasional 7–15 digit');return}
+  if((!c&&!numbers.length)||numbers.some(p=>!validPhone(p))){formError(formNode,uiT('Use international numbers with 7–15 digits','Masukkan nomor internasional 7–15 digit'));return}
   const old=c?groupMembers(c):[];
   const members=old.concat(numbers.filter(p=>!old.some(o=>o.phone===p)).map(p=>({name:'+'+p,phone:p})));
   if(c){
@@ -256,7 +263,7 @@ function createDemoGroup(acc,name,groupDescription,members){
 function handleChatForm(f, data){
   if(!requireEditor())return;
   const c=active(),id=f.dataset.id,kind=f.dataset.kind;
-  if(kind==='waGroup'){saveGroup(data,id);return}
+  if(kind==='waGroup'){saveGroup(data,f);return}
   if(!c)return;
   const sender=['waContact','waLocation','waPoll'].includes(kind)?replyAccount(c):account(c.acc);
   const check=canSendAs(sender,c);

@@ -9,7 +9,8 @@ function registry(entities=false,c=active()){
  add('selectChats','Pilih beberapa chat atau kontak','Kotak masuk','square-check',()=>{if(!GROUPABLE_NAV.includes(U.page))go('inbox');runCollection('toggle')},'seleksi bulk');
  add('newList','Buat daftar baru','Buat','folder',()=>editList(),'kelompok chat kontak');
  add('appearance','Tema dan tampilan','Panel','sun',open('settings','settings','Tampilan'),'gelap terang sistem whatsapp');
- add('create','Percakapan baru','Buat','square-pen',act('newChat'),'chat baru kontak baru');
+ add('create','Percakapan baru','Buat','square-pen',act('newChat'),'chat baru');
+ add('newContact','Tambah kontak','Buat','contact',act('newContact'),'new contact kontak baru');
  if(groupAccounts().length)add('newGroup','Grup baru','Buat','users-round',()=>whatsCommand('newGroup'),'buat grup');
  add('features','Aktifkan atau sembunyikan fitur WhatsApp','Panel','sliders-horizontal',open('settings','settings','Fitur WhatsApp'),'tampilan toggle ubah per akun kemampuan fitur');
  add('task','Buat tugas atau janji','Buat','calendar-check-2',act('addTask',c?.id||''),'pengingat follow-up tenggat');
@@ -74,7 +75,7 @@ function registry(entities=false,c=active()){
  return rows;
 }
 function showThreadOnlyIfNeeded(){if(U.page!=='inbox'||U.mobile!=='thread'){U.page='inbox';U.mobile='thread';U.side=false;render()}}
-function toggleFocus(){desk.focus=!desk.focus;U.page='inbox';U.mobile=desk.focus?'thread':U.mobile;U.side=false;render()}
+function toggleFocus(){desk.creation=null;desk.focus=!desk.focus;U.page='inbox';U.mobile=desk.focus?'thread':U.mobile;U.side=false;render()}
 async function fullScreen(){try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.fullscreenEnabled&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else notify('Browser ini membatasi layar penuh. Gunakan mode Fokus atau buka situs langsung.')}catch{notify('Layar penuh dibatasi oleh browser. Mode Fokus tersedia di menu.')}}
 
 const PALETTE_GROUP_ORDER=['Percakapan','Buat','Kotak masuk','Alat kerja','Panel','Operasi','Tampilan layar'];
@@ -270,6 +271,7 @@ function workspaceAction(el){const key=el.dataset.w,id=el.dataset.id;
  if(key==='jumpPage'){if(modal.open)closeModal();go('jump');return}
  if(key==='workspaceMenu'){openWorkspaceMenu(el);return}
  if(key==='closePopup'){closePopup(true);return}
+ if(key==='closeCreator'){closeCreator();return}
  if(key==='focus'){toggleFocus();return}
  if(key==='shortcuts'){showKeys();return}
  if(key==='toggleRail'){D.prefs.railExpanded=!railExpanded();save();render();return}
@@ -328,6 +330,7 @@ document.addEventListener('keydown',e=>{
  if(!modal.open&&e.altKey&&!e.ctrlKey&&!e.metaKey&&e.key.toLowerCase()==='m'&&active()){e.preventDefault();runAction('composeTab',U.compose==='Catatan'?'Balasan':'Catatan');$('#composer')?.focus();return}
  const popup=$('#desk-popup');if(popup){if(e.key==='Escape'){e.preventDefault();closePopup(true);return}if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)||(popup.matches('.reaction-popup,.emoji-picker')&&['ArrowLeft','ArrowRight'].includes(e.key))){e.preventDefault();const items=[...popup.querySelectorAll('button:not(:disabled)')];const i=items.indexOf(document.activeElement);items[e.key==='Home'?0:e.key==='End'?items.length-1:(i+(['ArrowDown','ArrowRight'].includes(e.key)?1:-1)+items.length)%items.length]?.focus();return}}
  if(popup&&e.key==='Tab')closePopup(true);
+ if(e.key==='Escape'&&!modal.open&&desk.creation){e.preventDefault();closeCreator();return}
  if(e.key==='Escape'&&!modal.open){if(currentMessageEdit(active())){cancelMessageEdit();return}if(U.side){toggleInspector(false)}else if(U.page!=='inbox'){U.page='inbox';saveUIState();render()}else if(desk.focus)toggleFocus()}
  if(e.target.id==='desk-prompt'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();agentAsk(e.target.value)}
 });

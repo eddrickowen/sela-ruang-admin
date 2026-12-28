@@ -2007,27 +2007,17 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
 .chat-summary { display:flex; align-items:center; gap:6px; min-width:0 }
 .chat-summary .preview { flex:1; min-width:0 }
 .chatlist .chatitem .row-icons { margin:0; flex:none }
-.chatlist .chatitem .rowmore {
-  z-index:1;
-  top:5px;
-  right:6px;
-  bottom:auto;
-  width:32px;
-  height:32px;
-  min-width:32px;
-  min-height:32px;
-  background:var(--surface);
-  border:var(--hairline);
-}
+.chatlist .chatitem:has(.rowmore) .rowmeta { padding-inline-end:24px }
 @media (hover:hover) and (pointer:fine) {
-  .chatlist .chatitem:not(:hover):not(:focus-within) .rowmore:not([aria-expanded="true"]) { opacity:0; pointer-events:none }
-  .chatlist .chatitem:is(:hover,:focus-within,:has(.rowmore[aria-expanded="true"])) .line1 time { display:none }
-  .chatlist .chatitem:is(:hover,:focus-within,:has(.rowmore[aria-expanded="true"])):has(.rowmore) .line1 { padding-inline-end:34px }
-  .chatlist .chatitem.in-selection .line1 time { display:inline }
+  .chatlist .chatitem .rowmore { opacity:1; pointer-events:auto }
+  .chatlist .chatitem:not(:hover):not(:focus-within) .rowmore:not([aria-expanded="true"]) {
+    opacity:0;
+    pointer-events:none;
+  }
 }
 @media (hover:none), (pointer:coarse) {
-  .chatlist .chatitem:has(.rowmore) .line1 { padding-inline-end:42px }
-  .chatlist .chatitem .rowmore { width:42px; height:42px; opacity:1; pointer-events:auto; background:transparent; border:0 }
+  .chatlist .chatitem .rowmore { min-width:44px; min-height:44px; opacity:1; pointer-events:auto }
+  .chatlist .chatitem:has(.rowmore) :is(.rowmeta,.chat-summary) { padding-inline-end:44px }
 }
 .chatlist .chatrow { gap:10px; padding:12px 10px; border-radius:11px }
 .chatlist .chatrow.sel { background:var(--selected) }
@@ -2059,6 +2049,76 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
   .chatlist .list-switch { min-width:31px; padding-inline:4px; gap:2px }
   .chatlist .list-switch > svg:first-child { width:13px }
   .chatlist .list-switch > svg:last-child { width:10px }
+}
+
+/* Creation replaces the inbox column while the thread stays in view. */
+#app .panes.is-creating {
+  grid-template-columns:minmax(290px,clamp(290px,36vw,480px)) minmax(0,1fr);
+}
+.creation-pane {
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  min-height:0;
+  background:var(--surface);
+  border-inline-end:var(--hairline);
+}
+.creation-head {
+  display:flex;
+  align-items:center;
+  min-height:60px;
+  flex:none;
+  gap:10px;
+  padding:8px 16px;
+  border-bottom:var(--hairline);
+}
+.creation-head h1 {
+  font-size:18px;
+  font-weight:650;
+  margin:0;
+}
+.creation-head .iconbtn { width:36px; height:36px; color:var(--ink) }
+.creation-scroll {
+  overflow:auto;
+  overscroll-behavior:contain;
+  flex:1;
+  padding:24px clamp(16px,3vw,32px);
+}
+#creation-form { display:grid; gap:16px; margin:0 }
+#creation-form .field { margin:0 }
+#creation-form .field :is(input,select) { min-height:42px }
+#creation-form select { appearance:auto; background-image:none }
+#creation-form .formfoot {
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-top:4px;
+}
+#creation-form .formfoot .btn { min-height:38px }
+.creation-links {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  border-top:var(--hairline);
+  margin-top:20px;
+  padding-top:16px;
+}
+#creation-form .form-error {
+  color:var(--danger);
+  background:var(--raised);
+  border-inline-start:2px solid currentColor;
+  border-radius:7px;
+  margin:0;
+  padding:8px 12px;
+}
+@media (max-width:800px) {
+  #app .panes.is-creating { grid-template-columns:minmax(0,1fr) }
+  .panes.is-creating > .thread { display:none }
+  .creation-pane { width:100%; border:0 }
+  .creation-scroll { padding:18px 16px }
+  .creation-head .iconbtn { width:44px; height:44px }
 }
 
 /* Conversation */
@@ -2656,8 +2716,8 @@ document.addEventListener('visibilitychange',refreshDeadlines);
 
 
 // === core.js ===
-const KEY='sela.demo.workspace.3.v052';
-const UI_KEY='sela.demo.ui.3.v052';
+const KEY='sela.demo.workspace.3.v053';
+const UI_KEY='sela.demo.ui.3.v053';
 let D, savedWorkspace, saveError='';
 let workspaceReady=false, stagingImport=false;
 try {
@@ -2765,18 +2825,21 @@ function notify(text,undoFn=null){
  clearTimeout(notify.timer);
  notify.timer=setTimeout(()=>{el.classList.remove('show');pendingUndo=null},pendingUndo?6000:3200);
 }
-function go(page){U.page=page;U.nav=false;U.side=false;U.contactQ='';saveUIState();render()}
+function go(page){desk.creation=null;U.page=page;U.nav=false;U.side=false;U.contactQ='';saveUIState();render()}
 function openChat(id){
  const c=chat(id);
  if(!c)return;
  const changed=U.chat!==id;
+ const finishingCreation=desk.creation&&(changed||U.page!=='inbox');
+ if(finishingCreation)desk.creation=null;
  if(changed)desk.messageEdit=null;
  U.page='inbox';U.chat=id;U.mobile='thread';U.nav=false;U.side=false;
  if(changed){if(desk.inspector==='Search'){desk.inspector=inChatSearch?.prior||'Detail';inChatSearch=null;}picking=null;U.compose=c.delivery||'Balasan';}
  U.selectedText='';
  const wasUnread=Boolean(c.unread);
  if(wasUnread&&!isViewer()){c.unread=0;save()}else saveUIState();
- if(changed||$('.panes')?.classList.contains('mobile-list')||desk.navigated!=='inbox')paintConversation(c);
+ if(finishingCreation)render();
+ else if(changed||$('.panes')?.classList.contains('mobile-list')||desk.navigated!=='inbox')paintConversation(c);
  else if(wasUnread)updateChatList(false);
  updateJumpLocation(c);
 }
@@ -3457,7 +3520,7 @@ function contactsPage(){
    accountSelect(pageAccounts(),'pageAcc')+listSwitcher();
  const actions=collectionButton('square-check',selectionMode()?'Selesai memilih':'Pilih beberapa','toggle')+
    btn('download','Ekspor CSV','exportContactsCSV')+
-   btn('plus','Tambah kontak','newChat','','primary');
+   btn('plus','Tambah kontak','newContact','','primary');
  const table=`<div class="tablebox" id="contacts-tablebox">${contactsTableMarkup()}</div>`;
  return wrap(heading('Kontak','Profil, hubungan pelanggan, dan riwayat percakapan.',actions),
    subBar(T('contactTab',U.contactTab,['Semua','Favorit']),controls)+selectionToolbar('contacts')+table);
@@ -3650,7 +3713,24 @@ function choice(ic,label,a,id='',desc='',chosen=false,cls=''){
 }
 function field(label,name,val='',type='text',required=true){return `<label class="field">${E(label)}${type==='area'?`<textarea name="${name}" ${required?'required':''}>${E(val)}</textarea>`:`<input type="${type}" name="${name}" value="${E(val)}" ${required?'required':''}>`}</label>`}
 function selField(label,name,items,val){return `<label class="field">${E(label)}<select name="${name}">${items.map(x=>Array.isArray(x)?opt(x[0],x[1],val):opt(x,x,val)).join('')}</select></label>`}
-function form(kind,fields,label='Simpan',id=''){return `<form id="workspace-form" data-kind="${kind}" data-id="${E(id)}">${fields}<div class="formfoot">${btn('','Batal','close')}<button class="btn primary" type="submit">${E(label)}</button></div></form>`}
+function form(kind,fields,label='Simpan',id='',inline=false){
+  const cancel=inline
+    ? `<button type="button" class="btn secondary" ${wbAct('closeCreator')}>${uiT('Cancel','Batal')}</button>`
+    : btn('','Batal','close');
+  return `<form id="${inline?'creation-form':'workspace-form'}" data-kind="${kind}" data-id="${E(id)}">${fields}<div class="formfoot">${cancel}<button class="btn primary" type="submit">${E(label)}</button></div></form>`;
+}
+function formError(formNode,message){
+  if(formNode.id!=='creation-form'){modalError(message);return;}
+  let alert=formNode.querySelector('.form-error');
+  if(!alert){
+    alert=document.createElement('p');
+    alert.className='form-error';
+    alert.setAttribute('role','alert');
+    formNode.prepend(alert);
+  }
+  alert.textContent=message;
+  alert.scrollIntoView({block:'nearest'});
+}
 const chatChoices=()=>D.chats.map(c=>[c.id,`${account(c.acc).name} · ${c.name}`]);
 function taskMessagePicker(cid,selectedIds=[],activeSetId=''){
   const c=chat(cid);
@@ -3853,17 +3933,17 @@ function showTask(t){
     ))
   );
 }
-function addNewChat(){
-  const isContacts=U.page==='contacts';
-  const title=isContacts?uiT('Add contact','Tambah kontak'):uiT('New conversation','Percakapan baru');
-  const submitLabel=isContacts?uiT('Save contact','Simpan kontak'):uiT('Create chat','Buat percakapan');
-  const groupOpt=groupAccounts().length&&!isContacts?`<div class="ui-or-group">${UI.pickerRow({leading:I('users-round',17),title:uiT('Create a WhatsApp group instead','Buat grup WhatsApp baru'),subtitle:uiT('Add multiple contacts on the same account','Gabungkan beberapa kontak di akun yang sama'),attrs:wbAct('wa:newGroup','')})}</div>`:'';
-  showModal(title,form('newChat',
-    field(uiT('Contact name','Nama kontak'),'name')+
-    selField(uiT('WhatsApp account','Akun WhatsApp'),'acc',D.accounts.map(a=>[a.id,a.name]),U.acc==='all'?D.accounts[0].id:U.acc)+
-    field(uiT('WhatsApp number (optional)','Nomor WhatsApp (opsional)'),'phone','','tel',false),
-    submitLabel
-  )+groupOpt);
+function addNewChat(isContact=false){
+  const title=isContact?uiT('New contact','Kontak baru'):uiT('New conversation','Percakapan baru');
+  const submitLabel=isContact?uiT('Save contact','Simpan kontak'):uiT('Create chat','Buat percakapan');
+  const fields=field(uiT('Contact name','Nama kontak'),'name')+
+    field(uiT('WhatsApp number (optional)','Nomor WhatsApp (opsional)'),'phone','','tel',false)+
+    selField(uiT('WhatsApp account','Akun WhatsApp'),'acc',D.accounts.map(a=>[a.id,a.name]),U.acc==='all'?D.accounts[0]?.id:U.acc);
+  const links=isContact?'':`<div class="creation-links">
+    ${btn('contact',uiT('New contact','Kontak baru'),'newContact','','secondary')}
+    ${groupAccounts().length?`<button type="button" class="btn secondary" ${wbAct('wa:newGroup')}>${I('users-round',16)}${uiT('New group','Grup baru')}</button>`:''}
+  </div>`;
+  openCreator(title,isContact?'newContact':'newChat',fields,submitLabel,'',links);
 }
 function csvCell(v){const s=String(v??'');return /[",\n;]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}
 let slashItems=[],slashIndex=0,slashSpan=null;
@@ -4068,6 +4148,7 @@ function runAction(a,id,trigger){
  case 'orderFiles':closeModal();jumpState.type='Semua';jumpState.query=id;jumpState.account='all';jumpState.showLimit=50;go('jump');break;
  case 'jumpMore':jumpState.showLimit+=50;refreshJumps();break;
  case 'newChat':addNewChat();break;
+ case 'newContact':addNewChat(true);break;
  case 'search':openPalette();break;
  case 'notices':openNotices(trigger);break;
  case 'chatMenu':openPalette('Percakapan');break;
@@ -4451,8 +4532,9 @@ modal.addEventListener('click',e=>{if(e.target===modal){const r=modal.getBoundin
 
 
 // === forms.js ===
-document.addEventListener('submit',e=>{const f=e.target;const d=Object.fromEntries(new FormData(f));for(const key of Object.keys(d))if(typeof d[key]==='string')d[key]=d[key].trim();if(f.id==='ask-ai'){e.preventDefault();if(d.q)askAssistant(d.q);return}if(f.id==='staff-form'){e.preventDefault();if(!canManageWorkspace()){notify(uiT('Only Head Admin or Supervisor can add team members','Hanya Head Admin atau Supervisor yang dapat menambah anggota tim'));return}if(!d.member)return;ensureGovernance();if(D.staff.some(s=>s.toLowerCase()===d.member.toLowerCase())){notify('Nama anggota sudah ada');return}D.staff.push(d.member);D.team.push({name:d.member,role:'agent'});if(D.accounts[0]&&!D.accounts[0].allowedStaff.includes(d.member))D.accounts[0].allowedStaff.push(d.member);refresh('Anggota tim ditambahkan');return}if(f.id==='profile-form'){e.preventDefault();if(!canManageWorkspace()){notify(uiT('Only Head Admin or Supervisor can update workspace profile','Hanya Head Admin atau Supervisor yang dapat memperbarui profil ruang kerja'));return}if(!d.name||!d.workspace)return;ensureGovernance();const oldName=D.prefs.name;D.prefs.name=d.name;D.prefs.workspace=d.workspace;if(oldName!==d.name){const ix=D.staff.indexOf(oldName);if(ix>=0&&!D.staff.some(s=>s.toLowerCase()===d.name.toLowerCase())){D.staff[ix]=d.name;const tm=D.team.find(m=>m.name===oldName);if(tm)tm.name=d.name;D.accounts.forEach(a=>{a.allowedStaff=(a.allowedStaff||[]).map(n=>n===oldName?d.name:n)});if(D.prefs.activeAdmin===oldName)D.prefs.activeAdmin=d.name;D.chats.forEach(ch=>{if(ch.owner===oldName)ch.owner=d.name;(ch.notes||[]).forEach(n=>{if(n.who===oldName||n.who===oldName.split(' ')[0])n.who=d.name;});});D.tasks.forEach(t=>{if(t.owner===oldName)t.owner=d.name;});D.handovers.forEach(h=>{if(h.from===oldName)h.from=d.name;if(h.to===oldName)h.to=d.name;});(D.ops?.cases||[]).forEach(k=>{if(k.owner===oldName)k.owner=d.name;});}else if(!D.staff.some(s=>s.toLowerCase()===d.name.toLowerCase())){D.staff.unshift(d.name);D.team.unshift({name:d.name,role:'head_admin'});}}refresh('Profil ruang kerja disimpan');return}if(f.id!=='workspace-form')return;e.preventDefault();clearModalError();const id=f.dataset.id,c=active();if(['accountEdit','accountCreate','taskEdit','contactEdit'].includes(f.dataset.kind)){saveProductSettings(f.dataset.kind,id,d,f);return}if(f.dataset.kind.startsWith('collection')){saveCollection(f,d);return}if(f.dataset.kind.startsWith('wa')){handleChatForm(f,d);return}switch(f.dataset.kind){
-case 'newChat':{if(!d.name){modalError('Masukkan nama kontak');return}const now=Date.now();const x={id:makeId(),createdAt:now,sentAt:now,name:d.name,img:'initial',acc:d.acc,time:clockNow(),tag:'Umum',status:'Baru',unread:0,group:false,star:false,vip:false,owner:'Belum ditugaskan',rel:'Prospek',phone:d.phone,order:'',tags:['Umum'],draft:'',aiMode:'Bantu admin',notes:[],pins:[],log:[{text:'Percakapan demo dibuat',at:now,time:clockNow()}],messages:[]};D.chats.unshift(x);save();navigateToChat(x.id);notify('Percakapan baru dibuat');break}
+document.addEventListener('submit',e=>{const f=e.target;const d=Object.fromEntries(new FormData(f));for(const key of Object.keys(d))if(typeof d[key]==='string')d[key]=d[key].trim();if(f.id==='ask-ai'){e.preventDefault();if(d.q)askAssistant(d.q);return}if(f.id==='staff-form'){e.preventDefault();if(!canManageWorkspace()){notify(uiT('Only Head Admin or Supervisor can add team members','Hanya Head Admin atau Supervisor yang dapat menambah anggota tim'));return}if(!d.member)return;ensureGovernance();if(D.staff.some(s=>s.toLowerCase()===d.member.toLowerCase())){notify('Nama anggota sudah ada');return}D.staff.push(d.member);D.team.push({name:d.member,role:'agent'});if(D.accounts[0]&&!D.accounts[0].allowedStaff.includes(d.member))D.accounts[0].allowedStaff.push(d.member);refresh('Anggota tim ditambahkan');return}if(f.id==='profile-form'){e.preventDefault();if(!canManageWorkspace()){notify(uiT('Only Head Admin or Supervisor can update workspace profile','Hanya Head Admin atau Supervisor yang dapat memperbarui profil ruang kerja'));return}if(!d.name||!d.workspace)return;ensureGovernance();const oldName=D.prefs.name;D.prefs.name=d.name;D.prefs.workspace=d.workspace;if(oldName!==d.name){const ix=D.staff.indexOf(oldName);if(ix>=0&&!D.staff.some(s=>s.toLowerCase()===d.name.toLowerCase())){D.staff[ix]=d.name;const tm=D.team.find(m=>m.name===oldName);if(tm)tm.name=d.name;D.accounts.forEach(a=>{a.allowedStaff=(a.allowedStaff||[]).map(n=>n===oldName?d.name:n)});if(D.prefs.activeAdmin===oldName)D.prefs.activeAdmin=d.name;D.chats.forEach(ch=>{if(ch.owner===oldName)ch.owner=d.name;(ch.notes||[]).forEach(n=>{if(n.who===oldName||n.who===oldName.split(' ')[0])n.who=d.name;});});D.tasks.forEach(t=>{if(t.owner===oldName)t.owner=d.name;});D.handovers.forEach(h=>{if(h.from===oldName)h.from=d.name;if(h.to===oldName)h.to=d.name;});(D.ops?.cases||[]).forEach(k=>{if(k.owner===oldName)k.owner=d.name;});}else if(!D.staff.some(s=>s.toLowerCase()===d.name.toLowerCase())){D.staff.unshift(d.name);D.team.unshift({name:d.name,role:'head_admin'});}}refresh('Profil ruang kerja disimpan');return}if(!['workspace-form','creation-form'].includes(f.id))return;e.preventDefault();clearModalError();f.querySelector('.form-error')?.remove();const id=f.dataset.id,c=active();if(['accountEdit','accountCreate','taskEdit','contactEdit'].includes(f.dataset.kind)){saveProductSettings(f.dataset.kind,id,d,f);return}if(f.dataset.kind.startsWith('collection')){saveCollection(f,d);return}if(f.dataset.kind.startsWith('wa')){handleChatForm(f,d);return}switch(f.dataset.kind){
+case 'newContact':
+case 'newChat':{if(!d.name){formError(f,uiT('Enter a contact name','Masukkan nama kontak'));return}if(!D.accounts.some(a=>a.id===d.acc)){formError(f,uiT('Choose an available account','Pilih akun yang tersedia'));return}const now=Date.now();const x={id:makeId(),createdAt:now,sentAt:now,name:d.name,img:'initial',acc:d.acc,time:clockNow(),tag:'Umum',status:'Baru',unread:0,group:false,star:false,vip:false,owner:'Belum ditugaskan',rel:'Prospek',phone:d.phone,order:'',tags:['Umum'],draft:'',aiMode:'Bantu admin',notes:[],pins:[],log:[{text:'Percakapan demo dibuat',at:now,time:clockNow()}],messages:[]};D.chats.unshift(x);save();navigateToChat(x.id);notify(f.dataset.kind==='newContact'?uiT('Contact saved','Kontak tersimpan'):'Percakapan baru dibuat');break}
 case 'task':{if(!d.text||!d.due){modalError('Isi pekerjaan dan tenggat waktu');return}const msgIds=[...new Set(new FormData(f).getAll('messageIds').map(v=>String(v).trim()).filter(Boolean))];const taskObj={id:makeId(),text:d.text,chat:d.chat,owner:d.owner,due:d.due,done:false};if(d.chat&&msgIds.length)taskObj.messageIds=msgIds;if(d.chat&&d.setId)taskObj.setId=d.setId;D.tasks.unshift(taskObj);D.noticesRead=false;const x=chat(d.chat);if(x)log(x,'Tugas dibuat · '+d.text+(msgIds.length?` (${msgIds.length} pesan)`:''));done('Tugas dan tenggat tersimpan');break}
 case 'card':{const x=chat(id);if(!x)return;const ck=U.page==='contacts'||U.board==='Kontak';x[ck?'rel':'status']=d.stage;x.owner=d.owner;log(x,'Tahap diperbarui ke '+d.stage);done('Kartu diperbarui');break}
 case 'order':{const x=chat(id)||c;if(!x)return;const cleaned=(d.order||'').replace(/^#/,'').trim();if(cleaned){if(cleaned!==x.order)delete x.tracking;x.order=cleaned;log(x,'Pesanan ditautkan · '+x.order);done('Pesanan ditautkan')}else{x.order='';delete x.tracking;log(x,'Tautan pesanan dilepas');done('Tautan pesanan dilepas')}break}
@@ -4935,28 +5017,66 @@ ${h.length?`<div class="assist-label">Riwayat asisten</div>${h.map((pair,i)=>`<d
 }
 function inspector(c){if(desk.inspector==='Search'&&inChatSearch?.cid===c.id)return threadSearchPanel(c);const activeTab=desk.inspector==='Saved'?'Work':desk.inspector;return `<aside class="inspector ${U.side?'drawer-open':''}" aria-label="Panel percakapan"><div class="inspect-tabs" role="tablist" aria-label="Tab panel">${[['Asisten','Asisten','sparkles'],['Detail','Detail','contact'],['Media','Media','image'],['Work','Pekerjaan','briefcase-business']].map(([key,label,icon])=>`<button type="button" role="tab" aria-selected="${activeTab===key}" class="inspect-tab ${activeTab===key?'active':''}" title="${E(label)}" aria-label="${E(label)}" data-tip-pos="bottom" ${wbAct('inspector',key)}>${I(icon,18)}</button>`).join('')}${wbBtn('x','Tutup panel','inspectorClose')}</div>${activeTab==='Asisten'?agentPanel(c):activeTab==='Detail'?detail(c):contextShelf(c)}</aside>`}
 function toolPane(){const pages={lists:collectionPage,jump:jumpPage,boards:boardsPage,contacts:contactsPage,tasks:tasksPage,shift:shiftPage,ops:opsPage,ai:aiPage,rules:rulesPage,reports:reportsPage,settings:settingsPage};return `<section class="toolpane page-${E(U.page)}" aria-label="${E(PAGES[U.page][0])}">${pages[U.page]()}</section>`}
+function openCreator(title,kind,fields,submitLabel,id='',links=''){
+ const restoreFocus=desk.creation?.restoreFocus||appFocus();
+ closePopup();
+ closeModal();
+ const panel=document.createElement('section');
+ panel.className='creation-pane';
+ panel.setAttribute('aria-labelledby','creation-title');
+ const back=uiT('Go back','Kembali');
+ panel.innerHTML=`<header class="creation-head">
+   <button type="button" class="iconbtn" ${wbAct('closeCreator')} title="${back}" aria-label="${back}">${I('arrow-left',18)}</button>
+   <h1 id="creation-title">${E(title)}</h1></header>
+   <div class="creation-scroll">${form(kind,fields,submitLabel,id,true)}${links}</div>`;
+ const listTop=desk.creation?.listTop??$('.list-scroll')?.scrollTop??0;
+ desk.creation={panel,restoreFocus,page:U.page,listTop};
+ render();
+ panel.querySelector('input:not([type="hidden"]),textarea,select')?.focus({preventScroll:true});
+}
+function closeCreator(){
+ if(!desk.creation)return;
+ const {restoreFocus,listTop}=desk.creation;
+ desk.creation=null;
+ render();
+ if($('.list-scroll'))$('.list-scroll').scrollTop=listTop;
+ restoreFocus();
+ if(document.activeElement===document.body)
+   $('.listtitle [data-act="newChat"], .page-contacts [data-act="newContact"], .back-list')?.focus({preventScroll:true});
+}
 function render(){
  hideHoverTip();
  pruneExpired();scheduleExpiry();if(processQueue(Date.now()))save();armDelivery();
  if(popupSource)closePopup(true);
  const restoreFocus=appFocus();
  keepThreadPosition();
+ if(desk.creation?.page!==U.page)desk.creation=null;
+ const creator=desk.creation?.panel;
+ const creatorFocus=creator?.contains(document.activeElement)?document.activeElement:null;
+ const creatorScroll=creator?.querySelector('.creation-scroll').scrollTop;
  const oldTool=$('.toolpane .page-scroll');if(oldTool&&desk.navigated)desk.toolScroll[desk.navigated]=oldTool.scrollTop;
  const railTop=$('.railnav')?.scrollTop||0;
- const left=$('.list-scroll')?.scrollTop||0,oldAgent=$('.agent-scroll');if(oldAgent?.dataset?.agent)desk.assistantScroll[oldAgent.dataset.agent]=oldAgent.scrollTop;
- const c=active();const opened=U.page!=='inbox';desk.navigated=U.page;
- const needList=(!opened&&!desk.focus)||(opened&&!desk.toolMax&&window.innerWidth>=1180);
+ const listTop=$('.list-scroll')?.scrollTop||0;
+ const oldAgent=$('.agent-scroll');if(oldAgent?.dataset?.agent)desk.assistantScroll[oldAgent.dataset.agent]=oldAgent.scrollTop;
+ const c=active();const opened=U.page!=='inbox'&&!creator;desk.navigated=U.page;
+ const focusThread=desk.focus&&!opened&&!creator;
+ const needList=!creator&&((!opened&&!focusThread)||(opened&&!desk.toolMax&&window.innerWidth>=1180));
  const needThread=!opened||!desk.toolMax;
- const needInspector=opened?Boolean(U.side&&c):Boolean(c&&!desk.focus&&(!desk.hidden||U.side));
- $('#app').innerHTML=`<div class="studio"><div class="deskmain">${rail()}<main class="panes ${opened?('has-tool'+(desk.toolMax?' tool-max':'')):''} ${desk.focus&&!opened?'focus-thread':''} ${desk.hidden?'no-inspector':''} mobile-${U.mobile}">${needList?listPane():''}${needThread?(c?thread(c):`<section class="thread">${empty('messages-square','Pilih percakapan','Gunakan inbox atau buat percakapan baru.')}</section>`):''}${opened?toolPane():''}${needInspector?inspector(c):''}</main></div>${mobileNavigation()}</div>`;
- if($('.list-scroll'))$('.list-scroll').scrollTop=left;
+ const needInspector=!creator&&(opened?Boolean(U.side&&c):Boolean(c&&!focusThread&&(!desk.hidden||U.side)));
+ $('#app').innerHTML=`<div class="studio"><div class="deskmain">${rail()}<main class="panes ${creator?'is-creating':opened?('has-tool'+(desk.toolMax?' tool-max':'')):''} ${focusThread?'focus-thread':''} ${desk.hidden?'no-inspector':''} mobile-${creator?'list':U.mobile}">${needList?listPane():''}${needThread?(c?thread(c):`<section class="thread">${empty('messages-square','Pilih percakapan','Gunakan inbox atau buat percakapan baru.')}</section>`):''}${opened?toolPane():''}${needInspector?inspector(c):''}</main></div>${mobileNavigation()}</div>`;
+ if(creator){
+   $('.panes').prepend(creator);
+   creator.querySelector('.creation-scroll').scrollTop=creatorScroll;
+ }
+ if($('.list-scroll'))$('.list-scroll').scrollTop=listTop;
  if($('.railnav'))$('.railnav').scrollTop=railTop;
  if(c&&needThread){autosizeComposer();restoreThreadPosition(desk.scroll.get(c.id)??null)}
  if(c&&needInspector&&$('.agent-scroll'))$('.agent-scroll').scrollTop=desk.assistantScroll[c.id]||0;
  if(opened&&$('.toolpane .page-scroll'))$('.toolpane .page-scroll').scrollTop=desk.toolScroll[U.page]||0;
- document.title=englishLabel(PAGES[U.page][0])+' · Sela';
+ document.title=(creator?$('#creation-title').textContent:englishLabel(PAGES[U.page][0]))+' · Sela';
  if(typeof attachPaneResizers==='function')attachPaneResizers();
- restoreFocus();
+ if(creatorFocus)creatorFocus.focus({preventScroll:true});
+ else restoreFocus();
 }
 function openInspector(t){if(!active())return;U.mobile='thread';desk.inspector=t==='Saved'?'Work':t;desk.hidden=false;desk.focus=false;U.side=true;if(t!=='Search'){D.prefs.inspectorTab=desk.inspector;D.prefs.inspectorHidden=false;save()}render()}
 function toggleInspector(show){desk.hidden=!show;U.side=show;D.prefs.inspectorHidden=!show;save();render()}
@@ -5114,7 +5234,8 @@ function registry(entities=false,c=active()){
  add('selectChats','Pilih beberapa chat atau kontak','Kotak masuk','square-check',()=>{if(!GROUPABLE_NAV.includes(U.page))go('inbox');runCollection('toggle')},'seleksi bulk');
  add('newList','Buat daftar baru','Buat','folder',()=>editList(),'kelompok chat kontak');
  add('appearance','Tema dan tampilan','Panel','sun',open('settings','settings','Tampilan'),'gelap terang sistem whatsapp');
- add('create','Percakapan baru','Buat','square-pen',act('newChat'),'chat baru kontak baru');
+ add('create','Percakapan baru','Buat','square-pen',act('newChat'),'chat baru');
+ add('newContact','Tambah kontak','Buat','contact',act('newContact'),'new contact kontak baru');
  if(groupAccounts().length)add('newGroup','Grup baru','Buat','users-round',()=>whatsCommand('newGroup'),'buat grup');
  add('features','Aktifkan atau sembunyikan fitur WhatsApp','Panel','sliders-horizontal',open('settings','settings','Fitur WhatsApp'),'tampilan toggle ubah per akun kemampuan fitur');
  add('task','Buat tugas atau janji','Buat','calendar-check-2',act('addTask',c?.id||''),'pengingat follow-up tenggat');
@@ -5179,7 +5300,7 @@ function registry(entities=false,c=active()){
  return rows;
 }
 function showThreadOnlyIfNeeded(){if(U.page!=='inbox'||U.mobile!=='thread'){U.page='inbox';U.mobile='thread';U.side=false;render()}}
-function toggleFocus(){desk.focus=!desk.focus;U.page='inbox';U.mobile=desk.focus?'thread':U.mobile;U.side=false;render()}
+function toggleFocus(){desk.creation=null;desk.focus=!desk.focus;U.page='inbox';U.mobile=desk.focus?'thread':U.mobile;U.side=false;render()}
 async function fullScreen(){try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.fullscreenEnabled&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else notify('Browser ini membatasi layar penuh. Gunakan mode Fokus atau buka situs langsung.')}catch{notify('Layar penuh dibatasi oleh browser. Mode Fokus tersedia di menu.')}}
 
 const PALETTE_GROUP_ORDER=['Percakapan','Buat','Kotak masuk','Alat kerja','Panel','Operasi','Tampilan layar'];
@@ -5375,6 +5496,7 @@ function workspaceAction(el){const key=el.dataset.w,id=el.dataset.id;
  if(key==='jumpPage'){if(modal.open)closeModal();go('jump');return}
  if(key==='workspaceMenu'){openWorkspaceMenu(el);return}
  if(key==='closePopup'){closePopup(true);return}
+ if(key==='closeCreator'){closeCreator();return}
  if(key==='focus'){toggleFocus();return}
  if(key==='shortcuts'){showKeys();return}
  if(key==='toggleRail'){D.prefs.railExpanded=!railExpanded();save();render();return}
@@ -5433,6 +5555,7 @@ document.addEventListener('keydown',e=>{
  if(!modal.open&&e.altKey&&!e.ctrlKey&&!e.metaKey&&e.key.toLowerCase()==='m'&&active()){e.preventDefault();runAction('composeTab',U.compose==='Catatan'?'Balasan':'Catatan');$('#composer')?.focus();return}
  const popup=$('#desk-popup');if(popup){if(e.key==='Escape'){e.preventDefault();closePopup(true);return}if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)||(popup.matches('.reaction-popup,.emoji-picker')&&['ArrowLeft','ArrowRight'].includes(e.key))){e.preventDefault();const items=[...popup.querySelectorAll('button:not(:disabled)')];const i=items.indexOf(document.activeElement);items[e.key==='Home'?0:e.key==='End'?items.length-1:(i+(['ArrowDown','ArrowRight'].includes(e.key)?1:-1)+items.length)%items.length]?.focus();return}}
  if(popup&&e.key==='Tab')closePopup(true);
+ if(e.key==='Escape'&&!modal.open&&desk.creation){e.preventDefault();closeCreator();return}
  if(e.key==='Escape'&&!modal.open){if(currentMessageEdit(active())){cancelMessageEdit();return}if(U.side){toggleInspector(false)}else if(U.page!=='inbox'){U.page='inbox';saveUIState();render()}else if(desk.focus)toggleFocus()}
  if(e.target.id==='desk-prompt'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();agentAsk(e.target.value)}
 });
@@ -5802,12 +5925,16 @@ function groupForm(c) {
   if(c&&!groupAdmin(c))return;
   const accounts=groupAccounts();
   if(!c&&!accounts.length)return;
-  showModal(c?'Edit grup':'Grup baru',form('waGroup',
-    field('Nama grup','name',c?.name)+
-    (c?'':selField('Akun WhatsApp','account',accounts.map(a=>[a.id,a.name]),U.acc))+
-    field('Deskripsi grup','description',c?.groupDescription,'area',false)+
-    field(c?'Tambahkan nomor peserta (pisahkan dengan koma)':'Nomor peserta (pisahkan dengan koma)','phones','','text',!c),
-    c?'Simpan grup':'Buat grup demo',c?.id));
+  const name=field(uiT('Group name','Nama grup'),'name',c?.name);
+  const description=field(uiT('Description (optional)','Deskripsi (opsional)'),'description',c?.groupDescription,'area',false);
+  if(c){
+    const participants=field('Tambahkan nomor peserta (pisahkan dengan koma)','phones','','text',false);
+    showModal('Edit grup',form('waGroup',name+description+participants,'Simpan grup',c.id));
+    return;
+  }
+  const accountsField=selField(uiT('WhatsApp account','Akun WhatsApp'),'account',accounts.map(a=>[a.id,a.name]),U.acc);
+  const participants=field(uiT('Participant numbers (comma-separated)','Nomor peserta (pisahkan dengan koma)'),'phones');
+  openCreator(uiT('New group','Grup baru'),'waGroup',name+accountsField+participants+description,uiT('Create group','Buat grup'));
 }
 function whatsCommand(key,id='',c=active()) {
   if(!['find','gotoMessage','gallery','openMedia','starred','groupInfo','copyContact','chatContact'].includes(key)&&!requireEditor())return;
@@ -5957,14 +6084,17 @@ function whatsCommand(key,id='',c=active()) {
       break;
   }
 }
-function saveGroup(data,id){
-  const c=chat(id),acc=c?.acc||data.account;
-  if(!data.name||!hasFeature('groups',acc)||!D.accounts.some(a=>a.id===acc))return;
+function saveGroup(data,formNode){
+  const c=chat(formNode.dataset.id),acc=c?.acc||data.account;
+  if(!data.name){formError(formNode,uiT('Enter a group name','Masukkan nama grup'));return}
+  if(!D.accounts.some(a=>a.id===acc)||!hasFeature('groups',acc)){
+    formError(formNode,uiT('Choose an account with groups enabled','Pilih akun yang tersedia dan mendukung grup'));return;
+  }
   if(c&&!groupAdmin(c))return;
   const access=canSendAs(account(acc),c);
-  if(!access.ok){modalError(access.reason);return}
+  if(!access.ok){formError(formNode,access.reason);return}
   const numbers=[...new Set(data.phones.split(',').map(safePhone).filter(Boolean))];
-  if((!c&&!numbers.length)||numbers.some(p=>!validPhone(p))){modalError('Masukkan nomor internasional 7–15 digit');return}
+  if((!c&&!numbers.length)||numbers.some(p=>!validPhone(p))){formError(formNode,uiT('Use international numbers with 7–15 digits','Masukkan nomor internasional 7–15 digit'));return}
   const old=c?groupMembers(c):[];
   const members=old.concat(numbers.filter(p=>!old.some(o=>o.phone===p)).map(p=>({name:'+'+p,phone:p})));
   if(c){
@@ -5985,7 +6115,7 @@ function createDemoGroup(acc,name,groupDescription,members){
 function handleChatForm(f, data){
   if(!requireEditor())return;
   const c=active(),id=f.dataset.id,kind=f.dataset.kind;
-  if(kind==='waGroup'){saveGroup(data,id);return}
+  if(kind==='waGroup'){saveGroup(data,f);return}
   if(!c)return;
   const sender=['waContact','waLocation','waPoll'].includes(kind)?replyAccount(c):account(c.acc);
   const check=canSendAs(sender,c);
@@ -6641,9 +6771,9 @@ function selectedGroup(){
   if(!account(acct).online){notify('Sambungkan sesi akun '+account(acct).name+' terlebih dahulu');return}
   if(!hasFeature('groups',acct)){notify('Pengelolaan grup mati untuk akun '+account(acct).name);return}
   const participants=rows.map(c=>`<span class="member-pill">${who(c,22)}${E(c.name)}</span>`).join('');
-  showModal('Buat grup WhatsApp demo',form('collectionGroup',
+  openCreator(uiT('New group','Grup baru'),'collectionGroup',
     field('Nama grup','name')+field('Deskripsi (opsional)','description','','area',false)+
-    `<p class="dialog-copy">${E(account(acct).name)} · ${rows.length} peserta</p><div class="member-pills">${participants}</div>`,'Buat grup',acct));
+    `<p class="dialog-copy">${E(account(acct).name)} · ${rows.length} peserta</p><div class="member-pills">${participants}</div>`,'Buat grup',acct);
 }
 function finishSelection(text,undoFn=null){
   collectionState.select=false;
@@ -6765,9 +6895,9 @@ function saveCollection(formNode,data){
   }
   if(kind==='collectionGroup'){
     const rows=selectedChats();
-    if(!data.name){modalError('Masukkan nama grup');return}
+    if(!data.name){formError(formNode,uiT('Enter a group name','Masukkan nama grup'));return}
     if(!account(id).online||!hasFeature('groups',id)||rows.length<2||rows.some(c=>c.group||c.acc!==id)){
-      modalError('Periksa sesi akun, izin grup, dan pilihan kontak');return;
+      formError(formNode,uiT('Check the account connection, group permissions, and selected contacts','Periksa sesi akun, izin grup, dan pilihan kontak'));return;
     }
     const members=rows.map(c=>({name:c.name,phone:c.phone,chat:c.id}));
     collectionState.select=false;
@@ -8629,7 +8759,7 @@ const mediaUrls=new Map();
 let dbPromise;
 function mediaDB(){
   if(!dbPromise)dbPromise=new Promise((resolve,reject)=>{
-    const open=window.indexedDB.open('sela.attachments.v052',1);
+    const open=window.indexedDB.open('sela.attachments.v053',1);
     open.onupgradeneeded=()=>open.result.createObjectStore('files');
     open.onsuccess=()=>resolve(open.result);open.onerror=()=>reject(open.error);
   });

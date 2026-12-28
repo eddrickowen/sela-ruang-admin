@@ -224,28 +224,66 @@ ${h.length?`<div class="assist-label">Riwayat asisten</div>${h.map((pair,i)=>`<d
 }
 function inspector(c){if(desk.inspector==='Search'&&inChatSearch?.cid===c.id)return threadSearchPanel(c);const activeTab=desk.inspector==='Saved'?'Work':desk.inspector;return `<aside class="inspector ${U.side?'drawer-open':''}" aria-label="Panel percakapan"><div class="inspect-tabs" role="tablist" aria-label="Tab panel">${[['Asisten','Asisten','sparkles'],['Detail','Detail','contact'],['Media','Media','image'],['Work','Pekerjaan','briefcase-business']].map(([key,label,icon])=>`<button type="button" role="tab" aria-selected="${activeTab===key}" class="inspect-tab ${activeTab===key?'active':''}" title="${E(label)}" aria-label="${E(label)}" data-tip-pos="bottom" ${wbAct('inspector',key)}>${I(icon,18)}</button>`).join('')}${wbBtn('x','Tutup panel','inspectorClose')}</div>${activeTab==='Asisten'?agentPanel(c):activeTab==='Detail'?detail(c):contextShelf(c)}</aside>`}
 function toolPane(){const pages={lists:collectionPage,jump:jumpPage,boards:boardsPage,contacts:contactsPage,tasks:tasksPage,shift:shiftPage,ops:opsPage,ai:aiPage,rules:rulesPage,reports:reportsPage,settings:settingsPage};return `<section class="toolpane page-${E(U.page)}" aria-label="${E(PAGES[U.page][0])}">${pages[U.page]()}</section>`}
+function openCreator(title,kind,fields,submitLabel,id='',links=''){
+ const restoreFocus=desk.creation?.restoreFocus||appFocus();
+ closePopup();
+ closeModal();
+ const panel=document.createElement('section');
+ panel.className='creation-pane';
+ panel.setAttribute('aria-labelledby','creation-title');
+ const back=uiT('Go back','Kembali');
+ panel.innerHTML=`<header class="creation-head">
+   <button type="button" class="iconbtn" ${wbAct('closeCreator')} title="${back}" aria-label="${back}">${I('arrow-left',18)}</button>
+   <h1 id="creation-title">${E(title)}</h1></header>
+   <div class="creation-scroll">${form(kind,fields,submitLabel,id,true)}${links}</div>`;
+ const listTop=desk.creation?.listTop??$('.list-scroll')?.scrollTop??0;
+ desk.creation={panel,restoreFocus,page:U.page,listTop};
+ render();
+ panel.querySelector('input:not([type="hidden"]),textarea,select')?.focus({preventScroll:true});
+}
+function closeCreator(){
+ if(!desk.creation)return;
+ const {restoreFocus,listTop}=desk.creation;
+ desk.creation=null;
+ render();
+ if($('.list-scroll'))$('.list-scroll').scrollTop=listTop;
+ restoreFocus();
+ if(document.activeElement===document.body)
+   $('.listtitle [data-act="newChat"], .page-contacts [data-act="newContact"], .back-list')?.focus({preventScroll:true});
+}
 function render(){
  hideHoverTip();
  pruneExpired();scheduleExpiry();if(processQueue(Date.now()))save();armDelivery();
  if(popupSource)closePopup(true);
  const restoreFocus=appFocus();
  keepThreadPosition();
+ if(desk.creation?.page!==U.page)desk.creation=null;
+ const creator=desk.creation?.panel;
+ const creatorFocus=creator?.contains(document.activeElement)?document.activeElement:null;
+ const creatorScroll=creator?.querySelector('.creation-scroll').scrollTop;
  const oldTool=$('.toolpane .page-scroll');if(oldTool&&desk.navigated)desk.toolScroll[desk.navigated]=oldTool.scrollTop;
  const railTop=$('.railnav')?.scrollTop||0;
- const left=$('.list-scroll')?.scrollTop||0,oldAgent=$('.agent-scroll');if(oldAgent?.dataset?.agent)desk.assistantScroll[oldAgent.dataset.agent]=oldAgent.scrollTop;
- const c=active();const opened=U.page!=='inbox';desk.navigated=U.page;
- const needList=(!opened&&!desk.focus)||(opened&&!desk.toolMax&&window.innerWidth>=1180);
+ const listTop=$('.list-scroll')?.scrollTop||0;
+ const oldAgent=$('.agent-scroll');if(oldAgent?.dataset?.agent)desk.assistantScroll[oldAgent.dataset.agent]=oldAgent.scrollTop;
+ const c=active();const opened=U.page!=='inbox'&&!creator;desk.navigated=U.page;
+ const focusThread=desk.focus&&!opened&&!creator;
+ const needList=!creator&&((!opened&&!focusThread)||(opened&&!desk.toolMax&&window.innerWidth>=1180));
  const needThread=!opened||!desk.toolMax;
- const needInspector=opened?Boolean(U.side&&c):Boolean(c&&!desk.focus&&(!desk.hidden||U.side));
- $('#app').innerHTML=`<div class="studio"><div class="deskmain">${rail()}<main class="panes ${opened?('has-tool'+(desk.toolMax?' tool-max':'')):''} ${desk.focus&&!opened?'focus-thread':''} ${desk.hidden?'no-inspector':''} mobile-${U.mobile}">${needList?listPane():''}${needThread?(c?thread(c):`<section class="thread">${empty('messages-square','Pilih percakapan','Gunakan inbox atau buat percakapan baru.')}</section>`):''}${opened?toolPane():''}${needInspector?inspector(c):''}</main></div>${mobileNavigation()}</div>`;
- if($('.list-scroll'))$('.list-scroll').scrollTop=left;
+ const needInspector=!creator&&(opened?Boolean(U.side&&c):Boolean(c&&!focusThread&&(!desk.hidden||U.side)));
+ $('#app').innerHTML=`<div class="studio"><div class="deskmain">${rail()}<main class="panes ${creator?'is-creating':opened?('has-tool'+(desk.toolMax?' tool-max':'')):''} ${focusThread?'focus-thread':''} ${desk.hidden?'no-inspector':''} mobile-${creator?'list':U.mobile}">${needList?listPane():''}${needThread?(c?thread(c):`<section class="thread">${empty('messages-square','Pilih percakapan','Gunakan inbox atau buat percakapan baru.')}</section>`):''}${opened?toolPane():''}${needInspector?inspector(c):''}</main></div>${mobileNavigation()}</div>`;
+ if(creator){
+   $('.panes').prepend(creator);
+   creator.querySelector('.creation-scroll').scrollTop=creatorScroll;
+ }
+ if($('.list-scroll'))$('.list-scroll').scrollTop=listTop;
  if($('.railnav'))$('.railnav').scrollTop=railTop;
  if(c&&needThread){autosizeComposer();restoreThreadPosition(desk.scroll.get(c.id)??null)}
  if(c&&needInspector&&$('.agent-scroll'))$('.agent-scroll').scrollTop=desk.assistantScroll[c.id]||0;
  if(opened&&$('.toolpane .page-scroll'))$('.toolpane .page-scroll').scrollTop=desk.toolScroll[U.page]||0;
- document.title=englishLabel(PAGES[U.page][0])+' · Sela';
+ document.title=(creator?$('#creation-title').textContent:englishLabel(PAGES[U.page][0]))+' · Sela';
  if(typeof attachPaneResizers==='function')attachPaneResizers();
- restoreFocus();
+ if(creatorFocus)creatorFocus.focus({preventScroll:true});
+ else restoreFocus();
 }
 function openInspector(t){if(!active())return;U.mobile='thread';desk.inspector=t==='Saved'?'Work':t;desk.hidden=false;desk.focus=false;U.side=true;if(t!=='Search'){D.prefs.inspectorTab=desk.inspector;D.prefs.inspectorHidden=false;save()}render()}
 function toggleInspector(show){desk.hidden=!show;U.side=show;D.prefs.inspectorHidden=!show;save();render()}

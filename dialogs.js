@@ -45,7 +45,24 @@ function choice(ic,label,a,id='',desc='',chosen=false,cls=''){
 }
 function field(label,name,val='',type='text',required=true){return `<label class="field">${E(label)}${type==='area'?`<textarea name="${name}" ${required?'required':''}>${E(val)}</textarea>`:`<input type="${type}" name="${name}" value="${E(val)}" ${required?'required':''}>`}</label>`}
 function selField(label,name,items,val){return `<label class="field">${E(label)}<select name="${name}">${items.map(x=>Array.isArray(x)?opt(x[0],x[1],val):opt(x,x,val)).join('')}</select></label>`}
-function form(kind,fields,label='Simpan',id=''){return `<form id="workspace-form" data-kind="${kind}" data-id="${E(id)}">${fields}<div class="formfoot">${btn('','Batal','close')}<button class="btn primary" type="submit">${E(label)}</button></div></form>`}
+function form(kind,fields,label='Simpan',id='',inline=false){
+  const cancel=inline
+    ? `<button type="button" class="btn secondary" ${wbAct('closeCreator')}>${uiT('Cancel','Batal')}</button>`
+    : btn('','Batal','close');
+  return `<form id="${inline?'creation-form':'workspace-form'}" data-kind="${kind}" data-id="${E(id)}">${fields}<div class="formfoot">${cancel}<button class="btn primary" type="submit">${E(label)}</button></div></form>`;
+}
+function formError(formNode,message){
+  if(formNode.id!=='creation-form'){modalError(message);return;}
+  let alert=formNode.querySelector('.form-error');
+  if(!alert){
+    alert=document.createElement('p');
+    alert.className='form-error';
+    alert.setAttribute('role','alert');
+    formNode.prepend(alert);
+  }
+  alert.textContent=message;
+  alert.scrollIntoView({block:'nearest'});
+}
 const chatChoices=()=>D.chats.map(c=>[c.id,`${account(c.acc).name} · ${c.name}`]);
 function taskMessagePicker(cid,selectedIds=[],activeSetId=''){
   const c=chat(cid);

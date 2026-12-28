@@ -1,5 +1,5 @@
-const KEY='sela.demo.workspace.3.v052';
-const UI_KEY='sela.demo.ui.3.v052';
+const KEY='sela.demo.workspace.3.v053';
+const UI_KEY='sela.demo.ui.3.v053';
 let D, savedWorkspace, saveError='';
 let workspaceReady=false, stagingImport=false;
 try {
@@ -107,18 +107,21 @@ function notify(text,undoFn=null){
  clearTimeout(notify.timer);
  notify.timer=setTimeout(()=>{el.classList.remove('show');pendingUndo=null},pendingUndo?6000:3200);
 }
-function go(page){U.page=page;U.nav=false;U.side=false;U.contactQ='';saveUIState();render()}
+function go(page){desk.creation=null;U.page=page;U.nav=false;U.side=false;U.contactQ='';saveUIState();render()}
 function openChat(id){
  const c=chat(id);
  if(!c)return;
  const changed=U.chat!==id;
+ const finishingCreation=desk.creation&&(changed||U.page!=='inbox');
+ if(finishingCreation)desk.creation=null;
  if(changed)desk.messageEdit=null;
  U.page='inbox';U.chat=id;U.mobile='thread';U.nav=false;U.side=false;
  if(changed){if(desk.inspector==='Search'){desk.inspector=inChatSearch?.prior||'Detail';inChatSearch=null;}picking=null;U.compose=c.delivery||'Balasan';}
  U.selectedText='';
  const wasUnread=Boolean(c.unread);
  if(wasUnread&&!isViewer()){c.unread=0;save()}else saveUIState();
- if(changed||$('.panes')?.classList.contains('mobile-list')||desk.navigated!=='inbox')paintConversation(c);
+ if(finishingCreation)render();
+ else if(changed||$('.panes')?.classList.contains('mobile-list')||desk.navigated!=='inbox')paintConversation(c);
  else if(wasUnread)updateChatList(false);
  updateJumpLocation(c);
 }

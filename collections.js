@@ -149,9 +149,9 @@ function selectedGroup(){
   if(!account(acct).online){notify('Sambungkan sesi akun '+account(acct).name+' terlebih dahulu');return}
   if(!hasFeature('groups',acct)){notify('Pengelolaan grup mati untuk akun '+account(acct).name);return}
   const participants=rows.map(c=>`<span class="member-pill">${who(c,22)}${E(c.name)}</span>`).join('');
-  showModal('Buat grup WhatsApp demo',form('collectionGroup',
+  openCreator(uiT('New group','Grup baru'),'collectionGroup',
     field('Nama grup','name')+field('Deskripsi (opsional)','description','','area',false)+
-    `<p class="dialog-copy">${E(account(acct).name)} · ${rows.length} peserta</p><div class="member-pills">${participants}</div>`,'Buat grup',acct));
+    `<p class="dialog-copy">${E(account(acct).name)} · ${rows.length} peserta</p><div class="member-pills">${participants}</div>`,'Buat grup',acct);
 }
 function finishSelection(text,undoFn=null){
   collectionState.select=false;
@@ -273,9 +273,9 @@ function saveCollection(formNode,data){
   }
   if(kind==='collectionGroup'){
     const rows=selectedChats();
-    if(!data.name){modalError('Masukkan nama grup');return}
+    if(!data.name){formError(formNode,uiT('Enter a group name','Masukkan nama grup'));return}
     if(!account(id).online||!hasFeature('groups',id)||rows.length<2||rows.some(c=>c.group||c.acc!==id)){
-      modalError('Periksa sesi akun, izin grup, dan pilihan kontak');return;
+      formError(formNode,uiT('Check the account connection, group permissions, and selected contacts','Periksa sesi akun, izin grup, dan pilihan kontak'));return;
     }
     const members=rows.map(c=>({name:c.name,phone:c.phone,chat:c.id}));
     collectionState.select=false;

@@ -1,4 +1,4 @@
-# Sela Ruang Admin · v0.5.2 review
+# Sela Ruang Admin · v0.5.3 review
 
 Sela brings work from several WhatsApp-style accounts into one inbox. Team members can group related messages and files, assign follow-ups and return to the original conversations.
 
@@ -37,6 +37,7 @@ Use **Unassigned → Take chat** to claim a conversation. Add a follow-up, then 
 
 | Version | Scope |
 | --- | --- |
+| v0.5.3 | Review the new chat, contact and group forms beside the conversation. |
 | v0.5.2 | Review the inbox categories, archive, notifications and chat spacing. |
 | v0.5.1 | Review the updated interface using separate demo data. |
 | v0.5.0 | Review the local inbox, lists, task and handover experience on a separate branch. |

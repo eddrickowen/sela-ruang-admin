@@ -40,17 +40,17 @@ function showTask(t){
     ))
   );
 }
-function addNewChat(){
-  const isContacts=U.page==='contacts';
-  const title=isContacts?uiT('Add contact','Tambah kontak'):uiT('New conversation','Percakapan baru');
-  const submitLabel=isContacts?uiT('Save contact','Simpan kontak'):uiT('Create chat','Buat percakapan');
-  const groupOpt=groupAccounts().length&&!isContacts?`<div class="ui-or-group">${UI.pickerRow({leading:I('users-round',17),title:uiT('Create a WhatsApp group instead','Buat grup WhatsApp baru'),subtitle:uiT('Add multiple contacts on the same account','Gabungkan beberapa kontak di akun yang sama'),attrs:wbAct('wa:newGroup','')})}</div>`:'';
-  showModal(title,form('newChat',
-    field(uiT('Contact name','Nama kontak'),'name')+
-    selField(uiT('WhatsApp account','Akun WhatsApp'),'acc',D.accounts.map(a=>[a.id,a.name]),U.acc==='all'?D.accounts[0].id:U.acc)+
-    field(uiT('WhatsApp number (optional)','Nomor WhatsApp (opsional)'),'phone','','tel',false),
-    submitLabel
-  )+groupOpt);
+function addNewChat(isContact=false){
+  const title=isContact?uiT('New contact','Kontak baru'):uiT('New conversation','Percakapan baru');
+  const submitLabel=isContact?uiT('Save contact','Simpan kontak'):uiT('Create chat','Buat percakapan');
+  const fields=field(uiT('Contact name','Nama kontak'),'name')+
+    field(uiT('WhatsApp number (optional)','Nomor WhatsApp (opsional)'),'phone','','tel',false)+
+    selField(uiT('WhatsApp account','Akun WhatsApp'),'acc',D.accounts.map(a=>[a.id,a.name]),U.acc==='all'?D.accounts[0]?.id:U.acc);
+  const links=isContact?'':`<div class="creation-links">
+    ${btn('contact',uiT('New contact','Kontak baru'),'newContact','','secondary')}
+    ${groupAccounts().length?`<button type="button" class="btn secondary" ${wbAct('wa:newGroup')}>${I('users-round',16)}${uiT('New group','Grup baru')}</button>`:''}
+  </div>`;
+  openCreator(title,isContact?'newContact':'newChat',fields,submitLabel,'',links);
 }
 function csvCell(v){const s=String(v??'');return /[",\n;]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}
 let slashItems=[],slashIndex=0,slashSpan=null;
@@ -255,6 +255,7 @@ function runAction(a,id,trigger){
  case 'orderFiles':closeModal();jumpState.type='Semua';jumpState.query=id;jumpState.account='all';jumpState.showLimit=50;go('jump');break;
  case 'jumpMore':jumpState.showLimit+=50;refreshJumps();break;
  case 'newChat':addNewChat();break;
+ case 'newContact':addNewChat(true);break;
  case 'search':openPalette();break;
  case 'notices':openNotices(trigger);break;
  case 'chatMenu':openPalette('Percakapan');break;

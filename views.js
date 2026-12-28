@@ -34,7 +34,7 @@ function contactsPage(){
    accountSelect(pageAccounts(),'pageAcc')+listSwitcher();
  const actions=collectionButton('square-check',selectionMode()?'Selesai memilih':'Pilih beberapa','toggle')+
    btn('download','Ekspor CSV','exportContactsCSV')+
-   btn('plus','Tambah kontak','newChat','','primary');
+   btn('plus','Tambah kontak','newContact','','primary');
  const table=`<div class="tablebox" id="contacts-tablebox">${contactsTableMarkup()}</div>`;
  return wrap(heading('Kontak','Profil, hubungan pelanggan, dan riwayat percakapan.',actions),
    subBar(T('contactTab',U.contactTab,['Semua','Favorit']),controls)+selectionToolbar('contacts')+table);
