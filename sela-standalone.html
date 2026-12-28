@@ -1883,20 +1883,43 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
 .ic { stroke-width:1.75 }
 :is(.iconbtn,.wb-icon) > .ic { width:17px; height:17px }
 :root .sela-tooltip { font-size:12px; font-weight:500; border-radius:6px; padding:6px 9px }
-.rail-brand { display:flex; align-items:center; gap:9px; padding:5px 9px 12px; font-size:21px; letter-spacing:-.6px }
-.rail:not(.expanded) .rail-brand strong { display:none }
+.rail {
+  width:60px;
+  padding:10px 0 8px;
+  background:var(--ui-chrome);
+}
 .rail.expanded { width:184px }
-.rail.expanded :is(.railnav,.railtop,.railtail) { padding-inline:10px; gap:3px }
-.rail.expanded .rail-btn > span { font-size:14px }
-.rail.expanded .rail-btn.selected { background:var(--selected) }
-.rail.expanded .rail-btn.selected > span { font-weight:650 }
-.rail.expanded .rail-profile { margin-top:4px }
-.rail .rail-search { border-radius:var(--r-md) }
-.rail.expanded .rail-search > kbd { font-size:11px }
+.studio .rail :is(.railtop,.railnav,.railtail) { padding-inline:8px; gap:4px }
+.studio .rail :is(.railtop,.railnav,.railtail) hr { margin-block:4px }
+.rail.expanded :is(.railtop,.railnav,.railtail) hr { width:100% }
+.studio .rail :is(.rail-btn,.rail-action,.rail-expand,.rail-profile) {
+  width:100%;
+  height:38px;
+  flex:none;
+  border-radius:9px;
+}
+.rail :is(.rail-btn,.rail-action,.rail-expand) > .ic { width:18px; height:18px }
+.rail-brand {
+  display:flex;
+  align-items:center;
+  gap:9px;
+  padding:4px 6px 8px;
+  font-size:20px;
+  letter-spacing:-.5px;
+}
+.rail:not(.expanded) .rail-brand strong { display:none }
+.rail.expanded :is(.rail-btn,.rail-action,.rail-expand) > span { font-size:13px }
+.rail .rail-btn.selected { background:var(--selected); color:var(--accent) }
 .rail .rail-badge { background:var(--primary-fill); color:var(--primary-text); font-size:11px }
 .rail .rail-badge.is-alert { background:#bb3048; color:white }
-@media(max-width:1049px){ .rail .rail-expand {display:none} }
-@media(max-height:725px){ .rail-brand {display:none} }
+.rail .rail-notices[aria-expanded="true"], .rail .rail-profile[aria-expanded="true"],
+.mobile-navitem[aria-expanded="true"] { background:var(--selected); color:var(--accent) }
+@media(min-width:641px) {
+  .rail { overflow:auto; scrollbar-width:none }
+  .rail .railnav { flex:1 1 auto; min-height:64px; overflow-y:auto; scrollbar-width:none }
+  .rail .rail-btn { flex-shrink:0 }
+  .rail hr { flex-shrink:0 }
+}
 
 /* Inbox hierarchy */
 .listhead { padding:13px 14px 0 }
@@ -1905,16 +1928,107 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
 .listtitle .counter { font-size:12px; padding:3px 7px; background:var(--raised); color:var(--sub) }
 .listtitle :is(.wb-icon,.iconbtn), .threadhead :is(.wb-icon,.iconbtn) { width:34px; height:34px }
 .listtitle [data-act=newChat] { background:var(--selected); color:var(--accent) }
-.chatlist .work-picker, .chatlist .inbox-filters { margin:0 0 8px }
-.work-picker select { height:38px; font-size:14px; font-weight:600; background:var(--surface); border:var(--control-edge); color:var(--ink); border-radius:var(--r-md) }
-.work-picker > svg:last-child { color:var(--sub) }
-.chatlist :is(.account-switch,.list-switch,.searchfield) { border:var(--hairline); border-radius:var(--r-md); background:var(--raised); font-size:13px; height:36px }
-.chatlist .searchfield { margin-bottom:5px }
+.chatlist .inbox-filters {
+  display:grid;
+  grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);
+  gap:6px;
+  margin:0 0 6px;
+}
+.chatlist .inbox-filters:not(:has(.work-picker)) { grid-template-columns:1fr }
+.chatlist .work-picker { margin:0; min-width:0 }
+.chatlist :is(.account-switch,.work-picker select) {
+  height:34px;
+  width:100%;
+  background:var(--surface);
+  border:var(--control-edge);
+  border-radius:8px;
+  font-size:12px;
+}
+.chatlist .work-picker select { text-overflow:ellipsis; font-weight:550; color:var(--ink) }
+.chatlist .searchfield {
+  height:38px;
+  border:var(--hairline);
+  border-radius:var(--r-pill);
+  background:var(--raised);
+  margin-bottom:8px;
+}
 .chatlist .searchfield input { font-size:14px }
-.chatlist .filtertabs { gap:3px; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; padding:4px 0 9px }
-.chatlist .filtertabs button { font-size:12px; padding:0 6px; min-height:30px; border:0; border-radius:7px }
-.chatlist .filtertabs button.current { background:var(--selected) }
-.chatlist .list-scroll { padding:6px }
+.inbox-categories {
+  display:flex;
+  gap:5px;
+  align-items:center;
+  flex-wrap:wrap;
+  margin-bottom:9px;
+}
+.chatlist .filtertabs { gap:4px; flex-wrap:wrap; padding:0; flex:0 1 auto }
+.chatlist .filtertabs button, .chatlist .list-switch {
+  font-size:12px;
+  min-height:30px;
+  height:30px;
+  padding:0 7px;
+  border:var(--hairline);
+  border-radius:var(--r-pill);
+  color:var(--sub);
+}
+.chatlist .filtertabs button::after { display:none }
+.chatlist .filtertabs button span { font-variant-numeric:tabular-nums; color:inherit; margin-left:0 }
+.chatlist .filtertabs button.current, .chatlist .list-switch.is-filtered {
+  background:var(--selected);
+  color:var(--accent);
+  border-color:color-mix(in srgb,var(--accent) 35%,var(--line));
+}
+.chatlist .list-switch { min-width:34px; padding-inline:6px; gap:3px; justify-content:center }
+.active-list-filter {
+  color:var(--accent);
+  font-size:12px;
+  overflow:hidden;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+  max-width:100%;
+}
+.chatlist .filter-reset-bar { justify-content:flex-end; padding:0; border:0; background:transparent }
+.archive-row {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  flex:none;
+  min-height:38px;
+  padding:6px 12px;
+  border-bottom:var(--hairline);
+  text-align:left;
+  color:var(--sub);
+  font-size:13px;
+}
+.archive-row:hover { background:var(--raised); color:var(--ink); border-radius:8px }
+.archive-row > span { flex:1; font-weight:550 }
+.archive-row > svg { flex:none }
+.archive-row .unread { min-width:19px; background:var(--accent); color:var(--canvas) }
+.chatlist .list-scroll { padding:6px 8px }
+.chat-summary { display:flex; align-items:center; gap:6px; min-width:0 }
+.chat-summary .preview { flex:1; min-width:0 }
+.chatlist .chatitem .row-icons { margin:0; flex:none }
+.chatlist .chatitem .rowmore {
+  z-index:1;
+  top:5px;
+  right:6px;
+  bottom:auto;
+  width:32px;
+  height:32px;
+  min-width:32px;
+  min-height:32px;
+  background:var(--surface);
+  border:var(--hairline);
+}
+@media (hover:hover) and (pointer:fine) {
+  .chatlist .chatitem:not(:hover):not(:focus-within) .rowmore:not([aria-expanded="true"]) { opacity:0; pointer-events:none }
+  .chatlist .chatitem:is(:hover,:focus-within,:has(.rowmore[aria-expanded="true"])) .line1 time { display:none }
+  .chatlist .chatitem:is(:hover,:focus-within,:has(.rowmore[aria-expanded="true"])):has(.rowmore) .line1 { padding-inline-end:34px }
+  .chatlist .chatitem.in-selection .line1 time { display:inline }
+}
+@media (hover:none), (pointer:coarse) {
+  .chatlist .chatitem:has(.rowmore) .line1 { padding-inline-end:42px }
+  .chatlist .chatitem .rowmore { width:42px; height:42px; opacity:1; pointer-events:auto; background:transparent; border:0 }
+}
 .chatlist .chatrow { gap:10px; padding:12px 10px; border-radius:11px }
 .chatlist .chatrow.sel { background:var(--selected) }
 .chatlist .chatrow:focus-visible { outline-offset:-2px }
@@ -1927,16 +2041,24 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
 .row-owner { color:var(--sub); max-width:26%; border-left:1px solid var(--line-strong); padding-left:6px }
 .work-due { display:flex; align-items:center; gap:3px; color:var(--note-ink); flex:none }
 .work-due.overdue { color:var(--rose) }
-.rowmeta .work-badge { font-weight:500; flex-shrink:1 }
+.rowmeta .work-badge { font-weight:550; flex-shrink:0 }
 .chatrow:has(.unread) .line1 b { font-weight:700 }
 .chatrow:has(.unread) .line1 time { color:var(--accent) }
 .chatrow .unread { font-size:11px; font-weight:700 }
 .chatlist { container:chats / inline-size }
+@container chats (max-width:315px){
+  .chatlist .listhead { padding-inline:8px }
+  .chatlist .filtertabs button { font-size:11.5px }
+}
 @container chats (max-width:338px){
   .rowmeta:has(.work-due) .row-owner { display:none }
   .chatlist .rowmeta { gap:4px }
   .chatlist .chatrow { gap:7px; padding-inline:7px }
+  .inbox-categories, .chatlist .filtertabs { gap:3px }
   .chatlist .filtertabs button { padding-inline:4px }
+  .chatlist .list-switch { min-width:31px; padding-inline:4px; gap:2px }
+  .chatlist .list-switch > svg:first-child { width:13px }
+  .chatlist .list-switch > svg:last-child { width:10px }
 }
 
 /* Conversation */
@@ -1952,7 +2074,20 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
 .work-actions button[data-act=addTask] { margin-left:auto; border-color:var(--line-strong) }
 .work-actions .work-resolve { background:var(--selected); color:var(--accent) }
 .work-actions .pending-transfer { color:var(--accent) }
-.thread .msgs { max-width:950px; margin-inline:auto }
+.thread .timeline-panel {
+  background:var(--timeline);
+  border-top:var(--hairline);
+}
+.thread .timeline-panel .thread-scroll { padding:18px clamp(14px,4cqi,44px) 17px }
+.thread .msgs { width:100%; max-width:1040px; margin-inline:auto; gap:8px }
+.thread .daypill { margin-block:10px; }
+.thread :is(.message.in + .message.out,.message.out + .message.in) { margin-top:6px }
+.thread .msggroup { max-width:min(78%,600px) }
+.thread .message .msgtext { overflow-wrap:anywhere }
+.threadhead :is(.wb-icon,.iconbtn,.thread-pill-btn,.header-order-pill) {
+  min-height:34px;
+  border-radius:8px;
+}
 .thread .message .bubble { border-radius:14px; padding:10px 13px; line-height:1.5 }
 @media (max-width:640px), (pointer:coarse) {
   .thread .message .bubble.has-message-menu { padding-inline-end:47px }
@@ -1967,9 +2102,35 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
 .thread .media-inline-caption { padding:6px; font-size:12px }
 .thread .team-note { border-radius:10px; padding:10px 14px }
 .thread .team-note p { font-size:14px }
-.thread .promise-strip { min-height:36px; margin:0; padding:6px 18px; background:var(--note-bg); font-size:13px; border-radius:0; color:var(--note-ink) }
-.thread .promise-strip small { font-size:12px }
-.thread .promise-strip:hover { text-decoration:underline }
+.thread .promise-strip {
+  display:flex;
+  align-items:center;
+  min-height:44px;
+  width:100%;
+  gap:9px;
+  margin:0;
+  padding:7px 16px;
+  font-size:13px;
+  background:var(--raised);
+  border-block-start:var(--hairline);
+  border-radius:0;
+  color:var(--sub);
+  text-align:left;
+}
+.thread .promise-strip.is-overdue { background:var(--note-bg); color:var(--note-ink) }
+.thread .promise-strip:hover { filter:brightness(.96) }
+.promise-strip > svg { flex:none }
+.promise-strip .promise-copy { display:flex; align-items:baseline; min-width:0; flex:1; gap:8px }
+.promise-copy strong { flex:none; font-size:12px }
+.promise-copy span, .promise-strip small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.thread .promise-strip small { max-width:38%; font-size:12px; color:inherit }
+@container thread (max-width:560px) {
+  .thread .timeline-panel .thread-scroll { padding:12px 12px 14px }
+  .thread .msggroup { max-width:89% }
+  .thread .promise-strip { padding:6px 10px; gap:7px }
+  .promise-strip .promise-copy { flex-direction:column; align-items:stretch; gap:1px }
+  .promise-strip small span { display:block }
+}
 .composer-wrap { padding:10px 16px 14px }
 .thread .composer { border-radius:15px; border:var(--control-edge); box-shadow:0 2px 6px rgb(0 0 0 / 5%) }
 .thread .composer:focus-within { border-color:var(--accent); box-shadow:0 0 0 3px var(--ring) }
@@ -2016,6 +2177,9 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
   .thread .promise-strip { padding:5px 12px; gap:6px }
   .thread .promise-strip b { display:none }
   .thread #composer { font-size:16px }
+  .threadhead :is(.wb-icon,.iconbtn,.thread-pill-btn) { width:40px; min-width:40px; height:40px; min-height:40px }
+  .threadhead { gap:3px }
+  .threadhead .details-toggle { min-width:40px; min-height:40px }
 }
 @container thread (max-width:375px){
   .thread .sendbtn span { display:none }
@@ -2050,7 +2214,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
 @media (max-width:640px) {
   .chatlist .searchfield, .chatlist .searchfield input { min-height:40px; height:40px }
   .chatlist .searchfield input, .field input, .field textarea, .field select { font-size:16px }
-  .chatlist .filtertabs button { min-height:36px; padding-inline:8px }
+  .chatlist :is(.filtertabs button,.list-switch) { min-height:34px }
   .chatlist .listhead { padding:10px 12px 0 }
   .toolpane .pagehead { padding:12px 14px; gap:10px; position:relative }
   .toolpane .pagehead > div:first-child { width:100%; padding-inline-end:38px }
@@ -2078,6 +2242,36 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
 #desk-popup { border-radius:13px; border:var(--control-edge); box-shadow:var(--shadow); background:var(--surface); padding:5px; max-height:calc(100dvh - 18px); overscroll-behavior:contain }
 #desk-popup [role=menuitem] { border-radius:8px; min-height:36px; font-size:13px }
 #desk-popup [role=menuitem]:hover:not(:disabled) { background:var(--raised) }
+#desk-popup:is(.workspace-popup,.list-picker) { width:min(288px,calc(100vw - 16px)) }
+#desk-popup .pop-admin-card { margin:0; padding:10px; border-bottom:var(--hairline) }
+#desk-popup .pop-group > span { font-size:12px }
+#desk-popup .pop-group > button > small { color:var(--sub); font-size:11px }
+#desk-popup.notices-popup { width:min(380px,calc(100vw - 16px)); padding:0 6px 6px }
+.notice-head {
+  display:flex;
+  align-items:center;
+  gap:9px;
+  padding:7px 6px 7px 10px;
+  position:sticky;
+  top:0;
+  background:var(--surface);
+  border-bottom:var(--hairline);
+  z-index:1;
+}
+.notice-head b { flex:1; font-size:16px }
+.notice-head span, .notice-empty { color:var(--sub); font-size:12px }
+#desk-popup .notice-head .notice-close { width:34px; justify-content:center }
+#desk-popup .notice-empty { padding:18px; text-align:center }
+#desk-popup.notices-popup .pop-group { padding:7px 0 3px }
+#desk-popup.notices-popup button:has(.notice-detail) {
+  display:grid;
+  grid-template-columns:22px minmax(0,1fr);
+  gap:3px 7px;
+  padding:9px 10px;
+}
+#desk-popup.notices-popup button:has(.notice-detail) > svg { align-self:start; margin-top:2px }
+#desk-popup.notices-popup button:has(.notice-detail) > span { min-width:0; white-space:normal; overflow-wrap:anywhere; font-weight:550 }
+#desk-popup.notices-popup button .notice-detail { grid-column:2; font-size:12px; overflow-wrap:anywhere }
 #desk-popup.field-picker { width:min(252px,calc(100vw - 16px)) }
 #desk-popup.emoji-picker { width:196px }
 .emoji-picker .pop-group { display:grid; grid-template-columns:repeat(4,1fr); gap:2px; padding:0 }
@@ -2164,7 +2358,7 @@ const ACCENTS=['fern','blue','violet','amber','rose'];
 const STATUS=['Baru','Ditangani','Menunggu','Selesai'];
 const REL=['Prospek','Pelanggan','Langganan'];
 const STAFF=['Alya Ramadhan','Rani Wulandari','Dimas Prasetyo','Belum ditugaskan'];
-const PAGES={inbox:['Kotak masuk','messages-square'],boards:['Papan Kanban','columns-3'],contacts:['Kontak','users-round'],lists:['Daftar','folder'],jump:['Lompat ke','compass'],tasks:['Tugas & janji','calendar-check-2'],shift:['Serah terima','repeat-2'],ops:['Operasi tim','clipboard-list'],ai:['Asisten AI','sparkles'],rules:['Otomasi','workflow'],reports:['Laporan','chart-no-axes-column-increasing'],settings:['Pengaturan','settings-2']};
+const PAGES={inbox:['Kotak masuk','messages-square'],boards:['Papan Kanban','columns-3'],contacts:['Kontak','users-round'],lists:['Daftar tersimpan','folder'],jump:['Lompat ke','compass'],tasks:['Tugas & janji','calendar-check-2'],shift:['Serah terima','repeat-2'],ops:['Operasi tim','clipboard-list'],ai:['Asisten AI','sparkles'],rules:['Otomasi','workflow'],reports:['Laporan','chart-no-axes-column-increasing'],settings:['Pengaturan','settings-2']};
 const pad=v=>String(v).padStart(2,'0');
 const demoDay=offset=>new Date(Date.now()+(7+24*offset)*3600000).toISOString().slice(0,10);
 const demoDate=demoDay(0);
@@ -2216,7 +2410,7 @@ const WORK_VIEWS={
   reply:['Needs reply','Perlu dibalas'],
   waiting:['Waiting for customer','Menunggu pelanggan'],
   today:['Follow up today','Tindak lanjut hari ini'],
-  overdue:['Overdue','Lewat tenggat'],
+  overdue:['Overdue tasks','Tugas terlambat'],
   handover:['Handovers to me','Serah terima untuk saya'],
   resolved:['Resolved','Selesai']
 };
@@ -2231,13 +2425,59 @@ function replyState(c){
   return last.kind==='in'?'reply':'waiting';
 }
 
+function openNotices(anchor){
+  anchor ||= [...document.querySelectorAll('[data-act="notices"]')].find(button=>button.offsetWidth)
+    || $('.threadhead [data-w="context"]');
+  if(!anchor)return;
+  if(popupOpenFor(anchor,'notices')){closePopup(true);return;}
+  const label=uiT('Notifications','Notifikasi');
+  const now=Date.now();
+  const tasks=D.tasks.filter(t=>!t.done).sort((a,b)=>a.due.localeCompare(b.due));
+  const caption=text=>`<small class="notice-detail">${E(text)}</small>`;
+  const overdue=[],upcoming=[];
+  for(const task of tasks){
+    const rows=taskIsOverdue(task,now)?overdue:upcoming;
+    rows.push(['task-'+task.id,'calendar-check-2',task.text,()=>runAction('taskView',task.id),
+      caption([formatDate(task.due)+' WIB',task.owner,chat(task.chat)?.name].filter(Boolean).join(' · '))]);
+  }
+  const handovers=D.handovers.filter(h=>!h.done).map(h=>[
+    'handover-'+h.id,'repeat-2',chat(h.chat)?.name||uiT('Handover','Serah terima'),()=>runAction('nav','shift'),
+    caption(h.from+' → '+h.to+(h.text?' · '+h.text:''))
+  ]);
+  const paused=D.chats.flatMap(c=>(c.outbox||[]).filter(j=>j.state==='paused').map(j=>[
+    'schedule-'+c.id+'-'+j.id,'clock-3',c.name,()=>runAction('linkedChat',c.id),
+    caption([j.reason||uiT('Scheduled message paused','Pesan terjadwal dijeda'),j.text||j.file?.name].filter(Boolean).join(' · '))
+  ]));
+  const sections=[
+    [workLabel('overdue'),overdue],[uiT('Paused messages','Pesan dijeda'),paused],
+    [uiT('Pending handovers','Serah terima menunggu'),handovers],[uiT('Upcoming tasks','Tugas mendatang'),upcoming]
+  ];
+  const count=sections.reduce((sum,[,rows])=>sum+rows.length,0);
+  const header=`<header class="notice-head"><b>${label}</b><span>${uiT(`${count} open`,`${count} terbuka`)}</span>
+    <button type="button" role="menuitem" class="notice-close" data-w="closePopup" aria-label="${uiT('Close notifications','Tutup notifikasi')}">${I('x',17)}</button></header>`;
+  const emptyState=count?'':`<div class="notice-empty">${I('bell',22)}<p>${uiT('No open notifications','Tidak ada notifikasi terbuka')}</p></div>`;
+  actionMenu(anchor,'notices',label,sections.map(([name,rows])=>[`${name} · ${rows.length}`,rows]),'notices-popup',header+emptyState);
+  if(!isViewer()&&!D.noticesRead){
+    D.noticesRead=true;
+    save();
+    for(const button of document.querySelectorAll('[data-act="notices"]')){
+      button.querySelector('i')?.remove();
+      button.setAttribute('aria-label',label);
+      if(button.title)button.title=label;
+    }
+  }
+}
+function taskIsOverdue(task,now=Date.now()){
+  return !task.done&&Date.parse(task.due+'+07:00')<now;
+}
+
 function workIndex(now=Date.now()){
   const me=currentAdmin(), day=localInput(now).slice(0,10);
   const deadlines=new Map(), today=new Set(), overdue=new Set();
   for(const t of D.tasks){
     if(t.done||!t.chat)continue;
     if(t.due.slice(0,10)===day)today.add(t.chat);
-    if(Date.parse(t.due+'+07:00')<now)overdue.add(t.chat);
+    if(taskIsOverdue(t,now))overdue.add(t.chat);
     if(!deadlines.has(t.chat)||t.due<deadlines.get(t.chat).due)deadlines.set(t.chat,t);
   }
   const myId=D.team.find(m=>m.name===me)?.id;
@@ -2281,8 +2521,20 @@ function workBadge(c,work){
   if(!deadline)return badge;
   const task=work.deadlines.get(c.id);
   const title=workLabel(deadline)+' · '+task.text+' · '+formatDate(task.due)+' WIB';
-  const due=deadline==='overdue'?workLabel('overdue'):task.due.slice(11,16);
+  const due=deadline==='overdue'?uiT('Task overdue','Tugas telat'):task.due.slice(11,16);
   return badge+`<span class="work-due ${deadline}" title="${E(title)}">${I('clock-3',12)}${E(due)}</span>`;
+}
+
+function nextTaskButton(task){
+  if(!task)return '';
+  const late=taskIsOverdue(task);
+  const label=late?uiT('Task overdue','Tugas terlambat'):uiT('Next task','Tugas berikutnya');
+  return `<button type="button" class="promise-strip ${late?'is-overdue':''}" ${action('taskView',task.id)}>
+    ${I(late?'clock-3':'calendar-check-2',17)}
+    <span class="promise-copy"><strong>${label}</strong><span>${E(task.text)}</span></span>
+    <small>${E(formatDate(task.due))} WIB <span>· ${E(task.owner)}</span></small>
+    ${I('chevron-right',15)}
+  </button>`;
 }
 
 function selectWorkView(key){
@@ -2391,14 +2643,21 @@ function refreshDeadlines(){
   if(minute===workMinute)return;
   workMinute=minute;
   updateChatList(false);
+  const reminder=$('.promise-strip');
+  if(reminder&&document.activeElement!==reminder){
+    const task=workIndex().deadlines.get(U.chat);
+    const updated=nextTaskButton(task);
+    if(!task||reminder.dataset.id!==task.id||
+        reminder.classList.contains('is-overdue')!==taskIsOverdue(task))reminder.outerHTML=updated;
+  }
 }
 setInterval(refreshDeadlines,15000);
 document.addEventListener('visibilitychange',refreshDeadlines);
 
 
 // === core.js ===
-const KEY='sela.demo.workspace.3.v051';
-const UI_KEY='sela.demo.ui.3.v051';
+const KEY='sela.demo.workspace.3.v052';
+const UI_KEY='sela.demo.ui.3.v052';
 let D, savedWorkspace, saveError='';
 let workspaceReady=false, stagingImport=false;
 try {
@@ -3379,7 +3638,7 @@ function showModal(title,html){
   modal.classList.remove('media-dialog');
   delete modal.dataset.palette;
   modal.innerHTML=`<div class="modal-head"><h2 id="dialog-title">${E(title)}</h2>${iconBtn('x','Tutup dialog','close')}</div><div class="modal-body">${html}</div>`;
-  const editor=modal.querySelector('[data-kind="task"],[data-kind="taskEdit"],[data-kind="shift"],#schedule-form,[data-kind="collectionMessages"],[data-act="editTask"],#pick-name');
+  const editor=modal.querySelector('[data-kind="task"],[data-kind="taskEdit"],[data-kind="shift"],#schedule-form,[data-kind="collectionMessages"],.task-detail-title,#pick-name');
   modal.classList.toggle('work-editor',Boolean(editor));
   modal.setAttribute('aria-labelledby','dialog-title');
   if(!modal.open)modal.showModal();
@@ -3559,14 +3818,27 @@ function refresh(text,undoFn=null){
  return persisted;
 }
 function done(text,undoFn=null){closeModal();refresh(text,undoFn)}
-function writeDraft(c,text){if(!requireEditor())return;c.draft=text;U.compose=c.delivery='Balasan';closeModal();U.work='team';U.acc='all';U.q='';U.tab='Semua';openChat(c.id);refreshComposer(c);save();$('#composer')?.focus();notify('Draf siap disunting')}
+function writeDraft(c,text){
+ if(!c||!requireEditor())return;
+ const sameChat=U.page==='inbox'&&U.chat===c.id;
+ c.draft=text;
+ c.delivery='Balasan';
+ closeModal();
+ if(sameChat)openChat(c.id);
+ else navigateToChat(c.id);
+ U.compose='Balasan';
+ refreshComposer(c);
+ save();
+ notify('Draf siap disunting');
+}
 function showTask(t){
   if(!t)return;
   const linked=chat(t.chat);
   const srcSet=linked&&t.setId?linked.messageSets?.find(s=>s.id===t.setId):null;
   const linkedMsgs=linked&&t.messageIds?.length?visibleMessages(linked).filter(m=>!m.revoked&&t.messageIds.includes(m.id)):[];
   const kv=UI.kvList([
-    {icon:'circle-dot',label:uiT('Status','Status'),value:pill(t.done?uiT('Done','Selesai'):uiT('Open','Terbuka'),t.done?'fern':'amber'),raw:true},
+    {icon:'circle-dot',label:uiT('Status','Status'),
+      value:t.done?pill(uiT('Done','Selesai'),'fern'):taskIsOverdue(t)?pill(uiT('Overdue','Terlambat'),'rose'):pill(uiT('Open','Terbuka'),'amber'),raw:true},
     {icon:'user-round',label:uiT('Assignee','Penanggung jawab'),value:t.owner||uiT('Unassigned','Belum ditugaskan')},
     {icon:'clock-3',label:uiT('Due · WIB','Tenggat · WIB'),value:formatDate(t.due)+' WIB'},
     ...(linked?[{icon:'message-circle',label:uiT('Conversation','Percakapan'),value:linked.name}]:[]),
@@ -3574,7 +3846,7 @@ function showTask(t){
   ]);
   const msgBlock=linkedMsgs.length?`<div class="task-linked-msgs"><div class="task-msg-head"><span>${I('message-square-text',13)}${uiT(`Linked messages (${linkedMsgs.length})`,`Pesan terkait (${linkedMsgs.length})`)}</span></div><div class="shelf-list">${linkedMsgs.map(m=>`<button type="button" class="shelf-item-card is-compact" data-desk="taskMsg" data-id="${E(linked.id+'|'+m.id)}"><span class="shelf-ic">${I('message-circle',14)}</span><span class="shelf-copy"><b>${E(m.text||m.file?.name||uiT('Attachment','Lampiran'))}</b><small>${E((m.kind==='out'?(m.by||uiT('Team','Tim')):(m.sender||linked.name))+' · '+(m.time||''))}</small></span>${I('chevron-right',14)}</button>`).join('')}</div></div>`:'';
   showModal(uiT('Task details','Rincian tugas'),
-    `<h3 class="modal-subtitle">${E(t.text)}</h3>${kv}${msgBlock}`+
+    `<h3 class="modal-subtitle task-detail-title">${E(t.text)}</h3>${kv}${msgBlock}`+
     (isViewer() ? (linked?btn('message-circle',uiT('Open chat','Buka chat'),'linkedChat',t.chat):'') : UI.dialogFooter(
       `${btn('trash-2',uiT('Delete','Hapus'),'deleteTask',t.id,'danger')}${linked?btn('message-circle',uiT('Open chat','Buka chat'),'linkedChat',t.chat):''}`,
       `${btn('pen-line',uiT('Edit','Ubah'),'editTask',t.id)}${btn('check',t.done?uiT('Reopen','Buka kembali'):uiT('Mark done','Tandai selesai'),'toggleTask',t.id,'primary')}`
@@ -3708,7 +3980,7 @@ function runAction(a,id,trigger){
    break;
  }
  case 'resetInboxFilters':{
-   U.work='team';U.acc='all';U.tab='Semua';U.q='';
+   U.work='team';U.acc='all';if(U.tab!=='Arsip')U.tab='Semua';U.q='';
    if(typeof chatListLimit!=='undefined')chatListLimit=60;
    if(typeof collectionState!=='undefined')collectionState.filter='';
    saveUIState();render();break;
@@ -3755,9 +4027,34 @@ function runAction(a,id,trigger){
  case 'openDetails':openInspector('Detail');break;
  case 'hideDetails':toggleInspector(false);break;
  case 'detailTab':U.detail=id;render();break;
- case 'listTab':if(id==='Arsip')U.work='team';U.tab=id;if(typeof chatListLimit!=='undefined')chatListLimit=60;saveUIState();render();break;
+ case 'listTab':{
+   U.page='inbox';
+   U.mobile='list';
+   desk.focus=false;
+   const togglesArchive=(id==='Arsip')!==(U.tab==='Arsip');
+   if(togglesArchive){
+     U.work='team';
+     U.q='';
+     collectionState.filter='';
+     collectionState.ids.clear();
+   }
+   U.tab=id;
+   chatListLimit=60;
+   const rows=togglesArchive?filtered():null;
+   if(rows&&!rows.some(item=>item.id===U.chat)){
+     U.chat=rows[0]?.id||'';
+     U.compose=active()?.delivery||'Balasan';
+     desk.messageEdit=null;
+     picking=null;
+     if(desk.inspector==='Search'){inChatSearch=null;desk.inspector='Detail'}
+   }
+   saveUIState();
+   render();
+   if(togglesArchive)$('.archive-row')?.focus({preventScroll:true});
+   break;
+ }
  case 'filterAccount':{
-   closeModal();U.acc=id;U.q='';U.tab='Semua';U.nav=false;U.page='inbox';
+   closeModal();U.acc=id;U.q='';if(U.tab!=='Arsip')U.tab='Semua';U.nav=false;U.page='inbox';
    if(typeof chatListLimit!=='undefined')chatListLimit=60;
    if(id!=='all'&&c?.acc!==id){
      const next=filtered()[0];
@@ -3772,18 +4069,7 @@ function runAction(a,id,trigger){
  case 'jumpMore':jumpState.showLimit+=50;refreshJumps();break;
  case 'newChat':addNewChat();break;
  case 'search':openPalette();break;
- case 'notices':{
-   if(!isViewer()){D.noticesRead=true;save();render()}
-   const paused=D.chats.flatMap(ch=>(ch.outbox||[]).filter(j=>j.state==='paused').map(j=>choice('clock-3',ch.name+' · '+(j.text||j.file?.name||uiT('Paused schedule','Jadwal dijeda')),'linkedChat',ch.id,j.reason||uiT('Paused','Dijeda'))));
-   const openHandovers=D.handovers.filter(h=>!h.done).map(h=>choice('repeat-2',(chat(h.chat)?.name||uiT('Case','Kasus'))+' · '+h.text,'nav','shift',h.from+' → '+h.to));
-   const openTasks=D.tasks.filter(t=>!t.done).map(t=>choice('calendar-check-2',t.text,'taskView',t.id,formatDate(t.due)+' · '+t.owner));
-   const blocks=[];
-   if(paused.length)blocks.push(`<div class="notice-group-title">${uiT('Paused schedules','Jadwal dijeda')} (${paused.length})</div>`+UI.pickerList(paused,{scroll:false}));
-   if(openHandovers.length)blocks.push(`<div class="notice-group-title">${uiT('Pending handovers','Serah terima menunggu')} (${openHandovers.length})</div>`+UI.pickerList(openHandovers,{scroll:false}));
-   if(openTasks.length)blocks.push(`<div class="notice-group-title">${uiT('Open tasks','Tugas terbuka')} (${openTasks.length})</div>`+UI.pickerList(openTasks,{scroll:false}));
-   showModal(uiT('Work notifications','Notifikasi kerja'),blocks.length?`<div class="ui-picker-list is-scrollable">${blocks.join('')}</div>`:UI.emptyBox('bell',uiT('All caught up','Tidak ada pengingat'),uiT('No open tasks, pending handovers, or paused schedules.','Tidak ada tugas terbuka, serah terima, atau jadwal dijeda.')));
-   break;
- }
+ case 'notices':openNotices(trigger);break;
  case 'chatMenu':openPalette('Percakapan');break;
  case 'starContact':{const x=chat(id);if(!x)return;const next=!(x.favorite??x.star);x.star=next;x.favorite=next;x.favoriteAt=next?Date.now():null;done(next?'Ditambahkan ke Favorit':'Dihapus dari Favorit');break}
  case 'pinContactChat':{const x=chat(id);if(!x)return;x.chatPinned=!x.chatPinned;x.chatPinnedAt=x.chatPinned?Date.now():null;done(x.chatPinned?'Chat disematkan':'Pin chat dilepas');break}
@@ -4423,13 +4709,12 @@ document.addEventListener('submit',e=>{const f=e.target;if(f.id!=='workspace-for
 
 
 // === workspace.js ===
-function autoInspectorHidden(){return typeof D.prefs.inspectorHidden==='boolean'?D.prefs.inspectorHidden:(globalThis.innerWidth||1440)<1520}
-const desk={inspector:(D.prefs.inspectorTab==='Saved'?'Work':D.prefs.inspectorTab)||'Detail',hidden:autoInspectorHidden(),focus:false,toolMax:true,scroll:new Map(),navigated:'',toolScroll:{},prompt:{},assistantScroll:{}};
+const desk={inspector:(D.prefs.inspectorTab==='Saved'?'Work':D.prefs.inspectorTab)||'Detail',hidden:D.prefs.inspectorHidden??true,focus:false,toolMax:true,scroll:new Map(),navigated:'',toolScroll:{},prompt:{},assistantScroll:{}};
 const wbAct=(a,id='')=>`data-w="${E(a)}" data-id="${E(id)}"`;
 const wbBtn=(icon,label,key,id='',classes='')=>`<button type="button" class="wb-icon ${classes}" ${['messageDropdown','quickReaction','rowMenu','attachmentDropdown','context','inboxMenu','composerMenu','global','workspaceMenu'].includes(key)?'aria-haspopup="menu" aria-expanded="false"':''} title="${E(label)}" aria-label="${E(label)}" ${wbAct(key,id)}>${I(icon,17)}</button>`;
 function keyHint(){return /Mac|iPhone|iPad/.test(globalThis.navigator?.platform||'')?'⌘ K':'Ctrl K'}
 const NAV_LABELS = {
-  inbox:'Inbox', boards:'Kanban', contacts:'Kontak', lists:'Daftar', jump:'Lompat', tasks:'Tugas', shift:'Shift',
+  inbox:'Inbox', boards:'Kanban', contacts:'Kontak', lists:'Daftar tersimpan', jump:'Lompat', tasks:'Tugas', shift:'Shift',
   ops:'Operasi', ai:'Asisten', rules:'Otomasi', reports:'Laporan', settings:'Setelan'
 };
 function navCounts(key){
@@ -4477,7 +4762,7 @@ function navButton(key, className) {
   return `<button type="button" class="${className}${active?' selected':''}" ${action('nav',key)} title="${E(tip)}" aria-label="${E(tip)}" ${isRail?'data-tip-pos="right"':''} ${active?'aria-current="page"':''}>${I(icon,isRail?19:18)}<span>${isRail&&key==='shift'?uiT('Handover','Serah terima'):NAV_LABELS[key]}</span>${isRail?navBadge(key):''}</button>`;
 }
 function railExpanded(){
-  return innerWidth>=1050 && (D.prefs.railExpanded??innerWidth>=1240);
+  return D.prefs.railExpanded ?? false;
 }
 function rail() {
   const group=keys=>keys.map(key=>navButton(key,'rail-btn')).join('');
@@ -4493,7 +4778,7 @@ function rail() {
   const toggleLabel=expanded?(en?'Collapse sidebar':'Ringkas sidebar'):(en?'Expand sidebar':'Perluas sidebar');
   const profileLabel=`${D.prefs.workspace} · ${adminName} (${adminRole}) · ${onlineCount}/${D.accounts.length} ${en?'accounts connected':'akun terhubung'}`;
   return `<nav class="rail ${expanded?'expanded':''}" aria-label="Modul ruang kerja"><div class="railtop"><div class="rail-brand"><img src="${window.__SELA_ASSETS__['assets/sela.svg']}" alt="" width="28" height="28"><strong>Sela</strong></div><button type="button" class="rail-action rail-search" data-tip-pos="right" ${action('search')} title="${E(searchLabel)}" aria-label="${E(searchLabel)}">${I('search',18)}<span>${en?'Search':'Cari'}</span><kbd>${keyHint()}</kbd></button><hr></div><div class="railnav">${group(['inbox','tasks','lists','shift'])}<hr>${group(['boards','contacts','ops'])}<hr>${group(['ai','rules','reports'])}</div>
-  <div class="railtail"><hr><button type="button" class="rail-action rail-notices" data-tip-pos="right" ${action('notices')} title="${E(noticeLabel)}" aria-label="${E(noticeLabel)}">${I('bell',18)}<span>${en?'Notifications':'Notifikasi'}</span>${unreadNotices?`<i class="rail-badge is-alert" aria-hidden="true">${Math.min(nCount,99)}</i>`:''}</button><button type="button" class="rail-expand" data-tip-pos="right" ${wbAct('toggleRail')} title="${E(toggleLabel)}" aria-label="${E(toggleLabel)}" aria-expanded="${expanded}">${I('panel-left',18)}<span>${expanded?(en?'Collapse':'Ringkas'):(en?'Expand':'Perluas')}</span></button>${group(['settings'])}<button type="button" class="rail-profile" data-tip-pos="right" aria-haspopup="menu" aria-expanded="false" ${wbAct('workspaceMenu')} title="${E(profileLabel)}" aria-label="${E(profileLabel)}">${who({img:'initial',name:adminName},28)}<i class="profile-status ${onlineCount?'on':''}" aria-hidden="true"></i><span class="profile-label"><b class="profile-ws">${E(D.prefs.workspace)}</b><small>${E(adminName.split(' ')[0])} · ${E(adminRole)}</small></span><span class="profile-chevron" aria-hidden="true">${I('chevron-down',13)}</span></button></div></nav>`;
+  <div class="railtail"><hr><button type="button" class="rail-action rail-notices" data-tip-pos="right" aria-haspopup="menu" aria-expanded="false" ${action('notices')} title="${E(noticeLabel)}" aria-label="${E(noticeLabel)}">${I('bell',18)}<span>${en?'Notifications':'Notifikasi'}</span>${unreadNotices?`<i class="rail-badge is-alert" aria-hidden="true">${Math.min(nCount,99)}</i>`:''}</button><button type="button" class="rail-expand" data-tip-pos="right" ${wbAct('toggleRail')} title="${E(toggleLabel)}" aria-label="${E(toggleLabel)}" aria-expanded="${expanded}">${I('panel-left',18)}<span>${expanded?(en?'Collapse':'Ringkas'):(en?'Expand':'Perluas')}</span></button>${group(['settings'])}<button type="button" class="rail-profile" data-tip-pos="right" aria-haspopup="menu" aria-expanded="false" ${wbAct('workspaceMenu')} title="${E(profileLabel)}" aria-label="${E(profileLabel)}">${who({img:'initial',name:adminName},28)}<i class="profile-status ${onlineCount?'on':''}" aria-hidden="true"></i><span class="profile-label"><b class="profile-ws">${E(D.prefs.workspace)}</b><small>${E(adminName.split(' ')[0])} · ${E(adminRole)}</small></span><span class="profile-chevron" aria-hidden="true">${I('chevron-down',13)}</span></button></div></nav>`;
 }
 function mobileNavigation() {
   const nCount=noticeCount();
@@ -4501,7 +4786,7 @@ function mobileNavigation() {
   const en=uiEn();
   const noticeLabel=unreadNotices?`${en?'Notifications':'Notifikasi'} · ${nCount}`:(en?'Notifications':'Notifikasi');
   return `<nav class="mobile-nav" aria-label="Navigasi utama">${['inbox','boards','tasks'].map(key=>navButton(key,'mobile-navitem')).join('')}
-   <button type="button" class="mobile-navitem mobile-notice-btn" ${action('notices')} aria-label="${E(noticeLabel)}">${I('bell',19)}<span>${en?'Alerts':'Notifikasi'}</span>${unreadNotices?`<i class="mobile-badge" aria-hidden="true">${Math.min(nCount,99)}</i>`:''}</button>
+   <button type="button" class="mobile-navitem mobile-notice-btn" aria-haspopup="menu" aria-expanded="false" ${action('notices')} aria-label="${E(noticeLabel)}">${I('bell',19)}<span>${en?'Alerts':'Notifikasi'}</span>${unreadNotices?`<i class="mobile-badge" aria-hidden="true">${Math.min(nCount,99)}</i>`:''}</button>
    <button type="button" class="mobile-navitem" aria-haspopup="menu" aria-expanded="false" ${wbAct('mobileMenu')} aria-label="Alat lainnya">${I('ellipsis',20)}<span>Lainnya</span></button></nav>`;
 }
 function noticeCount(){
@@ -4515,25 +4800,57 @@ function chatRows(rows=filtered(),work=workIndex()){
   if(!rows.length)return empty('search-x','Tidak ada percakapan','Ubah kata pencarian atau pilih akun lain.');
   const shown=rows.slice(0,chatListLimit);
   if(U.chat&&!shown.some(c=>c.id===U.chat)){const sel=rows.find(c=>c.id===U.chat);if(sel)shown.push(sel);}
-  const html=shown.map(c=>`<div class="chatitem ${selectionMode()?'in-selection':''}">${selectionMode()?selectInput(c):''}<button type="button" class="chatrow ${U.chat===c.id?'sel':''}" ${selectionMode()?wbAct('col:selectRow',c.id):action('chat',c.id)} ${U.chat===c.id?'aria-current="true"':''}>${who(c,38)}<span class="rowbody"><span class="line1"><b>${E(c.name)}</b><time>${E(c.time)}</time></span><span class="preview">${E(chatPreview(c))}</span><span class="rowmeta">${accountTag(c.acc)}<span class="row-owner" title="${E(c.owner)}">${E(c.owner===UNASSIGNED?uiT('Unassigned','Belum ditugaskan'):c.owner.split(' ')[0])}</span>${workBadge(c,work)}<span class="row-icons">${isPinned(c)?I('pin',11):''}${can(c,'favorites')&&(c.favorite??c.star)?I('star',11):''}${c.unread?`<i class="unread">${c.unread}</i>`:''}</span></span></span></button>${selectionMode()?'':wbBtn('chevron-down','Tindakan untuk '+c.name,'rowMenu',c.id,'rowmore')}</div>`).join('');
+  const html=shown.map(c=>`<div class="chatitem ${selectionMode()?'in-selection':''}">${selectionMode()?selectInput(c):''}<button type="button" class="chatrow ${U.chat===c.id?'sel':''}" ${selectionMode()?wbAct('col:selectRow',c.id):action('chat',c.id)} ${U.chat===c.id?'aria-current="true"':''}>${who(c,38)}<span class="rowbody"><span class="line1"><b>${E(c.name)}</b><time>${E(c.time)}</time></span><span class="chat-summary"><span class="preview">${E(chatPreview(c))}</span><span class="row-icons">${isPinned(c)?I('pin',11):''}${can(c,'favorites')&&(c.favorite??c.star)?I('star',11):''}${c.unread?`<i class="unread">${c.unread}</i>`:''}</span></span><span class="rowmeta">${accountTag(c.acc)}<span class="row-owner" title="${E(c.owner)}">${E(c.owner===UNASSIGNED?uiT('Unassigned','Belum ditugaskan'):c.owner.split(' ')[0])}</span>${workBadge(c,work)}</span></span></button>${selectionMode()?'':wbBtn('chevron-down','Tindakan untuk '+c.name,'rowMenu',c.id,'rowmore')}</div>`).join('');
   const rem=rows.length-chatListLimit;
   const more=rem>0?`<button type="button" class="btn secondary list-more-btn" ${action('moreChats')}>${uiT(`Show more (${rem} remaining)`,`Tampilkan lagi (${rem} tersisa)`)}</button>`:'';
   return html+more;
 }
-function hasActiveInboxFilter(){return U.work!=='team'||U.acc!=='all'||U.tab!=='Semua'||Boolean(U.q.trim())||Boolean(collectionState.filter)}
-function scopedUnreadCount(work=workIndex()){
-  const query=U.q.trim().toLowerCase();
+function hasActiveInboxFilter(){return U.work!=='team'||U.acc!=='all'||(U.tab!=='Semua'&&U.tab!=='Arsip')||Boolean(U.q.trim())||Boolean(collectionState.filter)}
+function inboxCategoryCounts(work){
+  const counts={'Belum dibaca':0,'Favorit':0,'Grup':0};
   const membership=listChatIds(savedList(collectionState.filter));
-  let n=0;
+  const query=U.q.trim().toLowerCase();
   for(const c of D.chats){
-    if((U.acc==='all'||c.acc===U.acc)&&(!membership||membership.includes(c.id))&&!archived(c)&&inWorkView(c,U.work,work)&&c.unread&&chatMatchesQuery(c,query))n++;
+    if((U.acc!=='all'&&c.acc!==U.acc)||archived(c)||(membership&&!membership.includes(c.id))||
+        !inWorkView(c,U.work,work)||!chatMatchesQuery(c,query))continue;
+    for(const tab of Object.keys(counts))if(matchesInboxTab(c,tab))counts[tab]++;
   }
-  return n;
+  return counts;
 }
-function listPane(){const work=workIndex(),rows=filtered(work);return `<section class="chatlist" aria-label="Kotak masuk"><div class="listhead"><div class="listtitle"><h1>Kotak masuk <span class="counter" id="chat-count" aria-live="polite" aria-label="Jumlah hasil">${rows.length}</span></h1>${selectionToggle()}${iconBtn('square-pen','Percakapan baru','newChat')}${wbBtn('ellipsis','Menu kotak masuk','inboxMenu')}</div>
-${workPicker(work)}<div class="inbox-filters"><button type="button" class="account-switch" aria-haspopup="menu" aria-expanded="false" title="Filter akun WhatsApp" ${wbAct('accountDropdown')}>${I('layers-3',15)}<span>${U.acc==='all'?'Semua akun':E(account(U.acc).name)}</span>${I('chevron-down',13)}</button>${listSwitcher()}</div>
-<label class="searchfield">${I('search',14)}<input id="search-list" placeholder="Cari percakapan…" aria-label="Cari percakapan" value="${E(U.q)}">${U.q?`<button type="button" class="search-clear" ${action('clearSearch')} aria-label="Hapus pencarian">${I('x',14)}</button>`:''}</label>
-<div class="filtertabs" role="tablist" aria-label="Filter percakapan">${inboxTabs().map(t=>`<button type="button" role="tab" aria-selected="${U.tab===t}" class="${U.tab===t?'current':''}" ${action('listTab',t)}>${t}${t==='Belum dibaca'?` <span id="unread-tab-count">${scopedUnreadCount(work)}</span>`:''}</button>`).join('')}</div><div id="filter-reset-slot">${hasActiveInboxFilter()?`<div class="filter-reset-bar"><span>Filter aktif</span><button type="button" ${action('resetInboxFilters')}>Atur ulang filter</button></div>`:''}</div>${selectionToolbar('inbox')}</div><div class="list-scroll">${chatRows(rows,work)}</div></section>`}
+function archiveRow(){
+  if(U.tab==='Arsip'){
+    return `<button type="button" class="archive-row archive-back" ${action('listTab','Semua')}>${I('chevron-left',18)}
+      <span>${uiT('Back to inbox','Kembali ke kotak masuk')}</span></button>`;
+  }
+  if(!featureAny('organize')||selectionMode())return '';
+  const unread=D.chats.filter(c=>(U.acc==='all'||U.acc===c.acc)&&archived(c)&&c.unread).length;
+  const label=uiT('Archived chats','Chat diarsipkan');
+  return `<button type="button" class="archive-row" ${action('listTab','Arsip')}>${I('archive',17)}<span>${label}</span>
+    ${unread?`<i class="unread" aria-label="${E(uiT(`${unread} unread chats`,`${unread} chat belum dibaca`))}">${unread}</i>`:''}
+    ${I('chevron-right',14)}</button>`;
+}
+function inboxScrollContent(rows,work){
+  const chats=U.tab==='Arsip'&&!rows.length
+    ? empty('archive',uiT('No archived chats found','Chat diarsipkan tidak ditemukan'),U.q?uiT('Try another search.','Coba pencarian lain.'):'')
+    : chatRows(rows,work);
+  return archiveRow()+chats;
+}
+function listPane(){
+  const work=workIndex(),rows=filtered(work),archive=U.tab==='Arsip',counts=inboxCategoryCounts(work);
+  return `<section class="chatlist" aria-label="Kotak masuk"><div class="listhead">
+    <div class="listtitle"><h1>${archive?uiT('Archived','Arsip'):'Kotak masuk'}</h1>${selectionToggle()}${iconBtn('square-pen','Percakapan baru','newChat')}${wbBtn('ellipsis','Menu kotak masuk','inboxMenu')}</div>
+    <label class="searchfield">${I('search',15)}<input id="search-list" placeholder="Cari percakapan…" aria-label="Cari percakapan" value="${E(U.q)}">${U.q?`<button type="button" class="search-clear" ${action('clearSearch')} aria-label="Hapus pencarian">${I('x',14)}</button>`:''}</label>
+    ${archive?'':`<div class="inbox-categories"><div class="filtertabs" role="group" aria-label="${uiT('Chat categories','Kategori chat')}">
+      ${inboxTabs().map(t=>`<button type="button" aria-pressed="${U.tab===t}" class="${U.tab===t?'current':''}" ${action('listTab',t)}>${t}${t==='Semua'?'':`<span data-category-count="${E(t)}" ${counts[t]?'':'hidden'}>${counts[t]}</span>`}</button>`).join('')}
+      </div>${listSwitcher()}${collectionState.filter?`<span class="active-list-filter" title="${E(savedList(collectionState.filter)?.name||'')}">${E(savedList(collectionState.filter)?.name||'')}</span>`:''}</div>`}
+    <div class="inbox-filters">${archive?'':workPicker(work)}<button type="button" class="account-switch" aria-haspopup="menu" aria-expanded="false" title="Filter akun WhatsApp" ${wbAct('accountDropdown')}>${I('layers-3',15)}<span>${U.acc==='all'?'Semua akun':E(account(U.acc).name)}</span>${I('chevron-down',13)}</button></div>
+    <div id="filter-reset-slot">${inboxResetMarkup()}</div>${selectionToolbar('inbox')}</div>
+    <div class="list-scroll">${inboxScrollContent(rows,work)}</div></section>`;
+}
+function inboxResetMarkup(){
+  if(!hasActiveInboxFilter())return '';
+  return `<div class="filter-reset-bar"><button type="button" ${action('resetInboxFilters')}>${uiT('Clear filters','Hapus filter')}</button></div>`;
+}
 function message(m,c,justSent=false){
   const mine=m.kind==='out';
   const title=m.revoked?'<em>Pesan telah dihapus</em>':E(m.text);
@@ -4577,7 +4894,7 @@ ${wbBtn('search','Cari di percakapan','wa:find')}${wbBtn('sparkles','Buka panel 
 ${workActions(c)}<div class="timeline-panel"><div class="thread-scroll" data-cid="${E(c.id)}">
 <div class="msgs">${timelineHtml||empty('message-circle','Percakapan baru','Tulis pesan pertama di bawah.')}</div></div>
 <button type="button" class="latest-message" aria-label="Ke pesan terbaru" title="Ke pesan terbaru" ${wbAct('latestMessage')} hidden>${I('chevron-down',19)}</button></div>
-${task?`<button type="button" class="promise-strip" ${action('taskView',task.id)} title="${E(task.text)}">${I('calendar-clock',14)}<b>Janji</b><span>${E(task.text)}</span><small>${E(formatDate(task.due))}</small>${I('chevron-right',12)}</button>`:''}
+${nextTaskButton(task)}
 ${pickFor(c)?selectionFooter(c):composer(c,note,sender)}</section>`;
 }
 function composer(c,note,sender){
@@ -4625,6 +4942,7 @@ function render(){
  const restoreFocus=appFocus();
  keepThreadPosition();
  const oldTool=$('.toolpane .page-scroll');if(oldTool&&desk.navigated)desk.toolScroll[desk.navigated]=oldTool.scrollTop;
+ const railTop=$('.railnav')?.scrollTop||0;
  const left=$('.list-scroll')?.scrollTop||0,oldAgent=$('.agent-scroll');if(oldAgent?.dataset?.agent)desk.assistantScroll[oldAgent.dataset.agent]=oldAgent.scrollTop;
  const c=active();const opened=U.page!=='inbox';desk.navigated=U.page;
  const needList=(!opened&&!desk.focus)||(opened&&!desk.toolMax&&window.innerWidth>=1180);
@@ -4632,6 +4950,7 @@ function render(){
  const needInspector=opened?Boolean(U.side&&c):Boolean(c&&!desk.focus&&(!desk.hidden||U.side));
  $('#app').innerHTML=`<div class="studio"><div class="deskmain">${rail()}<main class="panes ${opened?('has-tool'+(desk.toolMax?' tool-max':'')):''} ${desk.focus&&!opened?'focus-thread':''} ${desk.hidden?'no-inspector':''} mobile-${U.mobile}">${needList?listPane():''}${needThread?(c?thread(c):`<section class="thread">${empty('messages-square','Pilih percakapan','Gunakan inbox atau buat percakapan baru.')}</section>`):''}${opened?toolPane():''}${needInspector?inspector(c):''}</main></div>${mobileNavigation()}</div>`;
  if($('.list-scroll'))$('.list-scroll').scrollTop=left;
+ if($('.railnav'))$('.railnav').scrollTop=railTop;
  if(c&&needThread){autosizeComposer();restoreThreadPosition(desk.scroll.get(c.id)??null)}
  if(c&&needInspector&&$('.agent-scroll'))$('.agent-scroll').scrollTop=desk.assistantScroll[c.id]||0;
  if(opened&&$('.toolpane .page-scroll'))$('.toolpane .page-scroll').scrollTop=desk.toolScroll[U.page]||0;
@@ -4667,25 +4986,28 @@ function appFocus() {
 function updateChatList(resetScroll=true) {
  if(popupSource)closePopup();
  const list=$('.list-scroll');
- const count=$('#chat-count');
- const unreadEl=$('#unread-tab-count');
  const slot=$('#filter-reset-slot');
  const work=workIndex();
  const picker=$('#work-view');
  if(picker)picker.innerHTML=workOptions(work);
- if(list||count){
-   const rows=filtered(work);
-   if(list){const top=list.scrollTop;list.innerHTML=chatRows(rows,work);list.scrollTop=resetScroll?0:top;}
-   if(count)count.textContent=rows.length;
+ if(list){
+   const top=list.scrollTop;
+   list.innerHTML=inboxScrollContent(filtered(work),work);
+   list.scrollTop=resetScroll?0:top;
+   const counts=inboxCategoryCounts(work);
+   for(const el of list.closest('.chatlist').querySelectorAll('[data-category-count]')){
+     const count=counts[el.dataset.categoryCount];
+     el.textContent=count;
+     el.hidden=!count;
+   }
  }
- if(unreadEl)unreadEl.textContent=scopedUnreadCount(work);
  const clearBtn=$('.chatlist .search-clear');
  const field=$('.chatlist .searchfield');
  if(field){
    if(U.q&&!clearBtn)field.insertAdjacentHTML('beforeend',`<button type="button" class="search-clear" ${action('clearSearch')} aria-label="Hapus pencarian">${I('x',14)}</button>`);
    else if(!U.q&&clearBtn)clearBtn.remove();
  }
- if(slot)slot.innerHTML=hasActiveInboxFilter()?`<div class="filter-reset-bar"><span>Filter aktif</span><button type="button" ${action('resetInboxFilters')}>Atur ulang filter</button></div>`:'';
+ if(slot)slot.innerHTML=inboxResetMarkup();
 }
 
 /* Floating WhatsApp-style hover overlay tooltips for all icon buttons */
@@ -4837,8 +5159,8 @@ function registry(entities=false,c=active()){
  add('sim','Simulasikan pesan masuk','Operasi','play',act('simulate'),'uji auto reply');
  add('shortcuts','Pintasan keyboard','Tampilan layar','square-terminal',showKeys,'bantuan keyboard navigasi');
  add('filter','Filter akun inbox','Kotak masuk','list-filter',act('accountsFilter'));
- for(const [key,label,tab,icon] of [['unreadList','Chat belum dibaca','Belum dibaca','circle-dot'],['favoriteList','Chat favorit','Favorit','star'],['groupList','Daftar chat grup','Grup','users-round'],['archivedList','Buka arsip chat','Arsip','archive']]){
-  if(inboxTabs().includes(tab))add(key,label,'Kotak masuk',icon,()=>{if(tab==='Arsip')U.work='team';U.tab=tab;U.mobile='list';go('inbox')});
+ for(const [key,label,tab,icon] of [['unreadList','Chat belum dibaca','Belum dibaca','circle-dot'],['favoriteList','Chat favorit','Favorit','star'],['groupList','Chat grup','Grup','users-round'],['archivedList','Buka arsip chat','Arsip','archive']]){
+  if(tab==='Arsip'?featureAny('organize'):inboxTabs().includes(tab))add(key,label,'Kotak masuk',icon,act('listTab',tab));
  }
  for(const key of Object.keys(WORK_VIEWS))add('work-'+key,workLabel(key),'Kotak masuk','inbox',()=>selectWorkView(key));
  add('notices','Lihat notifikasi','Tampilan layar','bell',act('notices'));
@@ -4931,9 +5253,9 @@ const menuGroups={
  context:[['Penanganan','owner','status','labels','task','handover','note'],['Chat','pinChat','archiveChat','favorite','markUnread','markRead','find'],['Detail','details','groupInfo','assistant','copyChat','moreChat','deleteChat']],
  moreChat:[['Pesan dan media','msg','starred','gallery','temporary'],['Pengaturan percakapan','mode','order','sim']],
  composerMenu:[['Tulis','schedule','quick','suggest','note','attachments','snippet']],
- inboxMenu:[['Kotak masuk','jump','create','newGroup','selectChats','module-lists','filter','archivedList','favoriteList','groupList'],['Pengaturan','add-account','features','module-settings']],
+ inboxMenu:[['','newGroup','add-account']],
  rowMenu:[['Chat','openRow','pinChat','archiveChat','favorite','markUnread','markRead']],
- mobileMenu:[['Akses cepat','wsMenu','cmdPalette','notices'],['Ruang kerja','jump','module-contacts','module-lists','module-shift','module-ops','module-ai','module-rules','module-reports'],['Pengaturan','features','module-settings','shortcuts']]
+ mobileMenu:[['Akses cepat','wsMenu','cmdPalette'],['Ruang kerja','jump','module-contacts','module-lists','module-shift','module-ops','module-ai','module-rules','module-reports'],['Pengaturan','features','module-settings','shortcuts']]
 };
 function popupItem(icon,title,key,tail='') {
  return `<button type="button" role="menuitem" class="${key==='deleteChat'?'danger-item':''}" ${wbAct('popRun',key)}>${icon?I(icon,15):''}<span>${E(title)}</span>${tail}</button>`;
@@ -4999,28 +5321,19 @@ function placePopup(anchor,popup,point=popupPoint){
 function openWorkspaceMenu(anchor){
  ensureGovernance();
  const activeAdm=currentAdmin();
- const en=uiEn();
- const onlineCount=D.accounts.filter(a=>a.online).length;
- const headerHtml=`<div class="pop-admin-card"><img class="pop-ws-logo" src="${window.__SELA_ASSETS__['assets/sela.svg']}" alt="" width="22" height="22"><div><b class="pop-ws-name">${E(D.prefs.workspace)}</b><small>${onlineCount}/${D.accounts.length} ${en?'accounts connected':'akun terhubung'}</small></div><span class="mode-demo" title="${E(en?'Local demo mode · no real WhatsApp messages are sent':'Mode demo lokal · tidak mengirim pesan WhatsApp asli')}">Demo · v0.5.1</span></div>`;
- const acctRows=[
-   ['acc-all','layers-3',en?'All accounts':'Semua akun',()=>runAction('filterAccount','all'),U.acc==='all'?I('check',14):''],
-   ...D.accounts.map(a=>['acc-'+a.id,a.icon,a.name,()=>runAction('filterAccount',a.id),`<span class="tiny-status ${a.online&&a.authState==='connected'?'on':''}">${accountStatusMeta(a).label}</span>`])
- ];
- const adminRows=D.team.map(m=>[
-   'act-as-'+m.name,'user-round',`${m.name} (${roleLabel(m.role)})`,()=>runAction('switchAdmin',m.name),m.name===activeAdm?I('check',14):''
+ const label=uiT('Workspace','Ruang kerja');
+ const headerHtml=`<div class="pop-admin-card"><img class="pop-ws-logo" src="${window.__SELA_ASSETS__['assets/sela.svg']}" alt="" width="28" height="28"><div><b class="pop-ws-name">${E(D.prefs.workspace)}</b><small>${E(activeAdm)} · ${E(roleLabel(currentRole()))}</small></div></div>`;
+ const adminRows=D.team.map(member=>[
+   member.id,'user-round',member.name,()=>runAction('switchAdmin',member.name),
+   member.name===activeAdm?I('check',14):`<small>${E(roleLabel(member.role))}</small>`
  ]);
- actionMenu(anchor,'workspaceMenu',en?'Workspace & access':'Ruang kerja & akses',[
-   [en?'Acting as (role preview)':'Bertindak sebagai (pratinjau peran)',adminRows],
-   [en?'WhatsApp accounts':'Akun WhatsApp',acctRows],
-   [en?'Quick settings':'Pengaturan cepat',[
-     ['ws-acc','smartphone',en?'Manage accounts & access':'Kelola akun & akses',()=>runAction('settingsTab','Akun')],
-     ['ws-team','users-round',en?'Team & permissions':'Tim & izin akses',()=>runAction('settingsTab','Profil')],
-     ['ws-feat','sliders-horizontal',en?'WhatsApp features':'Fitur WhatsApp',()=>runAction('settingsTab','Fitur WhatsApp')],
-     ['ws-theme','sun',(D.prefs.theme||'dark')==='light'?(en?'Dark mode':'Mode gelap'):(en?'Light mode':'Mode terang'),()=>setTheme((D.prefs.theme||'dark')==='light'?'dark':'light')],
-     ['ws-lang','compass',D.prefs.language==='id'?'Switch to English':'Bahasa Indonesia',()=>{D.prefs.language=D.prefs.language==='id'?'en':'id';document.documentElement.lang=D.prefs.language;save();render()}],
-     ['ws-backup','download',en?'Export JSON backup':'Ekspor cadangan JSON',()=>runAction('exportWorkspace','')],
-     ['ws-fs','maximize',document.fullscreenElement?(en?'Exit fullscreen':'Keluar layar penuh'):(en?'Browser fullscreen':'Layar penuh browser'),()=>fullScreen()],
-     ['ws-keys','circle-help',en?'Keyboard shortcuts':'Pintasan keyboard',()=>showKeys(),'<kbd>?</kbd>']
+ actionMenu(anchor,'workspaceMenu',label,[
+   [uiT('Preview as','Pratinjau sebagai'),adminRows],
+   ['',[
+     ['ws-appearance','sun',uiT('Appearance','Tampilan'),()=>runAction('settingsTab','Tampilan')],
+     ['ws-team','users-round',uiT('Team & access','Tim & akses'),()=>runAction('settingsTab','Profil')],
+     ['ws-versions','layers-2',uiT('Sela versions','Versi Sela'),()=>window.location.assign('https://eddrickowen.github.io/sela-ruang-admin/versions/')],
+     ['ws-keys','circle-help',uiT('Keyboard shortcuts','Pintasan keyboard'),()=>showKeys(),'<kbd>?</kbd>']
    ]]
  ],'workspace-popup',headerHtml);
 }
@@ -5050,7 +5363,7 @@ function openPopup(anchor,type,target=active(),point=null){
      const r=rows.get(k);
      return popupItem(r.icon,r.title,k);
    }).join('')}</div>`
- ).join('')+`<button type="button" class="allcommands" role="menuitem" ${action('search')}>${I('square-terminal',15)}Semua perintah <kbd>${keyHint()}</kbd></button>`;
+ ).join('')+(type==='mobileMenu'?'':`<button type="button" class="allcommands" role="menuitem" ${action('search')}>${I('square-terminal',15)}Semua perintah <kbd>${keyHint()}</kbd></button>`);
  mountPopup(anchor,type,type==='rowMenu'?'Tindakan untuk '+target.name:anchor.getAttribute('aria-label')||'Menu',markup,rows,'',point);
 }
 function workspaceAction(el){const key=el.dataset.w,id=el.dataset.id;
@@ -5061,6 +5374,7 @@ function workspaceAction(el){const key=el.dataset.w,id=el.dataset.id;
  if(key==='jump'){openJump();return}
  if(key==='jumpPage'){if(modal.open)closeModal();go('jump');return}
  if(key==='workspaceMenu'){openWorkspaceMenu(el);return}
+ if(key==='closePopup'){closePopup(true);return}
  if(key==='focus'){toggleFocus();return}
  if(key==='shortcuts'){showKeys();return}
  if(key==='toggleRail'){D.prefs.railExpanded=!railExpanded();save();render();return}
@@ -5141,11 +5455,7 @@ modal.addEventListener('close',()=>{
 });
 window.addEventListener('resize',()=>{
  closePopup();
- let needRender=$('.rail')?.classList.contains('expanded')!==railExpanded();
- if(typeof D.prefs.inspectorHidden!=='boolean'){
-   const next=window.innerWidth<1520;
-   if(desk.hidden!==next){desk.hidden=next;needRender=true;}
- }
+ let needRender=false;
  if(U.page!=='inbox'&&!desk.toolMax&&Boolean($('.chatlist'))!==(window.innerWidth>=1180)){
    needRender=true;
  }
@@ -5290,15 +5600,17 @@ function setFeature(key, value) {
   $(selector)?.focus();
 }
 function inboxTabs() {
-  return ['Semua','Belum dibaca',...(featureAny('favorites')?['Favorit']:[]),'Grup',...(featureAny('organize')?['Arsip']:[])];
+  return ['Semua','Belum dibaca',...(featureAny('favorites')?['Favorit']:[]),'Grup'];
 }
 function chatVisible(c) {
-  if(U.acc!=='all' && c.acc!==U.acc) return false;
-  if(U.tab==='Arsip') return Boolean(archived(c));
+  return (U.acc==='all'||c.acc===U.acc)&&matchesInboxTab(c,U.tab);
+}
+function matchesInboxTab(c,tab) {
+  if(tab==='Arsip') return Boolean(archived(c));
   if(archived(c)) return false;
-  if(U.tab==='Belum dibaca') return Boolean(c.unread);
-  if(U.tab==='Favorit') return can(c,'favorites') && Boolean(c.favorite ?? c.star);
-  if(U.tab==='Grup') return c.group;
+  if(tab==='Belum dibaca') return Boolean(c.unread);
+  if(tab==='Favorit') return can(c,'favorites') && Boolean(c.favorite ?? c.star);
+  if(tab==='Grup') return c.group;
   return true;
 }
 const isExpired = m => Boolean(m.expiresAt && m.expiresAt<=Date.now());
@@ -6236,7 +6548,14 @@ function selectionToolbar(source){
 }
 function listSwitcher(){
   const current=savedList(collectionState.filter);
-  return `<button type="button" class="list-switch" aria-haspopup="menu" title="Filter daftar percakapan" ${wbAct('col:filterMenu')}>${current?listDot(current):I('folder',15)}<span>${E(current?.name||'Semua daftar')}</span>${I('chevron-down',13)}</button>`;
+  const label=current
+    ? uiT('Filter by saved list: '+current.name,'Filter daftar tersimpan: '+current.name)
+    : uiT('Filter by saved list','Filter daftar tersimpan');
+  const inInbox=U.page!=='contacts';
+  return `<button type="button" class="list-switch ${current?'is-filtered':''}" aria-haspopup="menu" aria-expanded="false" aria-label="${E(label)}" title="${E(label)}" ${wbAct('col:filterMenu')}>
+    ${current?listDot(current):I('list-filter',15)}
+    ${!inInbox?`<span>${E(current?.name||uiT('All saved lists','Semua daftar tersimpan'))}</span>`:''}
+    ${I('chevron-down',12)}</button>`
 }
 function collectionMembersHtml(current){
   const query=collectionState.memberSearch.trim().toLowerCase();
@@ -6262,7 +6581,7 @@ function collectionPage(){
     ${collectionButton('square-check',selectionMode()?'Selesai memilih':'Pilih beberapa','toggle')}</details>
     ${listTimeline(current)}</section>`:
     empty('folder','Belum ada daftar','Buat daftar untuk mengelompokkan percakapan dan kontak.');
-  return wrap(heading('Daftar',uiT('Group messages, files and tasks by day across accounts.','Kelompokkan pesan, berkas dan tugas lintas akun per hari.'),collectionButton('plus','Daftar baru','new','','primary')),
+  return wrap(heading('Daftar tersimpan',uiT('Group messages, files and tasks by day across accounts.','Kelompokkan pesan, berkas dan tugas lintas akun per hari.'),collectionButton('plus','Daftar baru','new','','primary')),
     `<div class="collection-layout"><nav class="collection-tabs" aria-label="Daftar tersimpan">${rail}</nav>${detail}</div>`);
 }
 function editList(list,selected=false){
@@ -6292,12 +6611,14 @@ function openList(id){
   go('inbox');
 }
 function collectionFilterMenu(anchor){
-  actionMenu(anchor,'collection-filter','Filter daftar',[['Daftar',[
-    ['all-lists','layers-3','Semua daftar',()=>openList(''),!collectionState.filter?I('check',15):''],
+  const label=uiT('Saved lists','Daftar tersimpan');
+  actionMenu(anchor,'collection-filter',label,[[label,[
+    ['all-lists','layers-3',uiT('No list filter','Tanpa filter daftar'),()=>openList(''),!collectionState.filter?I('check',15):''],
     ...D.collections.map(list=>[list.id,'folder',list.name,()=>openList(list.id),collectionState.filter===list.id?I('check',15):''])
   ]],['',[
     ...(collectionState.filter?[['timeline','calendar-clock',uiT('View by day','Lihat per hari'),()=>openTimeline(collectionState.filter)]]:[]),
-    ['manage-lists','settings-2','Kelola daftar',()=>go('lists')]]]]);
+    ...(!isViewer()?[['new-list','plus',uiT('New saved list','Daftar baru'),()=>editList()]]:[]),
+    ['manage-lists','folder',uiT('Manage saved lists','Kelola daftar'),()=>go('lists')]]]],'list-picker');
 }
 function collectionMembers(list){
   if(!list)return;
@@ -6721,11 +7042,12 @@ function navigateToChat(cid,mid='',preview=false){
   if(mid&&!m)return false;
   if(preview&&(!can(c,'media')||!attachmentSource(m?.file)))return false;
   closeModal();closePopup();
+  const changedArchive=(U.tab==='Arsip')!==Boolean(archived(c));
   collectionState.filter='';
   U.work='team';U.acc='all';U.tab=archived(c)?'Arsip':'Semua';U.q='';
   openChat(c.id);
-  refreshJumpScope();
-  updateChatList(false);
+  if(changedArchive)render();
+  else{refreshJumpScope();updateChatList(false);}
   if(m){
     requestAnimationFrame(()=>{
       const row=messageRow(m.id);
@@ -6745,6 +7067,7 @@ function refreshJumpScope(){
   if(accountName)accountName.textContent='Semua akun';
   if(search)search.value='';
   if(list)list.outerHTML=listSwitcher();
+  $('.active-list-filter')?.remove();
   for(const button of document.querySelectorAll('.filtertabs [data-act="listTab"]')){
     const current=button.dataset.id===U.tab;
     button.classList.toggle('current',current);
@@ -8029,6 +8352,8 @@ const localeData={
 // === english.js ===
 // UI labels are localized at the presentation boundary. Stored workflow keys stay stable.
 const interfaceEnglish={
+  'Daftar tersimpan':'Saved lists','Chat grup':'Group chats',
+
   'Akses cepat':'Quick access','Tampilan layar':'View','dari ruang kerja lokal ini?':'from this local workspace?','Akun chat':'Account','Ringkasan':'Overview','Pekerjaan':'Work','Demo lokal':'Local demo','Media & berkas · Alt J':'Media & files · Alt J','Media & berkas':'Media & files','Ruang kerja & akun':'Workspace & accounts','Akun terhubung':'Connected accounts','Preferensi cepat':'Quick preferences','Mode gelap':'Dark mode','Mode terang':'Light mode','Pengaturan ruang kerja':'Workspace settings','Hapus pencarian':'Clear search','Akun WhatsApp chat ini':'WhatsApp account for this chat','Pilih nomor WhatsApp pengirim':'Choose sending WhatsApp number','Tulis balasan… (ketik / untuk balasan cepat)':'Type a message… (type / for quick replies)','Tulis catatan untuk tim… (tidak dikirim ke pelanggan)':'Write a team note… (never sent to customer)','Hanya tim · Tidak dikirim ke pelanggan':'Team only · Never sent to customer','Pintasan balasan cepat':'Quick reply shortcuts','Aktifkan atau sembunyikan fitur WhatsApp':'Enable or hide WhatsApp features','Tambahkan akun WhatsApp':'Add WhatsApp account','Filter akun WhatsApp':'Filter WhatsApp accounts','Filter daftar percakapan':'Filter chat lists','Stiker WebP':'WebP sticker','Tindak lanjut':'Follow-up','Kotak masuk & daftar':'Inbox & lists','Pesan & keamanan':'Messaging & safety','Media & berbagi':'Media & sharing','Ikuti default (aktif)':'Follow default (on)','Ikuti default (mati)':'Follow default (off)','Resi belum terverifikasi':'Tracking unverified','Catatan & tugas':'Notes & tasks','Hapus percakapan':'Delete chat','Lepas tautan':'Unlink order','Tautan pesanan dilepas':'Order unlinked','Nomor pesanan (kosongkan untuk lepas tautan)':'Order number (leave blank to unlink)','Percakapan dihapus':'Chat deleted','Hapus kelompok':'Delete group','Kelompok pesan dihapus':'Message group deleted','Ketuk pilihan untuk memilih':'Tap an option to vote','Salin nomor':'Copy number','Buka chat':'Open chat','Hapus untuk semua orang':'Delete for everyone','Konfirmasi hapus untuk semua orang':'Confirm delete for everyone','Hanya menyembunyikan pesan di ruang kerja ini':'Only hides the message in this workspace','Menghapus pesan di sisi pelanggan juga (perlu konfirmasi)':'Removes the message for the customer too (requires confirmation)','Pesan ini akan ditarik untuk pelanggan dan tidak dapat dikembalikan.':'This message will be removed for the customer and cannot be undone.','Pesan dihapus untuk saya':'Message deleted for me','Pesan dihapus untuk semua orang':'Message deleted for everyone','Dibaca':'Mark read','Admin':'Assign','Arsip':'Archive','Sertakan arsip':'Include archived','Sembunyikan arsip':'Hide archived','Ulasan mutu dihapus':'Quality review deleted','Alat MCP (Demo lokal)':'MCP tools (Local demo)','Konteks dibatasi ke chat terpilih · Simulasi lokal.':'Context limited to selected chat · Local simulation.','Saat dimatikan, Enter membuat baris baru. Gunakan tombol Kirim atau Ctrl/⌘+Enter untuk mengirim.':'When off, Enter adds a new line. Use Send or Ctrl/⌘+Enter to send.','Semua perubahan lokal akan dikembalikan ke data contoh bawaan (tema dan bahasa tetap disimpan).':'All local changes will be restored to default demo data (theme and language are kept).','Buka Media & berkas (Lompat)':'Open Media & files (Jump)','Cari di percakapan ini':'Search in this chat','Kirim balasan':'Send','Enter / Ctrl Enter':'Enter / Ctrl+Enter','Balasan cepat otomatis':'Quick reply autocomplete','/ atau Tab':'/ or Tab','Pintasan keyboard':'Keyboard shortcuts','Pintasan keyboard · ?':'Keyboard shortcuts · ?','Cari, lompat, atau jalankan perintah…':'Search, jump, or run a command…','Mode demo lokal · tidak mengirim pesan WhatsApp asli':'Local demo mode · no real WhatsApp messages are sent','Fokus':'Focus','Akhiri fokus':'Exit focus','Fokus ke percakapan · F':'Focus mode · F','Akhiri fokus · Esc':'Exit focus · Esc','Toggle conversation details · ]':'Toggle details panel · ]','Chat di samping':'Split chat','Perluas':'Full view','Kembali ke kotak masuk':'Back to Inbox','Beralih mode fokus':'Toggle focus mode','Buka atau tutup panel detail':'Toggle details panel','Ganti balasan / catatan internal':'Switch reply / internal note','Pilih nomor WhatsApp pengirim untuk balasan berikutnya.':'Choose which WhatsApp number to send your next reply from.','Pengirim aktif':'Current sender','Pengirim aktif · Akun utama chat':'Current sender · Primary chat line','Kembalikan ke akun utama chat':'Switch back to primary chat line','Terhubung · Kirim balasan dari nomor ini':'Connected · Send replies from this number','Terputus · Aktifkan di Pengaturan':'Disconnected · Reconnect in Settings','Masukkan nama kontak':'Enter a contact name','Isi pekerjaan dan tenggat waktu':'Enter task description and due date','Masukkan minimal satu label':'Enter at least one label','Pilih percakapan terlebih dahulu':'Select a conversation first','Masukkan nama akun':'Enter an account name','Belum ada percakapan untuk disimulasikan':'No chats available to simulate','Masukkan nama grup':'Enter a group name','Masukkan nama kelompok':'Enter a group name','Belum ada serah terima':'No handovers yet','Tindakan pesan':'Message actions','Beri reaksi':'React','Menu kotak masuk':'Inbox menu','Semua fitur dan tindakan':'All features and actions','Layar penuh':'Fullscreen','Profil head admin':'Head admin profile','Modul ruang kerja':'Workspace modules','Navigasi utama':'Primary navigation','Alat lainnya':'More tools','Tampilan detail':'Detail views','Tab panel':'Inspector tabs','Panel percakapan':'Conversation panel','Daftar percakapan':'Chat list','Mode penulisan':'Composer mode','Buat percakapan baru terlebih dahulu untuk menjalankan simulasi.':'Create a new chat first to run a simulation.','Buat percakapan baru terlebih dahulu untuk menyiapkan serah terima.':'Create a new chat first to prepare a handover.','Buat percakapan baru terlebih dahulu untuk membuat kelompok otomatis.':'Create a new chat first to create a smart group.','Buat percakapan baru terlebih dahulu untuk menggunakan alat media.':'Create a new chat first to use media tools.','Belum ada percakapan untuk diuji':'No chats available to test','Buat tugas':'Create task','Balas cepat':'Quick reply','Chat pribadi':'Direct chat','Gudang':'Warehouse','Belum ada tugas terbuka.':'No open tasks.','Ke pesan terbaru':'Jump to latest message','Tautan disalin':'Link copied','Dijeda':'Paused','Hapus untuk saya':'Delete for me','Rincian tugas':'Task details','Keluarkan':'Remove','Bagikan lokasi':'Share location','Kanban kontak':'Contact board','Kanban percakapan':'Chat board','Alat MCP':'MCP tools','Ajukan serah terima':'Request handover','Sesi akun dijeda. Draf disimpan.':'Account disconnected. Draft saved.','Kotak masuk':'Inbox','Papan Kanban':'Kanban boards','Kontak':'Contacts','Daftar':'Lists','Daftar baru':'New list','Lompat':'Jump','Lompat ke':'Jump to','Tugas':'Tasks','Tugas & janji':'Tasks and reminders','Operasi':'Operations','Asisten':'Assistant','Asisten AI':'AI assistant','Detail':'Details','Otomasi':'Automations','Laporan':'Reports','Setelan':'Settings','Pengaturan':'Settings','Perintah':'Commands','Ruang privat':'Private workspace','Semua akun':'All accounts','Semua':'All','Belum dibaca':'Unread','Favorit':'Favorites','Grup':'Groups','Arsip':'Archived','Disematkan':'Pinned','Semua daftar':'All lists','Percakapan':'Chats','Serah terima':'Handover','Baru':'New','Ditangani':'In progress','Menunggu':'Waiting','Selesai':'Done','Pengiriman':'Shipping','Pesanan':'Orders','Langganan':'Returning customer','Pelanggan':'Customer','Prospek':'Lead','Belum ditugaskan':'Unassigned','Tampilan':'Appearance','Gelap':'Dark','Terang':'Light','Sistem':'System','Akun':'Accounts','Profil':'Profile','Fitur':'Features','Pintasan':'Shortcuts','Tindakan':'Actions','Balasan':'Message','Catatan internal':'Internal note','Catatan':'Notes','Bantu balas':'Draft with AI','Simpan catatan':'Save note','Tulis balasan…':'Type a message…','Tulis catatan untuk tim…':'Write a team note…','Riwayat percakapan':'Chat history','Janji':'Reminder','Referensi pesanan':'Order reference','Balas':'Reply','Teruskan':'Forward','Bintangi pesan':'Star message','Hapus bintang':'Unstar message','Hapus pesan':'Delete message','Edit pesan':'Edit message','Tanya AI':'Ask AI','Pin kutipan':'Pin quote','Lepas pin kutipan':'Unpin quote','Buat tugas dari pesan':'Create task from message','Cari atau jalankan perintah…':'Search or run a command…','Cari percakapan…':'Search chats…','Cari perintah, kontak, atau pesan…':'Search messages, files, groups or commands…','Perintah ruang kerja':'Jump to','Jalankan':'Open','Pilih':'Select','Tutup dialog':'Close dialog','Batal':'Cancel','Simpan':'Save','Tutup':'Close','Hanya tim':'Team only','Media dan dokumen':'Media and documents','Gambar':'Images','Berkas':'Files','Ke pesan':'Go to message','Unduh':'Download','Tautan':'Link','Buka PDF':'Open PDF','Diedit':'Edited','Simulasi lokal':'Local simulation','Pengaturan percakapan':'Chat settings','Aksi cepat':'Quick actions','Tindakan cepat':'Quick actions','Konteks aktif':'Current chat','Pesanan terkait':'Linked order','Belum ada':'None yet','Cari anggota…':'Search members…','Pengiriman hari ini':'Today’s shipments','Tim':'Team','Stok':'Stock','Terbuka':'Open','Notifikasi':'Notifications','SOP':'SOP','MCP':'MCP','Sela':'Sela','WhatsApp':'WhatsApp','Demo':'Demo','Inbox':'Inbox','Kanban':'Kanban','Shift':'Shift','PDF':'PDF','AI':'AI','WIB':'WIB','aktif':'active','hasil':'results','akun terhubung':'accounts connected','Grup WhatsApp':'WhatsApp group','Lainnya':'More','Tanya tentang chat ini…':'Ask about this chat…','Penjualan':'Sales','Retur':'Returns','Lihat semua':'View all','Daftar tersimpan':'Saved lists','Tugas dan janji':'Tasks and reminders','Mode AI':'AI mode','Hasil perintah':'Search results','Cari perintah, kontak, atau pesan':'Search commands, contacts or messages','Tugas & Janji':'Tasks and reminders','Ringkas percakapan':'Summarize chat','Siapkan draf balasan':'Draft a reply','Lihat tindak lanjut':'View follow-ups','Riwayat asisten':'Assistant history','Gunakan draf':'Use draft','Tampilkan lebih banyak':'Show more','Status':'Status','SLA':'SLA','Label':'Label','Mati':'Off','Bantu admin':'Assist admin','Hapus':'Delete','Hapus tugas':'Delete task','Ekspor CSV':'Export CSV','Unggah file CSV':'Upload CSV file','Unduh template CSV':'Download CSV template','Impor pesanan & kontak CSV':'Import orders & contacts (CSV)','Unggah file CSV atau tempel data. Mendukung kolom akun, kontak, pesanan, telepon, label, status, dan admin.':'Upload a CSV file or paste data. Supports account, contact, order, phone, label, status, and admin columns.','Data CSV (mendukung koma atau titik koma)':'CSV data (supports comma or semicolon)','Buat kontak/percakapan baru otomatis jika belum ada':'Automatically create new contact/chat if not found','Tidak ada baris baru untuk diterapkan.':'No new rows to apply.','Tidak ada baris valid untuk diterapkan':'No valid rows to apply','Template CSV diunduh':'CSV template downloaded','Masukkan header dan minimal satu baris data CSV':'Enter a header and minimal one CSV data row','Header wajib memuat akun/account, kontak/contact, dan pesanan/order (atau telepon/phone)':'Header must include account, contact, and order (or phone)','Gagal membaca file CSV':'Failed to read CSV file','Cadangan & data tim':'Team data & backup','Ekspor cadangan JSON':'Export JSON backup','Impor cadangan JSON':'Import JSON backup','Atur ulang demo':'Reset demo','Kosongkan data demo':'Start clean workspace','Konfirmasi atur ulang':'Confirm reset','Mulai ruang kerja kosong':'Start clean workspace','Atur ulang data demo':'Reset demo data','Semua perubahan lokal akan dikembalikan ke data contoh bawaan.':'All local changes will be restored to the default demo data.','Hapus semua percakapan, tugas, dan kasus contoh agar siap dipakai tim Anda (akun dan pengaturan tetap disimpan).':'Remove all sample chats, tasks, and cases so your team can start fresh (accounts and settings are kept).','Data demo dikembalikan':'Demo data restored','Ruang kerja siap digunakan tim':'Workspace cleared and ready for your team','Cadangan ruang kerja diunduh':'Workspace backup downloaded','Data ruang kerja berhasil diimpor':'Workspace data imported','Format file cadangan tidak valid':'Invalid backup file format','Gagal membaca file JSON':'Failed to read JSON file','Kontak diekspor ke CSV':'Contacts exported to CSV','Laporan diekspor ke CSV':'Report exported to CSV','Kontak baru':'New contact','Siap diperbarui':'Ready to update','Sudah cocok':'Already matched','Duplikat':'Duplicate','Akun tidak ditemukan':'Account not found','Nama kontak kosong':'Missing contact name','Kontak belum ada':'Contact not found','Kelola ruang kerja, data tim, dan preferensi.':'Manage workspace, team data, and preferences.','Ringkasan berdasarkan data yang tersimpan di ruang kerja ini.':'Summary based on the data stored in this workspace.','Anggota tim':'Team members','Kelola daftar admin untuk penugasan chat, tugas, dan impor CSV.':'Manage team members for chat assignments, tasks, and CSV imports.','Nama anggota tim baru':'New team member name','Tambah nama anggota tim…':'Add team member name…','Tambah anggota':'Add member','Anggota tim ditambahkan':'Team member added','Anggota tim dihapus':'Team member removed','Nama anggota sudah ada':'Team member already exists','Minimal satu anggota tim harus tersimpan':'At least one team member must remain','Urungkan':'Undo','Tindakan dibatalkan':'Action undone','Filter aktif':'Filters active','Atur ulang filter':'Reset filters','Hapus akun':'Delete account','Hapus aturan':'Delete rule','Konfirmasi hapus':'Confirm delete','Akun dihapus':'Account deleted','Aturan dihapus':'Rule deleted','Tugas dihapus':'Task deleted','Pintasan dihapus':'Shortcut deleted','Kasus dihapus':'Case deleted','Insiden dihapus':'Incident deleted','Agenda rutin dihapus':'Routine deleted','Tampilkan chat di samping':'Show chat beside','Perluas alat':'Expand tool','Belum ada kasus operasional':'No operational cases yet','Belum ada aktivitas':'No activity yet','Belum ada pintasan':'No shortcuts yet','Belum ada percakapan':'No chats yet','Buat percakapan baru untuk mulai menggunakan Asisten AI.':'Create a new chat to start using the AI Assistant.','Minimal satu akun harus tetap aktif':'At least one account must remain active','Tidak ada percakapan yang terpengaruh.':'No conversations are affected.'
 };
 let labelCache=new Map(),labelCacheLang='';
@@ -8304,7 +8629,7 @@ const mediaUrls=new Map();
 let dbPromise;
 function mediaDB(){
   if(!dbPromise)dbPromise=new Promise((resolve,reject)=>{
-    const open=window.indexedDB.open('sela.attachments.v051',1);
+    const open=window.indexedDB.open('sela.attachments.v052',1);
     open.onupgradeneeded=()=>open.result.createObjectStore('files');
     open.onsuccess=()=>resolve(open.result);open.onerror=()=>reject(open.error);
   });

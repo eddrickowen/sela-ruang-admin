@@ -5,14 +5,27 @@ function refresh(text,undoFn=null){
  return persisted;
 }
 function done(text,undoFn=null){closeModal();refresh(text,undoFn)}
-function writeDraft(c,text){if(!requireEditor())return;c.draft=text;U.compose=c.delivery='Balasan';closeModal();U.work='team';U.acc='all';U.q='';U.tab='Semua';openChat(c.id);refreshComposer(c);save();$('#composer')?.focus();notify('Draf siap disunting')}
+function writeDraft(c,text){
+ if(!c||!requireEditor())return;
+ const sameChat=U.page==='inbox'&&U.chat===c.id;
+ c.draft=text;
+ c.delivery='Balasan';
+ closeModal();
+ if(sameChat)openChat(c.id);
+ else navigateToChat(c.id);
+ U.compose='Balasan';
+ refreshComposer(c);
+ save();
+ notify('Draf siap disunting');
+}
 function showTask(t){
   if(!t)return;
   const linked=chat(t.chat);
   const srcSet=linked&&t.setId?linked.messageSets?.find(s=>s.id===t.setId):null;
   const linkedMsgs=linked&&t.messageIds?.length?visibleMessages(linked).filter(m=>!m.revoked&&t.messageIds.includes(m.id)):[];
   const kv=UI.kvList([
-    {icon:'circle-dot',label:uiT('Status','Status'),value:pill(t.done?uiT('Done','Selesai'):uiT('Open','Terbuka'),t.done?'fern':'amber'),raw:true},
+    {icon:'circle-dot',label:uiT('Status','Status'),
+      value:t.done?pill(uiT('Done','Selesai'),'fern'):taskIsOverdue(t)?pill(uiT('Overdue','Terlambat'),'rose'):pill(uiT('Open','Terbuka'),'amber'),raw:true},
     {icon:'user-round',label:uiT('Assignee','Penanggung jawab'),value:t.owner||uiT('Unassigned','Belum ditugaskan')},
     {icon:'clock-3',label:uiT('Due · WIB','Tenggat · WIB'),value:formatDate(t.due)+' WIB'},
     ...(linked?[{icon:'message-circle',label:uiT('Conversation','Percakapan'),value:linked.name}]:[]),
@@ -20,7 +33,7 @@ function showTask(t){
   ]);
   const msgBlock=linkedMsgs.length?`<div class="task-linked-msgs"><div class="task-msg-head"><span>${I('message-square-text',13)}${uiT(`Linked messages (${linkedMsgs.length})`,`Pesan terkait (${linkedMsgs.length})`)}</span></div><div class="shelf-list">${linkedMsgs.map(m=>`<button type="button" class="shelf-item-card is-compact" data-desk="taskMsg" data-id="${E(linked.id+'|'+m.id)}"><span class="shelf-ic">${I('message-circle',14)}</span><span class="shelf-copy"><b>${E(m.text||m.file?.name||uiT('Attachment','Lampiran'))}</b><small>${E((m.kind==='out'?(m.by||uiT('Team','Tim')):(m.sender||linked.name))+' · '+(m.time||''))}</small></span>${I('chevron-right',14)}</button>`).join('')}</div></div>`:'';
   showModal(uiT('Task details','Rincian tugas'),
-    `<h3 class="modal-subtitle">${E(t.text)}</h3>${kv}${msgBlock}`+
+    `<h3 class="modal-subtitle task-detail-title">${E(t.text)}</h3>${kv}${msgBlock}`+
     (isViewer() ? (linked?btn('message-circle',uiT('Open chat','Buka chat'),'linkedChat',t.chat):'') : UI.dialogFooter(
       `${btn('trash-2',uiT('Delete','Hapus'),'deleteTask',t.id,'danger')}${linked?btn('message-circle',uiT('Open chat','Buka chat'),'linkedChat',t.chat):''}`,
       `${btn('pen-line',uiT('Edit','Ubah'),'editTask',t.id)}${btn('check',t.done?uiT('Reopen','Buka kembali'):uiT('Mark done','Tandai selesai'),'toggleTask',t.id,'primary')}`
@@ -154,7 +167,7 @@ function runAction(a,id,trigger){
    break;
  }
  case 'resetInboxFilters':{
-   U.work='team';U.acc='all';U.tab='Semua';U.q='';
+   U.work='team';U.acc='all';if(U.tab!=='Arsip')U.tab='Semua';U.q='';
    if(typeof chatListLimit!=='undefined')chatListLimit=60;
    if(typeof collectionState!=='undefined')collectionState.filter='';
    saveUIState();render();break;
@@ -201,9 +214,34 @@ function runAction(a,id,trigger){
  case 'openDetails':openInspector('Detail');break;
  case 'hideDetails':toggleInspector(false);break;
  case 'detailTab':U.detail=id;render();break;
- case 'listTab':if(id==='Arsip')U.work='team';U.tab=id;if(typeof chatListLimit!=='undefined')chatListLimit=60;saveUIState();render();break;
+ case 'listTab':{
+   U.page='inbox';
+   U.mobile='list';
+   desk.focus=false;
+   const togglesArchive=(id==='Arsip')!==(U.tab==='Arsip');
+   if(togglesArchive){
+     U.work='team';
+     U.q='';
+     collectionState.filter='';
+     collectionState.ids.clear();
+   }
+   U.tab=id;
+   chatListLimit=60;
+   const rows=togglesArchive?filtered():null;
+   if(rows&&!rows.some(item=>item.id===U.chat)){
+     U.chat=rows[0]?.id||'';
+     U.compose=active()?.delivery||'Balasan';
+     desk.messageEdit=null;
+     picking=null;
+     if(desk.inspector==='Search'){inChatSearch=null;desk.inspector='Detail'}
+   }
+   saveUIState();
+   render();
+   if(togglesArchive)$('.archive-row')?.focus({preventScroll:true});
+   break;
+ }
  case 'filterAccount':{
-   closeModal();U.acc=id;U.q='';U.tab='Semua';U.nav=false;U.page='inbox';
+   closeModal();U.acc=id;U.q='';if(U.tab!=='Arsip')U.tab='Semua';U.nav=false;U.page='inbox';
    if(typeof chatListLimit!=='undefined')chatListLimit=60;
    if(id!=='all'&&c?.acc!==id){
      const next=filtered()[0];
@@ -218,18 +256,7 @@ function runAction(a,id,trigger){
  case 'jumpMore':jumpState.showLimit+=50;refreshJumps();break;
  case 'newChat':addNewChat();break;
  case 'search':openPalette();break;
- case 'notices':{
-   if(!isViewer()){D.noticesRead=true;save();render()}
-   const paused=D.chats.flatMap(ch=>(ch.outbox||[]).filter(j=>j.state==='paused').map(j=>choice('clock-3',ch.name+' · '+(j.text||j.file?.name||uiT('Paused schedule','Jadwal dijeda')),'linkedChat',ch.id,j.reason||uiT('Paused','Dijeda'))));
-   const openHandovers=D.handovers.filter(h=>!h.done).map(h=>choice('repeat-2',(chat(h.chat)?.name||uiT('Case','Kasus'))+' · '+h.text,'nav','shift',h.from+' → '+h.to));
-   const openTasks=D.tasks.filter(t=>!t.done).map(t=>choice('calendar-check-2',t.text,'taskView',t.id,formatDate(t.due)+' · '+t.owner));
-   const blocks=[];
-   if(paused.length)blocks.push(`<div class="notice-group-title">${uiT('Paused schedules','Jadwal dijeda')} (${paused.length})</div>`+UI.pickerList(paused,{scroll:false}));
-   if(openHandovers.length)blocks.push(`<div class="notice-group-title">${uiT('Pending handovers','Serah terima menunggu')} (${openHandovers.length})</div>`+UI.pickerList(openHandovers,{scroll:false}));
-   if(openTasks.length)blocks.push(`<div class="notice-group-title">${uiT('Open tasks','Tugas terbuka')} (${openTasks.length})</div>`+UI.pickerList(openTasks,{scroll:false}));
-   showModal(uiT('Work notifications','Notifikasi kerja'),blocks.length?`<div class="ui-picker-list is-scrollable">${blocks.join('')}</div>`:UI.emptyBox('bell',uiT('All caught up','Tidak ada pengingat'),uiT('No open tasks, pending handovers, or paused schedules.','Tidak ada tugas terbuka, serah terima, atau jadwal dijeda.')));
-   break;
- }
+ case 'notices':openNotices(trigger);break;
  case 'chatMenu':openPalette('Percakapan');break;
  case 'starContact':{const x=chat(id);if(!x)return;const next=!(x.favorite??x.star);x.star=next;x.favorite=next;x.favoriteAt=next?Date.now():null;done(next?'Ditambahkan ke Favorit':'Dihapus dari Favorit');break}
  case 'pinContactChat':{const x=chat(id);if(!x)return;x.chatPinned=!x.chatPinned;x.chatPinnedAt=x.chatPinned?Date.now():null;done(x.chatPinned?'Chat disematkan':'Pin chat dilepas');break}

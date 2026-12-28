@@ -33,7 +33,7 @@ function showModal(title,html){
   modal.classList.remove('media-dialog');
   delete modal.dataset.palette;
   modal.innerHTML=`<div class="modal-head"><h2 id="dialog-title">${E(title)}</h2>${iconBtn('x','Tutup dialog','close')}</div><div class="modal-body">${html}</div>`;
-  const editor=modal.querySelector('[data-kind="task"],[data-kind="taskEdit"],[data-kind="shift"],#schedule-form,[data-kind="collectionMessages"],[data-act="editTask"],#pick-name');
+  const editor=modal.querySelector('[data-kind="task"],[data-kind="taskEdit"],[data-kind="shift"],#schedule-form,[data-kind="collectionMessages"],.task-detail-title,#pick-name');
   modal.classList.toggle('work-editor',Boolean(editor));
   modal.setAttribute('aria-labelledby','dialog-title');
   if(!modal.open)modal.showModal();

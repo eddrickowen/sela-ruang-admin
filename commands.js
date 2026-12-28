@@ -54,8 +54,8 @@ function registry(entities=false,c=active()){
  add('sim','Simulasikan pesan masuk','Operasi','play',act('simulate'),'uji auto reply');
  add('shortcuts','Pintasan keyboard','Tampilan layar','square-terminal',showKeys,'bantuan keyboard navigasi');
  add('filter','Filter akun inbox','Kotak masuk','list-filter',act('accountsFilter'));
- for(const [key,label,tab,icon] of [['unreadList','Chat belum dibaca','Belum dibaca','circle-dot'],['favoriteList','Chat favorit','Favorit','star'],['groupList','Daftar chat grup','Grup','users-round'],['archivedList','Buka arsip chat','Arsip','archive']]){
-  if(inboxTabs().includes(tab))add(key,label,'Kotak masuk',icon,()=>{if(tab==='Arsip')U.work='team';U.tab=tab;U.mobile='list';go('inbox')});
+ for(const [key,label,tab,icon] of [['unreadList','Chat belum dibaca','Belum dibaca','circle-dot'],['favoriteList','Chat favorit','Favorit','star'],['groupList','Chat grup','Grup','users-round'],['archivedList','Buka arsip chat','Arsip','archive']]){
+  if(tab==='Arsip'?featureAny('organize'):inboxTabs().includes(tab))add(key,label,'Kotak masuk',icon,act('listTab',tab));
  }
  for(const key of Object.keys(WORK_VIEWS))add('work-'+key,workLabel(key),'Kotak masuk','inbox',()=>selectWorkView(key));
  add('notices','Lihat notifikasi','Tampilan layar','bell',act('notices'));
@@ -148,9 +148,9 @@ const menuGroups={
  context:[['Penanganan','owner','status','labels','task','handover','note'],['Chat','pinChat','archiveChat','favorite','markUnread','markRead','find'],['Detail','details','groupInfo','assistant','copyChat','moreChat','deleteChat']],
  moreChat:[['Pesan dan media','msg','starred','gallery','temporary'],['Pengaturan percakapan','mode','order','sim']],
  composerMenu:[['Tulis','schedule','quick','suggest','note','attachments','snippet']],
- inboxMenu:[['Kotak masuk','jump','create','newGroup','selectChats','module-lists','filter','archivedList','favoriteList','groupList'],['Pengaturan','add-account','features','module-settings']],
+ inboxMenu:[['','newGroup','add-account']],
  rowMenu:[['Chat','openRow','pinChat','archiveChat','favorite','markUnread','markRead']],
- mobileMenu:[['Akses cepat','wsMenu','cmdPalette','notices'],['Ruang kerja','jump','module-contacts','module-lists','module-shift','module-ops','module-ai','module-rules','module-reports'],['Pengaturan','features','module-settings','shortcuts']]
+ mobileMenu:[['Akses cepat','wsMenu','cmdPalette'],['Ruang kerja','jump','module-contacts','module-lists','module-shift','module-ops','module-ai','module-rules','module-reports'],['Pengaturan','features','module-settings','shortcuts']]
 };
 function popupItem(icon,title,key,tail='') {
  return `<button type="button" role="menuitem" class="${key==='deleteChat'?'danger-item':''}" ${wbAct('popRun',key)}>${icon?I(icon,15):''}<span>${E(title)}</span>${tail}</button>`;
@@ -216,28 +216,19 @@ function placePopup(anchor,popup,point=popupPoint){
 function openWorkspaceMenu(anchor){
  ensureGovernance();
  const activeAdm=currentAdmin();
- const en=uiEn();
- const onlineCount=D.accounts.filter(a=>a.online).length;
- const headerHtml=`<div class="pop-admin-card"><img class="pop-ws-logo" src="assets/sela.svg" alt="" width="22" height="22"><div><b class="pop-ws-name">${E(D.prefs.workspace)}</b><small>${onlineCount}/${D.accounts.length} ${en?'accounts connected':'akun terhubung'}</small></div><span class="mode-demo" title="${E(en?'Local demo mode · no real WhatsApp messages are sent':'Mode demo lokal · tidak mengirim pesan WhatsApp asli')}">Demo · v0.5.1</span></div>`;
- const acctRows=[
-   ['acc-all','layers-3',en?'All accounts':'Semua akun',()=>runAction('filterAccount','all'),U.acc==='all'?I('check',14):''],
-   ...D.accounts.map(a=>['acc-'+a.id,a.icon,a.name,()=>runAction('filterAccount',a.id),`<span class="tiny-status ${a.online&&a.authState==='connected'?'on':''}">${accountStatusMeta(a).label}</span>`])
- ];
- const adminRows=D.team.map(m=>[
-   'act-as-'+m.name,'user-round',`${m.name} (${roleLabel(m.role)})`,()=>runAction('switchAdmin',m.name),m.name===activeAdm?I('check',14):''
+ const label=uiT('Workspace','Ruang kerja');
+ const headerHtml=`<div class="pop-admin-card"><img class="pop-ws-logo" src="assets/sela.svg" alt="" width="28" height="28"><div><b class="pop-ws-name">${E(D.prefs.workspace)}</b><small>${E(activeAdm)} · ${E(roleLabel(currentRole()))}</small></div></div>`;
+ const adminRows=D.team.map(member=>[
+   member.id,'user-round',member.name,()=>runAction('switchAdmin',member.name),
+   member.name===activeAdm?I('check',14):`<small>${E(roleLabel(member.role))}</small>`
  ]);
- actionMenu(anchor,'workspaceMenu',en?'Workspace & access':'Ruang kerja & akses',[
-   [en?'Acting as (role preview)':'Bertindak sebagai (pratinjau peran)',adminRows],
-   [en?'WhatsApp accounts':'Akun WhatsApp',acctRows],
-   [en?'Quick settings':'Pengaturan cepat',[
-     ['ws-acc','smartphone',en?'Manage accounts & access':'Kelola akun & akses',()=>runAction('settingsTab','Akun')],
-     ['ws-team','users-round',en?'Team & permissions':'Tim & izin akses',()=>runAction('settingsTab','Profil')],
-     ['ws-feat','sliders-horizontal',en?'WhatsApp features':'Fitur WhatsApp',()=>runAction('settingsTab','Fitur WhatsApp')],
-     ['ws-theme','sun',(D.prefs.theme||'dark')==='light'?(en?'Dark mode':'Mode gelap'):(en?'Light mode':'Mode terang'),()=>setTheme((D.prefs.theme||'dark')==='light'?'dark':'light')],
-     ['ws-lang','compass',D.prefs.language==='id'?'Switch to English':'Bahasa Indonesia',()=>{D.prefs.language=D.prefs.language==='id'?'en':'id';document.documentElement.lang=D.prefs.language;save();render()}],
-     ['ws-backup','download',en?'Export JSON backup':'Ekspor cadangan JSON',()=>runAction('exportWorkspace','')],
-     ['ws-fs','maximize',document.fullscreenElement?(en?'Exit fullscreen':'Keluar layar penuh'):(en?'Browser fullscreen':'Layar penuh browser'),()=>fullScreen()],
-     ['ws-keys','circle-help',en?'Keyboard shortcuts':'Pintasan keyboard',()=>showKeys(),'<kbd>?</kbd>']
+ actionMenu(anchor,'workspaceMenu',label,[
+   [uiT('Preview as','Pratinjau sebagai'),adminRows],
+   ['',[
+     ['ws-appearance','sun',uiT('Appearance','Tampilan'),()=>runAction('settingsTab','Tampilan')],
+     ['ws-team','users-round',uiT('Team & access','Tim & akses'),()=>runAction('settingsTab','Profil')],
+     ['ws-versions','layers-2',uiT('Sela versions','Versi Sela'),()=>window.location.assign('https://eddrickowen.github.io/sela-ruang-admin/versions/')],
+     ['ws-keys','circle-help',uiT('Keyboard shortcuts','Pintasan keyboard'),()=>showKeys(),'<kbd>?</kbd>']
    ]]
  ],'workspace-popup',headerHtml);
 }
@@ -267,7 +258,7 @@ function openPopup(anchor,type,target=active(),point=null){
      const r=rows.get(k);
      return popupItem(r.icon,r.title,k);
    }).join('')}</div>`
- ).join('')+`<button type="button" class="allcommands" role="menuitem" ${action('search')}>${I('square-terminal',15)}Semua perintah <kbd>${keyHint()}</kbd></button>`;
+ ).join('')+(type==='mobileMenu'?'':`<button type="button" class="allcommands" role="menuitem" ${action('search')}>${I('square-terminal',15)}Semua perintah <kbd>${keyHint()}</kbd></button>`);
  mountPopup(anchor,type,type==='rowMenu'?'Tindakan untuk '+target.name:anchor.getAttribute('aria-label')||'Menu',markup,rows,'',point);
 }
 function workspaceAction(el){const key=el.dataset.w,id=el.dataset.id;
@@ -278,6 +269,7 @@ function workspaceAction(el){const key=el.dataset.w,id=el.dataset.id;
  if(key==='jump'){openJump();return}
  if(key==='jumpPage'){if(modal.open)closeModal();go('jump');return}
  if(key==='workspaceMenu'){openWorkspaceMenu(el);return}
+ if(key==='closePopup'){closePopup(true);return}
  if(key==='focus'){toggleFocus();return}
  if(key==='shortcuts'){showKeys();return}
  if(key==='toggleRail'){D.prefs.railExpanded=!railExpanded();save();render();return}
@@ -358,11 +350,7 @@ modal.addEventListener('close',()=>{
 });
 window.addEventListener('resize',()=>{
  closePopup();
- let needRender=$('.rail')?.classList.contains('expanded')!==railExpanded();
- if(typeof D.prefs.inspectorHidden!=='boolean'){
-   const next=window.innerWidth<1520;
-   if(desk.hidden!==next){desk.hidden=next;needRender=true;}
- }
+ let needRender=false;
  if(U.page!=='inbox'&&!desk.toolMax&&Boolean($('.chatlist'))!==(window.innerWidth>=1180)){
    needRender=true;
  }

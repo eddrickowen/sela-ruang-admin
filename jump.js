@@ -57,11 +57,12 @@ function navigateToChat(cid,mid='',preview=false){
   if(mid&&!m)return false;
   if(preview&&(!can(c,'media')||!attachmentSource(m?.file)))return false;
   closeModal();closePopup();
+  const changedArchive=(U.tab==='Arsip')!==Boolean(archived(c));
   collectionState.filter='';
   U.work='team';U.acc='all';U.tab=archived(c)?'Arsip':'Semua';U.q='';
   openChat(c.id);
-  refreshJumpScope();
-  updateChatList(false);
+  if(changedArchive)render();
+  else{refreshJumpScope();updateChatList(false);}
   if(m){
     requestAnimationFrame(()=>{
       const row=messageRow(m.id);
@@ -81,6 +82,7 @@ function refreshJumpScope(){
   if(accountName)accountName.textContent='Semua akun';
   if(search)search.value='';
   if(list)list.outerHTML=listSwitcher();
+  $('.active-list-filter')?.remove();
   for(const button of document.querySelectorAll('.filtertabs [data-act="listTab"]')){
     const current=button.dataset.id===U.tab;
     button.classList.toggle('current',current);

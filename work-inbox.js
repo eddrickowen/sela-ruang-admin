@@ -7,7 +7,7 @@ const WORK_VIEWS={
   reply:['Needs reply','Perlu dibalas'],
   waiting:['Waiting for customer','Menunggu pelanggan'],
   today:['Follow up today','Tindak lanjut hari ini'],
-  overdue:['Overdue','Lewat tenggat'],
+  overdue:['Overdue tasks','Tugas terlambat'],
   handover:['Handovers to me','Serah terima untuk saya'],
   resolved:['Resolved','Selesai']
 };
@@ -22,13 +22,59 @@ function replyState(c){
   return last.kind==='in'?'reply':'waiting';
 }
 
+function openNotices(anchor){
+  anchor ||= [...document.querySelectorAll('[data-act="notices"]')].find(button=>button.offsetWidth)
+    || $('.threadhead [data-w="context"]');
+  if(!anchor)return;
+  if(popupOpenFor(anchor,'notices')){closePopup(true);return;}
+  const label=uiT('Notifications','Notifikasi');
+  const now=Date.now();
+  const tasks=D.tasks.filter(t=>!t.done).sort((a,b)=>a.due.localeCompare(b.due));
+  const caption=text=>`<small class="notice-detail">${E(text)}</small>`;
+  const overdue=[],upcoming=[];
+  for(const task of tasks){
+    const rows=taskIsOverdue(task,now)?overdue:upcoming;
+    rows.push(['task-'+task.id,'calendar-check-2',task.text,()=>runAction('taskView',task.id),
+      caption([formatDate(task.due)+' WIB',task.owner,chat(task.chat)?.name].filter(Boolean).join(' · '))]);
+  }
+  const handovers=D.handovers.filter(h=>!h.done).map(h=>[
+    'handover-'+h.id,'repeat-2',chat(h.chat)?.name||uiT('Handover','Serah terima'),()=>runAction('nav','shift'),
+    caption(h.from+' → '+h.to+(h.text?' · '+h.text:''))
+  ]);
+  const paused=D.chats.flatMap(c=>(c.outbox||[]).filter(j=>j.state==='paused').map(j=>[
+    'schedule-'+c.id+'-'+j.id,'clock-3',c.name,()=>runAction('linkedChat',c.id),
+    caption([j.reason||uiT('Scheduled message paused','Pesan terjadwal dijeda'),j.text||j.file?.name].filter(Boolean).join(' · '))
+  ]));
+  const sections=[
+    [workLabel('overdue'),overdue],[uiT('Paused messages','Pesan dijeda'),paused],
+    [uiT('Pending handovers','Serah terima menunggu'),handovers],[uiT('Upcoming tasks','Tugas mendatang'),upcoming]
+  ];
+  const count=sections.reduce((sum,[,rows])=>sum+rows.length,0);
+  const header=`<header class="notice-head"><b>${label}</b><span>${uiT(`${count} open`,`${count} terbuka`)}</span>
+    <button type="button" role="menuitem" class="notice-close" data-w="closePopup" aria-label="${uiT('Close notifications','Tutup notifikasi')}">${I('x',17)}</button></header>`;
+  const emptyState=count?'':`<div class="notice-empty">${I('bell',22)}<p>${uiT('No open notifications','Tidak ada notifikasi terbuka')}</p></div>`;
+  actionMenu(anchor,'notices',label,sections.map(([name,rows])=>[`${name} · ${rows.length}`,rows]),'notices-popup',header+emptyState);
+  if(!isViewer()&&!D.noticesRead){
+    D.noticesRead=true;
+    save();
+    for(const button of document.querySelectorAll('[data-act="notices"]')){
+      button.querySelector('i')?.remove();
+      button.setAttribute('aria-label',label);
+      if(button.title)button.title=label;
+    }
+  }
+}
+function taskIsOverdue(task,now=Date.now()){
+  return !task.done&&Date.parse(task.due+'+07:00')<now;
+}
+
 function workIndex(now=Date.now()){
   const me=currentAdmin(), day=localInput(now).slice(0,10);
   const deadlines=new Map(), today=new Set(), overdue=new Set();
   for(const t of D.tasks){
     if(t.done||!t.chat)continue;
     if(t.due.slice(0,10)===day)today.add(t.chat);
-    if(Date.parse(t.due+'+07:00')<now)overdue.add(t.chat);
+    if(taskIsOverdue(t,now))overdue.add(t.chat);
     if(!deadlines.has(t.chat)||t.due<deadlines.get(t.chat).due)deadlines.set(t.chat,t);
   }
   const myId=D.team.find(m=>m.name===me)?.id;
@@ -72,8 +118,20 @@ function workBadge(c,work){
   if(!deadline)return badge;
   const task=work.deadlines.get(c.id);
   const title=workLabel(deadline)+' · '+task.text+' · '+formatDate(task.due)+' WIB';
-  const due=deadline==='overdue'?workLabel('overdue'):task.due.slice(11,16);
+  const due=deadline==='overdue'?uiT('Task overdue','Tugas telat'):task.due.slice(11,16);
   return badge+`<span class="work-due ${deadline}" title="${E(title)}">${I('clock-3',12)}${E(due)}</span>`;
+}
+
+function nextTaskButton(task){
+  if(!task)return '';
+  const late=taskIsOverdue(task);
+  const label=late?uiT('Task overdue','Tugas terlambat'):uiT('Next task','Tugas berikutnya');
+  return `<button type="button" class="promise-strip ${late?'is-overdue':''}" ${action('taskView',task.id)}>
+    ${I(late?'clock-3':'calendar-check-2',17)}
+    <span class="promise-copy"><strong>${label}</strong><span>${E(task.text)}</span></span>
+    <small>${E(formatDate(task.due))} WIB <span>· ${E(task.owner)}</span></small>
+    ${I('chevron-right',15)}
+  </button>`;
 }
 
 function selectWorkView(key){
@@ -182,6 +240,13 @@ function refreshDeadlines(){
   if(minute===workMinute)return;
   workMinute=minute;
   updateChatList(false);
+  const reminder=$('.promise-strip');
+  if(reminder&&document.activeElement!==reminder){
+    const task=workIndex().deadlines.get(U.chat);
+    const updated=nextTaskButton(task);
+    if(!task||reminder.dataset.id!==task.id||
+        reminder.classList.contains('is-overdue')!==taskIsOverdue(task))reminder.outerHTML=updated;
+  }
 }
 setInterval(refreshDeadlines,15000);
 document.addEventListener('visibilitychange',refreshDeadlines);

@@ -6,6 +6,13 @@ This project follows [Semantic Versioning](https://semver.org/) (`v0.x.y` during
 
 ## [Unreleased]
 
+## [v0.5.2] — Inbox and notification review
+
+- Gives the desktop sidebar consistent spacing across viewport sizes and keeps the manual collapse preference.
+- Adds inbox category counts, an archive row with unread chat count, and one saved-list filter. Chat row actions appear on hover, focus and touch.
+- Shows the name, deadline and owner of the next open task in the thread. Notifications group overdue tasks, paused messages, handovers and upcoming tasks.
+- Restores breathing room around messages and aligns controls by purpose. This preview has its own demo data.
+
 ## [v0.5.1] — Interface review
 
 - Updated the type scale, theme colors, keyboard focus indicators and navigation labels. The inbox shows the account, owner and next action together.

@@ -64,15 +64,17 @@ function setFeature(key, value) {
   $(selector)?.focus();
 }
 function inboxTabs() {
-  return ['Semua','Belum dibaca',...(featureAny('favorites')?['Favorit']:[]),'Grup',...(featureAny('organize')?['Arsip']:[])];
+  return ['Semua','Belum dibaca',...(featureAny('favorites')?['Favorit']:[]),'Grup'];
 }
 function chatVisible(c) {
-  if(U.acc!=='all' && c.acc!==U.acc) return false;
-  if(U.tab==='Arsip') return Boolean(archived(c));
+  return (U.acc==='all'||c.acc===U.acc)&&matchesInboxTab(c,U.tab);
+}
+function matchesInboxTab(c,tab) {
+  if(tab==='Arsip') return Boolean(archived(c));
   if(archived(c)) return false;
-  if(U.tab==='Belum dibaca') return Boolean(c.unread);
-  if(U.tab==='Favorit') return can(c,'favorites') && Boolean(c.favorite ?? c.star);
-  if(U.tab==='Grup') return c.group;
+  if(tab==='Belum dibaca') return Boolean(c.unread);
+  if(tab==='Favorit') return can(c,'favorites') && Boolean(c.favorite ?? c.star);
+  if(tab==='Grup') return c.group;
   return true;
 }
 const isExpired = m => Boolean(m.expiresAt && m.expiresAt<=Date.now());

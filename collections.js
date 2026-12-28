@@ -56,7 +56,14 @@ function selectionToolbar(source){
 }
 function listSwitcher(){
   const current=savedList(collectionState.filter);
-  return `<button type="button" class="list-switch" aria-haspopup="menu" title="Filter daftar percakapan" ${wbAct('col:filterMenu')}>${current?listDot(current):I('folder',15)}<span>${E(current?.name||'Semua daftar')}</span>${I('chevron-down',13)}</button>`;
+  const label=current
+    ? uiT('Filter by saved list: '+current.name,'Filter daftar tersimpan: '+current.name)
+    : uiT('Filter by saved list','Filter daftar tersimpan');
+  const inInbox=U.page!=='contacts';
+  return `<button type="button" class="list-switch ${current?'is-filtered':''}" aria-haspopup="menu" aria-expanded="false" aria-label="${E(label)}" title="${E(label)}" ${wbAct('col:filterMenu')}>
+    ${current?listDot(current):I('list-filter',15)}
+    ${!inInbox?`<span>${E(current?.name||uiT('All saved lists','Semua daftar tersimpan'))}</span>`:''}
+    ${I('chevron-down',12)}</button>`
 }
 function collectionMembersHtml(current){
   const query=collectionState.memberSearch.trim().toLowerCase();
@@ -82,7 +89,7 @@ function collectionPage(){
     ${collectionButton('square-check',selectionMode()?'Selesai memilih':'Pilih beberapa','toggle')}</details>
     ${listTimeline(current)}</section>`:
     empty('folder','Belum ada daftar','Buat daftar untuk mengelompokkan percakapan dan kontak.');
-  return wrap(heading('Daftar',uiT('Group messages, files and tasks by day across accounts.','Kelompokkan pesan, berkas dan tugas lintas akun per hari.'),collectionButton('plus','Daftar baru','new','','primary')),
+  return wrap(heading('Daftar tersimpan',uiT('Group messages, files and tasks by day across accounts.','Kelompokkan pesan, berkas dan tugas lintas akun per hari.'),collectionButton('plus','Daftar baru','new','','primary')),
     `<div class="collection-layout"><nav class="collection-tabs" aria-label="Daftar tersimpan">${rail}</nav>${detail}</div>`);
 }
 function editList(list,selected=false){
@@ -112,12 +119,14 @@ function openList(id){
   go('inbox');
 }
 function collectionFilterMenu(anchor){
-  actionMenu(anchor,'collection-filter','Filter daftar',[['Daftar',[
-    ['all-lists','layers-3','Semua daftar',()=>openList(''),!collectionState.filter?I('check',15):''],
+  const label=uiT('Saved lists','Daftar tersimpan');
+  actionMenu(anchor,'collection-filter',label,[[label,[
+    ['all-lists','layers-3',uiT('No list filter','Tanpa filter daftar'),()=>openList(''),!collectionState.filter?I('check',15):''],
     ...D.collections.map(list=>[list.id,'folder',list.name,()=>openList(list.id),collectionState.filter===list.id?I('check',15):''])
   ]],['',[
     ...(collectionState.filter?[['timeline','calendar-clock',uiT('View by day','Lihat per hari'),()=>openTimeline(collectionState.filter)]]:[]),
-    ['manage-lists','settings-2','Kelola daftar',()=>go('lists')]]]]);
+    ...(!isViewer()?[['new-list','plus',uiT('New saved list','Daftar baru'),()=>editList()]]:[]),
+    ['manage-lists','folder',uiT('Manage saved lists','Kelola daftar'),()=>go('lists')]]]],'list-picker');
 }
 function collectionMembers(list){
   if(!list)return;

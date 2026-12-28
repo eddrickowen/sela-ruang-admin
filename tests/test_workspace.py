@@ -94,6 +94,65 @@ class WorkspaceTests(unittest.TestCase):
         p.click(".latest-message")
         expect(p.locator(".latest-message")).to_be_hidden()
 
+    def test_archived_unread_chats_and_saved_lists(self):
+        p = self.page
+        p.evaluate("Object.assign(D.chats[2],{archived:true,unread:4});render()")
+        expect(p.locator(".archive-row .unread")).to_have_text("1")
+        expect(p.locator(".chatrow[data-id=c2]")).to_have_count(0)
+        p.click(".archive-row")
+        expect(p.locator(".listtitle h1")).to_have_text("Archived")
+        p.click(".chatrow[data-id=c2]")
+        self.assertEqual(p.evaluate("chat('c2').unread"), 0)
+        expect(p.locator(".chatrow[data-id=c2] .unread")).to_have_count(0)
+        p.click(".archive-back")
+        expect(p.locator(".archive-row .unread")).to_have_count(0)
+        p.click(".chatlist .list-switch")
+        expect(p.locator("#desk-popup")).to_contain_text("Saved lists")
+        p.locator('#desk-popup [data-id="shipping"]').click()
+        expect(p.locator(".active-list-filter")).to_contain_text("Shipping")
+        self.assertTrue(p.evaluate("filtered().every(c=>listChatIds(savedList('shipping')).includes(c.id))"))
+
+    def test_overdue_task_and_notification_panel(self):
+        p = self.page
+        p.evaluate("""D.tasks[0].chat=U.chat;D.tasks[0].text='Check dispatch deadline';
+            D.tasks[0].due='2020-01-01T10:00';D.noticesRead=false;render()""")
+        expect(p.locator(".promise-strip.is-overdue")).to_contain_text("Check dispatch deadline")
+        expect(p.locator(".promise-strip")).to_contain_text("10.00 WIB")
+        p.click(".rail-notices")
+        expect(p.locator("#desk-popup.notices-popup")).to_contain_text("Overdue tasks")
+        expect(p.locator(".rail-notices .rail-badge")).to_have_count(0)
+        expect(p.locator("#modal")).to_be_hidden()
+        p.keyboard.press("Escape")
+        expect(p.locator(".rail-notices")).to_be_focused()
+        p.click(".promise-strip")
+        expect(p.locator("#modal.work-editor")).to_contain_text("Check dispatch deadline")
+        expect(p.locator("#modal")).to_contain_text("Overdue")
+
+    def test_rail_density_and_inbox_row_actions(self):
+        p = self.page
+        p.click(".rail-expand")
+        expect(p.locator(".rail")).to_have_class("rail expanded")
+        def rail_geometry():
+            return p.evaluate("""() => {
+                const nav=getComputedStyle(document.querySelector('.railnav'));
+                const button=document.querySelector('.rail-btn').getBoundingClientRect();
+                return [nav.gap, button.width, button.height];
+            }""")
+        dimensions = rail_geometry()
+        p.set_viewport_size({"width": 890, "height": 580})
+        expect(p.locator(".rail")).to_have_class("rail expanded")
+        self.assertEqual(rail_geometry(), dimensions)
+        row = p.locator(".chatitem").first
+        more = row.locator(".rowmore")
+        p.mouse.move(0, 0)
+        expect(more).to_have_css("opacity", "0")
+        row.hover()
+        expect(more).to_have_css("opacity", "1")
+        more.click()
+        expect(p.locator("#desk-popup")).to_be_visible()
+        p.keyboard.press("Escape")
+        expect(more).to_be_focused()
+
     def test_reply_queue_and_reopening(self):
         p = self.page
         p.select_option("#work-view", "reply")
