@@ -105,7 +105,7 @@ function paintConversation(c) {
   main.classList.toggle('mobile-thread',U.mobile==='thread');
   current.outerHTML=thread(c);
   const panel=$('.inspector');
-  if(panel)panel.outerHTML=inspector(c);
+  if(panel&&!desk.taskId)panel.outerHTML=inspector(c);
   updateChatList(false);
   autosizeComposer();
   restoreThreadPosition(desk.scroll.get(c.id)??null);

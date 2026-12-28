@@ -18,8 +18,7 @@ function writeDraft(c,text){
  save();
  notify('Draf siap disunting');
 }
-function showTask(t){
-  if(!t)return;
+function taskDetails(t){
   const linked=chat(t.chat);
   const srcSet=linked&&t.setId?linked.messageSets?.find(s=>s.id===t.setId):null;
   const linkedMsgs=linked&&t.messageIds?.length?visibleMessages(linked).filter(m=>!m.revoked&&t.messageIds.includes(m.id)):[];
@@ -32,14 +31,11 @@ function showTask(t){
     ...(srcSet?[{icon:'folder',label:uiT('Message group','Kelompok pesan'),value:srcSet.name}]:[])
   ]);
   const msgBlock=linkedMsgs.length?`<div class="task-linked-msgs"><div class="task-msg-head"><span>${I('message-square-text',13)}${uiT(`Linked messages (${linkedMsgs.length})`,`Pesan terkait (${linkedMsgs.length})`)}</span></div><div class="shelf-list">${linkedMsgs.map(m=>`<button type="button" class="shelf-item-card is-compact" data-desk="taskMsg" data-id="${E(linked.id+'|'+m.id)}"><span class="shelf-ic">${I('message-circle',14)}</span><span class="shelf-copy"><b>${E(m.text||m.file?.name||uiT('Attachment','Lampiran'))}</b><small>${E((m.kind==='out'?(m.by||uiT('Team','Tim')):(m.sender||linked.name))+' · '+(m.time||''))}</small></span>${I('chevron-right',14)}</button>`).join('')}</div></div>`:'';
-  showModal(uiT('Task details','Rincian tugas'),
-    `<h3 class="modal-subtitle task-detail-title">${E(t.text)}</h3>${kv}${msgBlock}`+
+  return `<h3 class="modal-subtitle task-detail-title">${E(t.text)}</h3>${kv}${msgBlock}`+
     (isViewer() ? (linked?btn('message-circle',uiT('Open chat','Buka chat'),'linkedChat',t.chat):'') : UI.dialogFooter(
       `${btn('trash-2',uiT('Delete','Hapus'),'deleteTask',t.id,'danger')}${linked?btn('message-circle',uiT('Open chat','Buka chat'),'linkedChat',t.chat):''}`,
       `${btn('pen-line',uiT('Edit','Ubah'),'editTask',t.id)}${btn('check',t.done?uiT('Reopen','Buka kembali'):uiT('Mark done','Tandai selesai'),'toggleTask',t.id,'primary')}`
-    )),
-    'task-details-dialog'
-  );
+    ));
 }
 function addNewChat(isContact=false){
   const title=isContact?uiT('New contact','Kontak baru'):uiT('New conversation','Percakapan baru');
@@ -390,7 +386,7 @@ function runAction(a,id,trigger){
    break;
  }
  case 'editContact':editContact(id);break;
- case 'taskView':showTask(D.tasks.find(t=>t.id===id));break;
+ case 'taskView':openTaskInspector(id);break;
  case 'toggleTask':{const t=D.tasks.find(t=>t.id===id);if(!t)return;t.done=!t.done;const x=chat(t.chat);if(x)log(x,'Tugas '+(t.done?'selesai':'dibuka kembali')+' · '+t.text);done('Status tugas diperbarui');break}
  case 'boardTab':U.board=id;saveUIState();render();break;
  case 'boardCard':case 'contactCard':boardCard(chat(id));break;

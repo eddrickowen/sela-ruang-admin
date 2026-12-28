@@ -60,8 +60,10 @@ function navigateToChat(cid,mid='',preview=false){
   const changedArchive=(U.tab==='Arsip')!==Boolean(archived(c));
   collectionState.filter='';
   U.work='team';U.acc='all';U.tab=archived(c)?'Arsip':'Semua';U.q='';
+  const hadTask=Boolean(desk.taskId);
+  desk.taskId=null;
   openChat(c.id);
-  if(changedArchive)render();
+  if(changedArchive||hadTask)render();
   else{refreshJumpScope();updateChatList(false);}
   if(m){
     requestAnimationFrame(()=>{

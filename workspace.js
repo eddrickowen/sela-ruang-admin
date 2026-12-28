@@ -224,7 +224,15 @@ function agentPanel(c){
 ${h.length?`<div class="assist-label">Riwayat asisten</div>${h.map((pair,i)=>`<div class="agent-response"><b>${E(pair.q)}</b><p>${E(pair.answer)}</p>${/balas|draf|reply|draft/i.test(pair.q)?`<button type="button" class="smalllink" ${wbAct('draftFromAI',i)}>Gunakan draf</button>`:''}</div>`).join('')}`:''}`}</div>
 <form id="desk-ask" class="agent-input"><label for="desk-prompt" class="visually-hidden">Pertanyaan untuk asisten</label><textarea id="desk-prompt" rows="2" placeholder="Tanya tentang chat ini…" ${off?'disabled':''}>${E(desk.prompt[c.id]||'')}</textarea><div><span>${I('circle-dot',11)} Simulasi lokal</span><button type="submit" ${off?'disabled':''} aria-label="Tanya asisten">${I('send',14)}</button></div></form></div>`;
 }
-function inspector(c){if(desk.inspector==='Search'&&inChatSearch?.cid===c.id)return threadSearchPanel(c);const activeTab=desk.inspector==='Saved'?'Work':desk.inspector;return `<aside class="inspector ${U.side?'drawer-open':''}" aria-label="Panel percakapan"><div class="inspect-tabs" role="tablist" aria-label="Tab panel">${[['Asisten','Asisten','sparkles'],['Detail','Detail','contact'],['Media','Media','image'],['Work','Pekerjaan','briefcase-business']].map(([key,label,icon])=>`<button type="button" role="tab" aria-selected="${activeTab===key}" class="inspect-tab ${activeTab===key?'active':''}" title="${E(label)}" aria-label="${E(label)}" data-tip-pos="bottom" ${wbAct('inspector',key)}>${I(icon,18)}</button>`).join('')}${wbBtn('x','Tutup panel','inspectorClose')}</div>${activeTab==='Asisten'?agentPanel(c):activeTab==='Detail'?detail(c):contextShelf(c)}</aside>`}
+function inspector(c,task=null){
+ if(task)return `<aside class="inspector task-inspector" aria-labelledby="task-inspector-title">
+   <div class="inspect-tabs task-inspector-head">
+     <h2 id="task-inspector-title" tabindex="-1">${uiT('Task details','Rincian tugas')}</h2>
+     ${wbBtn('x',uiT('Close task details','Tutup rincian tugas'),'closeTaskInspector')}
+   </div>
+   <div class="task-inspector-body">${taskDetails(task)}</div>
+ </aside>`;
+ if(desk.inspector==='Search'&&inChatSearch?.cid===c.id)return threadSearchPanel(c);const activeTab=desk.inspector==='Saved'?'Work':desk.inspector;return `<aside class="inspector ${U.side?'drawer-open':''}" aria-label="Panel percakapan"><div class="inspect-tabs" role="tablist" aria-label="Tab panel">${[['Asisten','Asisten','sparkles'],['Detail','Detail','contact'],['Media','Media','image'],['Work','Pekerjaan','briefcase-business']].map(([key,label,icon])=>`<button type="button" role="tab" aria-selected="${activeTab===key}" class="inspect-tab ${activeTab===key?'active':''}" title="${E(label)}" aria-label="${E(label)}" data-tip-pos="bottom" ${wbAct('inspector',key)}>${I(icon,18)}</button>`).join('')}${wbBtn('x','Tutup panel','inspectorClose')}</div>${activeTab==='Asisten'?agentPanel(c):activeTab==='Detail'?detail(c):contextShelf(c)}</aside>`}
 function toolPane(){const pages={lists:collectionPage,jump:jumpPage,boards:boardsPage,contacts:contactsPage,tasks:tasksPage,shift:shiftPage,ops:opsPage,ai:aiPage,rules:rulesPage,reports:reportsPage,settings:settingsPage};return `<section class="toolpane page-${E(U.page)}" aria-label="${E(PAGES[U.page][0])}">${pages[U.page]()}</section>`}
 function openCreator(title,kind,fields,submitLabel,id='',links=''){
  const restoreFocus=desk.creation?.restoreFocus||appFocus();
@@ -268,11 +276,13 @@ function render(){
  const listTop=$('.list-scroll')?.scrollTop||0;
  const oldAgent=$('.agent-scroll');if(oldAgent?.dataset?.agent)desk.assistantScroll[oldAgent.dataset.agent]=oldAgent.scrollTop;
  const c=active();const opened=U.page!=='inbox'&&!creator;desk.navigated=U.page;
- const focusThread=desk.focus&&!opened&&!creator;
- const needList=!creator&&((!opened&&!focusThread)||(opened&&!desk.toolMax&&window.innerWidth>=1180));
+ const task=creator?null:D.tasks.find(t=>t.id===desk.taskId);
+ if(!task&&!creator)desk.taskId=null;
+ const focusThread=desk.focus&&!opened&&!creator&&!task;
+ const needList=!creator&&((!opened&&!focusThread)||(opened&&!task&&!desk.toolMax&&window.innerWidth>=1180));
  const needThread=!opened||!desk.toolMax;
- const needInspector=!creator&&(opened?Boolean(U.side&&c):Boolean(c&&!focusThread&&(!desk.hidden||U.side)));
- $('#app').innerHTML=`<div class="studio"><div class="deskmain">${rail()}<main class="panes ${creator?'is-creating':opened?('has-tool'+(desk.toolMax?' tool-max':'')):''} ${focusThread?'focus-thread':''} ${desk.hidden?'no-inspector':''} mobile-${creator?'list':U.mobile}">${needList?listPane():''}${needThread?(c?thread(c):`<section class="thread">${empty('messages-square','Pilih percakapan','Gunakan inbox atau buat percakapan baru.')}</section>`):''}${opened?toolPane():''}${needInspector?inspector(c):''}</main></div>${mobileNavigation()}</div>`;
+ const needInspector=!creator&&(task||(opened?Boolean(U.side&&c):Boolean(c&&!focusThread&&(!desk.hidden||U.side))));
+ $('#app').innerHTML=`<div class="studio"><div class="deskmain">${rail()}<main class="panes ${creator?'is-creating':opened?('has-tool'+(desk.toolMax?' tool-max':'')):''} ${focusThread?'focus-thread':''} ${task?'has-task-inspector':desk.hidden?'no-inspector':''} mobile-${creator?'list':U.mobile}">${needList?listPane():''}${needThread?(c?thread(c):`<section class="thread">${empty('messages-square','Pilih percakapan','Gunakan inbox atau buat percakapan baru.')}</section>`):''}${opened?toolPane():''}${needInspector?inspector(c,task):''}</main></div>${mobileNavigation()}</div>`;
  if(creator){
    $('.panes').prepend(creator);
    creator.querySelector('.creation-scroll').scrollTop=creatorScroll;
@@ -287,7 +297,23 @@ function render(){
  if(creatorFocus)creatorFocus.focus({preventScroll:true});
  else restoreFocus();
 }
-function openInspector(t){if(!active())return;U.mobile='thread';desk.inspector=t==='Saved'?'Work':t;desk.hidden=false;desk.focus=false;U.side=true;if(t!=='Search'){D.prefs.inspectorTab=desk.inspector;D.prefs.inspectorHidden=false;save()}render()}
+function openInspector(t){if(!active())return;desk.taskId=null;U.mobile='thread';desk.inspector=t==='Saved'?'Work':t;desk.hidden=false;desk.focus=false;U.side=true;if(t!=='Search'){D.prefs.inspectorTab=desk.inspector;D.prefs.inspectorHidden=false;save()}render()}
+function openTaskInspector(id){
+ if(!D.tasks.some(t=>t.id===id))return;
+ closePopup(true);
+ desk.taskReturnFocus=appFocus();
+ closeModal();
+ desk.creation=null;
+ desk.taskId=id;
+ render();
+ $('#task-inspector-title')?.focus({preventScroll:true});
+}
+function closeTaskInspector(){
+ desk.taskId=null;
+ render();
+ desk.taskReturnFocus?.();
+ desk.taskReturnFocus=null;
+}
 function toggleInspector(show){desk.hidden=!show;U.side=show;D.prefs.inspectorHidden=!show;save();render()}
 function agentAsk(q){if(!requireEditor())return;const c=active();if(!c||!q.trim())return;if(c.aiMode==='Mati'){notify('Aktifkan AI untuk percakapan ini terlebih dahulu');return}const hist=(D.aiHistory[c.id]||=[]);hist.push({q:q.trim(),answer:aiAnswer(c,q.trim())});if(hist.length>30)hist.splice(0,hist.length-30);desk.prompt[c.id]='';save();render();const sc=$('.agent-scroll');if(sc)sc.scrollTop=sc.scrollHeight}
 

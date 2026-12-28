@@ -271,6 +271,8 @@ function workspaceAction(el){const key=el.dataset.w,id=el.dataset.id;
  if(key==='jumpPage'){if(modal.open)closeModal();go('jump');return}
  if(key==='workspaceMenu'){openWorkspaceMenu(el);return}
  if(key==='closePopup'){closePopup(true);return}
+ if(key==='taskPreview'){openTaskPreview(el,id);return}
+ if(key==='closeTaskInspector'){closeTaskInspector();return}
  if(key==='closeCreator'){closeCreator();return}
  if(key==='focus'){toggleFocus();return}
  if(key==='shortcuts'){showKeys();return}
@@ -330,6 +332,7 @@ document.addEventListener('keydown',e=>{
  if(!modal.open&&e.altKey&&!e.ctrlKey&&!e.metaKey&&e.key.toLowerCase()==='m'&&active()){e.preventDefault();runAction('composeTab',U.compose==='Catatan'?'Balasan':'Catatan');$('#composer')?.focus();return}
  const popup=$('#desk-popup');if(popup){if(e.key==='Escape'){e.preventDefault();closePopup(true);return}if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)||(popup.matches('.reaction-popup,.emoji-picker')&&['ArrowLeft','ArrowRight'].includes(e.key))){e.preventDefault();const items=[...popup.querySelectorAll('button:not(:disabled)')];const i=items.indexOf(document.activeElement);items[e.key==='Home'?0:e.key==='End'?items.length-1:(i+(['ArrowDown','ArrowRight'].includes(e.key)?1:-1)+items.length)%items.length]?.focus();return}}
  if(popup&&e.key==='Tab')closePopup(true);
+ if(e.key==='Escape'&&!modal.open&&desk.taskId){e.preventDefault();closeTaskInspector();return}
  if(e.key==='Escape'&&!modal.open&&desk.creation){e.preventDefault();closeCreator();return}
  if(e.key==='Escape'&&!modal.open){if(currentMessageEdit(active())){cancelMessageEdit();return}if(U.side){toggleInspector(false)}else if(U.page!=='inbox'){U.page='inbox';saveUIState();render()}else if(desk.focus)toggleFocus()}
  if(e.target.id==='desk-prompt'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();agentAsk(e.target.value)}
@@ -339,7 +342,7 @@ modal.addEventListener('close',()=>{
  clearTimeout(paletteTimer);paletteTimer=0;
  paletteItems=[];paletteRecords=null;
  const wasMedia=modal.classList.contains('media-dialog');
- modal.classList.remove('media-dialog','work-editor','notifications-dialog','task-details-dialog');
+ modal.classList.remove('media-dialog','work-editor','notifications-dialog');
  delete modal.dataset.palette;
  modal.innerHTML='';
  U.modal=null;

@@ -125,8 +125,25 @@ function nextTaskButton(task){
   const late=taskIsOverdue(task);
   const label=late?uiT('Task overdue','Tugas terlambat'):uiT('Next task','Tugas berikutnya');
   const description=`${label} · ${task.text}`;
-  return `<button type="button" class="thread-task ${late?'is-overdue':''}" ${action('taskView',task.id)}
-    title="${E(description)}" aria-label="${E(description)}" aria-haspopup="dialog">${I(late?'clock-3':'calendar-check-2',16)}</button>`;
+  return `<button type="button" class="thread-task ${late?'is-overdue':''}" ${wbAct('taskPreview',task.id)}
+    title="${E(description)}" aria-label="${E(description)}" aria-haspopup="menu" aria-expanded="false">${I(late?'clock-3':'calendar-check-2',16)}</button>`;
+}
+
+function openTaskPreview(anchor,id){
+  const task=D.tasks.find(t=>t.id===id);
+  if(!task)return;
+  const title=taskIsOverdue(task)?uiT('Task overdue','Tugas terlambat'):uiT('Upcoming task','Tugas berikutnya');
+  const summary=`<div class="task-preview-copy">
+    <small>${E(title)}</small>
+    <strong>${E(task.text)}</strong>
+    ${UI.kvList([
+      {label:uiT('Assignee','Penanggung jawab'),value:task.owner||uiT('Unassigned','Belum ditugaskan')},
+      {label:uiT('Deadline','Tenggat'),value:formatDate(task.due)+' WIB'}
+    ])}
+  </div>`;
+  actionMenu(anchor,'taskPreview',title,[['',[
+    ['open-task','chevron-right',uiT('Open task details','Buka rincian tugas'),()=>openTaskInspector(id)]
+  ]]],'task-preview',summary);
 }
 
 function selectWorkView(key){

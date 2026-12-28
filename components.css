@@ -615,11 +615,48 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
   *, *::before, *::after { animation:none !important; transition:none !important; scroll-behavior:auto !important }
 }
 
-#modal.task-details-dialog .modal-body {
+#desk-popup.task-preview { width:min(300px,calc(100vw - 16px)) }
+.task-preview-copy { display:grid; gap:6px; padding:8px }
+.task-preview-copy > small { color:var(--sub) }
+.task-preview-copy > strong { overflow-wrap:anywhere }
+.task-preview-copy .ui-kv-list { margin:0 }
+
+#app .panes.has-task-inspector {
+  grid-template-columns:var(--pane-list,clamp(302px,26vw,386px)) minmax(0,1fr) var(--pane-inspector,320px);
+}
+#app .panes.has-task-inspector.has-tool {
+  grid-template-columns:minmax(0,1fr) var(--pane-inspector,320px);
+}
+#app .panes.has-task-inspector.has-tool:not(.tool-max) {
+  grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) var(--pane-inspector,320px);
+}
+#app .task-inspector {
+  display:flex;
+  position:relative;
+  width:auto;
+  grid-column:-2;
+}
+.task-inspector-head { justify-content:space-between; min-height:50px; flex:none }
+.task-inspector-head h2 { font-size:15px; margin:0 }
+.task-inspector-body {
+  min-height:0;
+  overflow:auto;
   display:flex;
   flex-direction:column;
-  justify-content:flex-start;
   gap:14px;
+  padding:14px;
 }
-#modal.task-details-dialog .modal-body > * { flex:none }
-#modal.task-details-dialog .task-detail-title { margin:0; overflow-wrap:anywhere }
+.task-inspector-body > * { flex:none }
+.task-inspector-body .task-detail-title { margin:0; overflow-wrap:anywhere }
+@media (max-width:1100px) {
+  #app .panes.has-task-inspector,
+  #app .panes.has-task-inspector.has-tool:not(.tool-max) {
+    grid-template-columns:minmax(0,1fr) min(42%,320px);
+  }
+  #app .panes.has-task-inspector > .chatlist,
+  #app .panes.has-task-inspector.has-tool > .thread { display:none }
+}
+@media (max-width:640px) {
+  #app .panes.has-task-inspector > :is(.thread,.toolpane) { display:none }
+  #app .panes.has-task-inspector > .task-inspector { flex:1; border:0 }
+}
