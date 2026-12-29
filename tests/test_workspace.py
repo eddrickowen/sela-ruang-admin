@@ -167,6 +167,53 @@ class WorkspaceTests(unittest.TestCase):
         p.click(".latest-message")
         expect(p.locator(".latest-message")).to_be_hidden()
 
+    def test_matching_chat_link_opens_visible_thread(self):
+        p = self.page
+        p.set_viewport_size({"width": 375, "height": 720})
+        p.goto(self.url + "?mobile#chat/c0")
+        expect(p.locator(".thread")).to_be_visible()
+        self.assertEqual(p.evaluate("U.chat"), "c0")
+        p.evaluate("U.work='reply';saveUIState()")
+        p.reload()
+        expect(p.locator(".thread")).to_be_visible()
+        self.assertEqual(p.evaluate("U.work"), "reply")
+        p.set_viewport_size({"width": 1158, "height": 947})
+        p.evaluate("go('tasks')")
+        self.assertEqual(p.evaluate("location.hash"), "")
+        p.reload()
+        expect(p.locator(".page-tasks")).to_be_visible()
+        p.goto(self.url + "?direct#chat/c0")
+        expect(p.locator(".thread")).to_be_visible()
+        self.assertEqual(p.evaluate("[U.page,U.chat]"), ["inbox", "c0"])
+
+    def test_archive_location_survives_reload(self):
+        p = self.page
+        p.evaluate("chat('c2').archived=true;save();openChat('c0')")
+        p.click(".archive-row")
+        self.assertEqual(p.evaluate("location.hash"), "#chat/c2")
+        p.reload()
+        expect(p.locator(".archive-back")).to_be_visible()
+        p.click(".archive-back")
+        self.assertTrue(p.evaluate("location.hash===jumpAnchor(active())&&!archived(active())"))
+        p.reload()
+        expect(p.locator("#work-view")).to_be_visible()
+        p.evaluate("chat('c2').archived=false;save();render()")
+        p.click(".archive-row")
+        self.assertEqual(p.evaluate("[U.chat,location.hash]"), ["", ""])
+        p.reload()
+        expect(p.locator(".archive-back")).to_be_visible()
+
+    def test_palette_queue_exits_focus(self):
+        p = self.page
+        p.evaluate("D.handovers=[];toggleFocus();openPalette()")
+        p.fill("#cmd-query", "Handovers to me")
+        p.click('[data-result-key="work-handover"]')
+        expect(p.locator("#work-view")).to_be_visible()
+        self.assertEqual(p.evaluate("[U.work,U.chat,desk.focus]"), ["handover", "", False])
+        p.click("#work-view")
+        p.click('#desk-popup [data-id=team]')
+        expect(p.locator(".chatrow").first).to_be_visible()
+
     def test_archived_unread_chats_and_saved_lists(self):
         p = self.page
         p.evaluate("Object.assign(D.chats[2],{archived:true,unread:4});render()")

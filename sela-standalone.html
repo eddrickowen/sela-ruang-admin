@@ -2784,6 +2784,7 @@ function openTaskPreview(anchor,id){
 
 function selectWorkView(key){
   if(!Object.hasOwn(WORK_VIEWS,key))return;
+  desk.focus=false;
   U.work=key;
   U.tab='Semua';
   U.mobile='list';
@@ -2798,8 +2799,7 @@ function selectWorkView(key){
     if(desk.inspector==='Search'){inChatSearch=null;desk.inspector='Detail'}
   }
   go('inbox');
-  if(active())updateJumpLocation(active());
-  else history.replaceState(null,'',location.pathname+location.search);
+  updateJumpLocation(active());
 }
 
 function workActions(c,task){
@@ -2898,8 +2898,8 @@ document.addEventListener('visibilitychange',refreshDeadlines);
 
 
 // === core.js ===
-const KEY='sela.demo.workspace.3.v058';
-const UI_KEY='sela.demo.ui.3.v058';
+const KEY='sela.demo.workspace.3.v059';
+const UI_KEY='sela.demo.ui.3.v059';
 let D, savedWorkspace, saveError='';
 let workspaceReady=false, stagingImport=false;
 try {
@@ -3007,7 +3007,12 @@ function notify(text,undoFn=null){
  clearTimeout(notify.timer);
  notify.timer=setTimeout(()=>{el.classList.remove('show');pendingUndo=null},pendingUndo?6000:3200);
 }
-function go(page){if(modal.classList.contains('work-editor'))closeModal();desk.creation=null;desk.taskId=null;U.page=page;U.nav=false;U.side=false;U.contactQ='';saveUIState();render()}
+function go(page){
+ if(modal.classList.contains('work-editor'))closeModal();
+ if(page!=='inbox'&&/^#(chat|group|media)\//.test(location.hash))updateJumpLocation(null);
+ desk.creation=null;desk.taskId=null;U.page=page;U.nav=false;U.side=false;U.contactQ='';
+ saveUIState();render();
+}
 function openChat(id){
  const c=chat(id);
  if(!c)return;
@@ -4345,7 +4350,10 @@ function runAction(a,id,trigger){
    }
    saveUIState();
    render();
-   if(togglesArchive)$('.archive-row')?.focus({preventScroll:true});
+   if(togglesArchive){
+     updateJumpLocation(active());
+     $('.archive-row')?.focus({preventScroll:true});
+   }
    break;
  }
  case 'filterAccount':{
@@ -7426,8 +7434,8 @@ function jumpAnchor(c,m){
   return '#'+(m?'media/':c.group?'group/':'chat/')+encodeURIComponent(c.id)+(m?'/'+encodeURIComponent(m.id):'');
 }
 function updateJumpLocation(c,m){
-  const hash=jumpAnchor(c,m);
-  if(window.location&&window.location.hash!==hash)window.history?.replaceState(null,'',hash);
+  const hash=c?jumpAnchor(c,m):'';
+  if(location.hash!==hash)history.replaceState(null,'',location.pathname+location.search+hash);
 }
 function navigateToChat(cid,mid='',preview=false){
   const c=chat(cid);
@@ -7581,7 +7589,12 @@ function initializeProduct(){
   applyTheme();
   save();
   render();
-  if(!active()||location.hash!==jumpAnchor(active()))followJumpHash();
+  // A restored chat ID can belong to a hidden thread or a different page.
+  const current=active();
+  if(U.page==='inbox'&&current&&location.hash===jumpAnchor(current)){
+    // Reveal the selected thread without resetting the restored queue and filters.
+    if(!$('.thread')?.getClientRects().length)openChat(current.id);
+  }else followJumpHash();
 }
 
 
@@ -9027,7 +9040,7 @@ const mediaUrls=new Map();
 let dbPromise;
 function mediaDB(){
   if(!dbPromise)dbPromise=new Promise((resolve,reject)=>{
-    const open=window.indexedDB.open('sela.attachments.v058',1);
+    const open=window.indexedDB.open('sela.attachments.v059',1);
     open.onupgradeneeded=()=>open.result.createObjectStore('files');
     open.onsuccess=()=>resolve(open.result);open.onerror=()=>reject(open.error);
   });

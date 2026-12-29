@@ -159,6 +159,7 @@ function openTaskPreview(anchor,id){
 
 function selectWorkView(key){
   if(!Object.hasOwn(WORK_VIEWS,key))return;
+  desk.focus=false;
   U.work=key;
   U.tab='Semua';
   U.mobile='list';
@@ -173,8 +174,7 @@ function selectWorkView(key){
     if(desk.inspector==='Search'){inChatSearch=null;desk.inspector='Detail'}
   }
   go('inbox');
-  if(active())updateJumpLocation(active());
-  else history.replaceState(null,'',location.pathname+location.search);
+  updateJumpLocation(active());
 }
 
 function workActions(c,task){

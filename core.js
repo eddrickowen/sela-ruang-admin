@@ -1,5 +1,5 @@
-const KEY='sela.demo.workspace.3.v058';
-const UI_KEY='sela.demo.ui.3.v058';
+const KEY='sela.demo.workspace.3.v059';
+const UI_KEY='sela.demo.ui.3.v059';
 let D, savedWorkspace, saveError='';
 let workspaceReady=false, stagingImport=false;
 try {
@@ -107,7 +107,12 @@ function notify(text,undoFn=null){
  clearTimeout(notify.timer);
  notify.timer=setTimeout(()=>{el.classList.remove('show');pendingUndo=null},pendingUndo?6000:3200);
 }
-function go(page){if(modal.classList.contains('work-editor'))closeModal();desk.creation=null;desk.taskId=null;U.page=page;U.nav=false;U.side=false;U.contactQ='';saveUIState();render()}
+function go(page){
+ if(modal.classList.contains('work-editor'))closeModal();
+ if(page!=='inbox'&&/^#(chat|group|media)\//.test(location.hash))updateJumpLocation(null);
+ desk.creation=null;desk.taskId=null;U.page=page;U.nav=false;U.side=false;U.contactQ='';
+ saveUIState();render();
+}
 function openChat(id){
  const c=chat(id);
  if(!c)return;

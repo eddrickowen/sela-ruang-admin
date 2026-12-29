@@ -47,8 +47,8 @@ function jumpAnchor(c,m){
   return '#'+(m?'media/':c.group?'group/':'chat/')+encodeURIComponent(c.id)+(m?'/'+encodeURIComponent(m.id):'');
 }
 function updateJumpLocation(c,m){
-  const hash=jumpAnchor(c,m);
-  if(window.location&&window.location.hash!==hash)window.history?.replaceState(null,'',hash);
+  const hash=c?jumpAnchor(c,m):'';
+  if(location.hash!==hash)history.replaceState(null,'',location.pathname+location.search+hash);
 }
 function navigateToChat(cid,mid='',preview=false){
   const c=chat(cid);
@@ -202,5 +202,10 @@ function initializeProduct(){
   applyTheme();
   save();
   render();
-  if(!active()||location.hash!==jumpAnchor(active()))followJumpHash();
+  // A restored chat ID can belong to a hidden thread or a different page.
+  const current=active();
+  if(U.page==='inbox'&&current&&location.hash===jumpAnchor(current)){
+    // Reveal the selected thread without resetting the restored queue and filters.
+    if(!$('.thread')?.getClientRects().length)openChat(current.id);
+  }else followJumpHash();
 }

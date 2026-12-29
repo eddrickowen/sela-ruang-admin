@@ -6,6 +6,13 @@ This project follows [Semantic Versioning](https://semver.org/) (`v0.x.y` during
 
 ## [Unreleased]
 
+## [v0.5.9] — Inbox navigation
+
+- Opens direct chat links when the selected conversation is hidden on mobile or behind another page.
+- Keeps the link in sync when entering and leaving archived chats, including an empty archive.
+- Restores the inbox list when switching work queues from focused chat mode.
+- Uses separate local demo storage for this preview.
+
 ## [v0.5.8] — Task details and inbox controls
 
 - Aligns the sidebar headers, adds labels to conversation tabs and keeps task actions together below the scrolling details.

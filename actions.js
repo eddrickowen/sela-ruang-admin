@@ -244,7 +244,10 @@ function runAction(a,id,trigger){
    }
    saveUIState();
    render();
-   if(togglesArchive)$('.archive-row')?.focus({preventScroll:true});
+   if(togglesArchive){
+     updateJumpLocation(active());
+     $('.archive-row')?.focus({preventScroll:true});
+   }
    break;
  }
  case 'filterAccount':{
