@@ -6,6 +6,14 @@ This project follows [Semantic Versioning](https://semver.org/) (`v0.x.y` during
 
 ## [Unreleased]
 
+## [v0.6.0] — Responsive workspace and draft recovery
+
+- Restore interrupted task, handover and schedule drafts for the current operator within the session. Cancel discards a draft.
+- Keep the account, reply controls and task actions accessible when the sidebar expands or the browser zoom changes.
+- Offer Open chat with a return button where the page and conversation cannot fit side by side.
+- Keep long-form actions in view, restore dropdown arrows and simplify the conversation menu.
+- Separate demo storage from earlier previews.
+
 ## [v0.5.9] — Inbox navigation
 
 - Opens direct chat links when the selected conversation is hidden on mobile or behind another page.

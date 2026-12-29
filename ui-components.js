@@ -414,6 +414,17 @@ function applyPaneWidths() {
   const dockedInsp = Boolean(panes && !hasTool && !panes.classList.contains('no-inspector') && !panes.classList.contains('focus-thread') && window.innerWidth > 1050 && panes.querySelector(':scope > .inspector'));
   const dockedList = Boolean(panes && !panes.classList.contains('focus-thread') && (!hasTool || (!toolMax && window.innerWidth >= 1180)));
 
+  if(panes){
+    panes.classList.toggle('one-pane',total<610);
+    panes.classList.toggle('single-chat',hasTool&&desk.singleChat);
+    panes.classList.toggle('tool-only',hasTool&&!desk.singleChat&&!canSplitTool(panes));
+    const toggle=panes.querySelector('.tool-split-btn');
+    if(toggle){
+      const label=toolViewLabel();
+      toggle.title=label;
+      toggle.querySelector('span').textContent=label;
+    }
+  }
   const resolved = {};
   for (const [key, spec] of Object.entries(PANE_SPECS)) {
     root.style.removeProperty(spec.cssVar);

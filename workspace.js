@@ -1,4 +1,4 @@
-const desk={inspector:(D.prefs.inspectorTab==='Saved'?'Work':D.prefs.inspectorTab)||'Detail',hidden:D.prefs.inspectorHidden??true,focus:false,toolMax:true,scroll:new Map(),navigated:'',toolScroll:{},prompt:{},assistantScroll:{}};
+const desk={singleChat:false,inspector:(D.prefs.inspectorTab==='Saved'?'Work':D.prefs.inspectorTab)||'Detail',hidden:D.prefs.inspectorHidden??true,focus:false,toolMax:true,scroll:new Map(),navigated:'',toolScroll:{},prompt:{},assistantScroll:{}};
 const wbAct=(a,id='')=>`data-w="${E(a)}" data-id="${E(id)}"`;
 const wbBtn=(icon,label,key,id='',classes='')=>`<button type="button" class="wb-icon ${classes}" ${['messageDropdown','quickReaction','rowMenu','attachmentDropdown','context','inboxMenu','composerMenu','global','workspaceMenu'].includes(key)?'aria-haspopup="menu" aria-expanded="false"':''} title="${E(label)}" aria-label="${E(label)}" ${wbAct(key,id)}>${I(icon,17)}</button>`;
 function keyHint(){return /Mac|iPhone|iPad/.test(globalThis.navigator?.platform||'')?'⌘ K':'Ctrl K'}
@@ -180,7 +180,7 @@ function thread(c){
  const task=workIndex().deadlines.get(c.id);
  const timelineHtml=conversationTimeline(c)+scheduleCards(c);
  const detailsOpen=!desk.hidden&&!desk.focus&&U.page==='inbox';
- return `<section class="thread" aria-label="Percakapan ${E(c.name)}"><header class="threadhead">${iconBtn('chevron-left','Daftar percakapan','backList','','back-list')}${who(c,32)}<div class="grow"><div class="thread-title-row"><h2 class="thread-title"><button type="button" class="switch-name" data-desk="switch" title="Switch chat">${E(c.name)} ${I('chevron-down',13)}</button></h2><span class="header-acc-pill" title="Akun WhatsApp chat ini"><i class="tiny-dot ${E(chatAcct.tone)}"></i>${E(chatAcct.name)}</span></div></div>
+ return `<section class="thread" aria-label="Percakapan ${E(c.name)}"><header class="threadhead">${desk.singleChat&&U.page!=='inbox'?wbBtn('chevron-left',uiT('Back to ','Kembali ke ')+englishLabel(PAGES[U.page][0]),'toolMax','','return-tool'):iconBtn('chevron-left','Daftar percakapan','backList','','back-list')}${who(c,32)}<div class="grow"><div class="thread-title-row"><h2 class="thread-title"><button type="button" class="switch-name" data-desk="switch" title="Switch chat">${E(c.name)} ${I('chevron-down',13)}</button></h2><span class="header-acc-pill" title="Akun WhatsApp chat ini"><i class="tiny-dot ${E(chatAcct.tone)}"></i>${E(chatAcct.name)}</span></div></div>
 ${c.order?`<button type="button" class="header-order-pill ${c.tracking?.verified?'is-verified':''}" ${action('order',c.id)} title="Rincian pesanan #${E(c.order)}">${I('package',13)}<span>#${E(c.order)}</span>${c.tracking?.verified?I('check',12):''}</button>`:''}
 ${wbBtn('search','Cari di percakapan','wa:find')}${wbBtn('sparkles','Buka panel asisten','inspector','Asisten','header-ai')}<button type="button" class="thread-pill-btn focus-toggle ${desk.focus?'is-active':''}" ${wbAct('focus')} aria-pressed="${desk.focus}" title="${desk.focus?'Akhiri fokus · Esc':'Fokus ke percakapan · F'}">${I('panels-top-left',14)}<span>${desk.focus?'Akhiri fokus':'Fokus'}</span></button><button type="button" class="thread-pill-btn details-toggle ${detailsOpen?'is-active':''}" ${wbAct('toggleDetails','Detail')} aria-pressed="${detailsOpen}" title="Toggle conversation details · ]">${I('panel-right-open',14)}<span>Detail</span></button>${wbBtn('ellipsis','Tindakan percakapan','context')}</header>
 ${workActions(c,task)}<div class="timeline-panel"><div class="thread-scroll" data-cid="${E(c.id)}">
@@ -261,6 +261,28 @@ function closeCreator(){
  if(document.activeElement===document.body)
    $('.listtitle [data-act="newChat"], .page-contacts [data-act="newContact"], .back-list')?.focus({preventScroll:true});
 }
+// Split only if the current workspace fits both a thread and the active tool.
+function canSplitTool(panes=$('.panes')){
+  if(!panes||innerWidth<=820)return false;
+  return panes.querySelector('.inspector')?innerWidth>1100&&panes.clientWidth>=1060:panes.clientWidth>=730;
+}
+function toolViewLabel(){
+  if(desk.singleChat)return uiT('Back to page','Kembali ke halaman');
+  if(!canSplitTool())return uiT('Open chat','Buka chat');
+  return desk.toolMax?uiT('Split chat','Chat di samping'):uiT('Full view','Perluas');
+}
+function changeToolView(){
+  if(!active())return;
+  if(desk.singleChat||!canSplitTool()){
+    desk.singleChat=!desk.singleChat;
+    desk.taskId=null;
+    U.side=false;
+    closeModal();
+    desk.toolMax=true;
+  }else desk.toolMax=!desk.toolMax;
+  render();
+  $('.return-tool, .tool-split-btn')?.focus({preventScroll:true});
+}
 const compactWorkspace=window.matchMedia('(max-width:1100px)');
 compactWorkspace.addEventListener('change',()=>render());
 function render(){
@@ -285,7 +307,7 @@ function render(){
  if(!task&&!creator)desk.taskId=null;
  const focusThread=desk.focus&&!opened&&!creator&&!task;
  const needList=!creator&&((!opened&&!focusThread)||(opened&&!task&&!desk.toolMax&&window.innerWidth>=1180));
- const needThread=!opened||!desk.toolMax;
+ const needThread=!opened||!desk.toolMax||desk.singleChat;
  const needInspector=!creator&&(task||(opened?Boolean(U.side&&c):Boolean(c&&!focusThread&&((!compactWorkspace.matches&&!desk.hidden)||U.side))));
  $('#app').innerHTML=`<div class="studio"><div class="deskmain">${rail()}<main class="panes ${creator?'is-creating':opened?('has-tool'+(desk.toolMax?' tool-max':'')):''} ${focusThread?'focus-thread':''} ${task?'has-task-inspector':desk.hidden?'no-inspector':''} mobile-${creator?'list':U.mobile}">${needList?listPane():''}${needThread?(c?thread(c):`<section class="thread">${empty('messages-square','Pilih percakapan','Gunakan inbox atau buat percakapan baru.')}</section>`):''}${opened?toolPane():''}${needInspector?inspector(c,task):''}</main></div>${mobileNavigation()}</div>`;
  if(creator){

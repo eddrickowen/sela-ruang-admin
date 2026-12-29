@@ -132,6 +132,7 @@ async function replaceWorkspace(candidate){
     importing=false;
     if(U.pendingImport===candidate)U.pendingImport=null;
   }
+  forgetEditor();editorDrafts.clear();
   closeModal();
   cleanupUnusedMedia();
   restoreMedia();

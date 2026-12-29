@@ -94,7 +94,7 @@ function saveProductSettings(kind,id,data,formEl){
     Object.assign(t,{text:data.text,chat:data.chat,owner:data.owner,due:data.due});
     if(data.chat&&msgIds.length)t.messageIds=msgIds;else delete t.messageIds;
     if(data.chat&&data.setId)t.setId=data.setId;else delete t.setId;
-    done('Tugas diperbarui');return;
+    forgetEditor();done('Tugas diperbarui');return;
   }
   if(kind==='contactEdit'){
     const c=chat(id);

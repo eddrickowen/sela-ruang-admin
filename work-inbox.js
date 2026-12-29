@@ -131,7 +131,7 @@ function workBadge(c,work){
   const task=work.deadlines.get(c.id);
   const title=workLabel(deadline)+' · '+task.text+' · '+formatDate(task.due)+' WIB';
   const due=deadline==='overdue'?uiT('Task overdue','Tugas telat'):task.due.slice(11,16);
-  return badge+`<span class="work-due ${deadline}" title="${E(title)}">${I('clock-3',12)}${E(due)}</span>`;
+  return badge+`<span class="work-due ${deadline}" title="${E(title)}">${I('clock-3',13)}<span>${E(due)}</span></span>`;
 }
 
 function nextTaskButton(task){

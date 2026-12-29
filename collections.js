@@ -54,12 +54,11 @@ function selectionToolbar(source){
     <div>${count?collectionButton('folder','Ke daftar','addSelected','','primary'):''}${inboxBulk}${count?collectionButton('users-round','Buat grup','selectedGroup'):''}</div>
   </div>`;
 }
-function listSwitcher(){
+function listSwitcher(inInbox=true){
   const current=savedList(collectionState.filter);
   const label=current
     ? uiT('Filter by saved list: '+current.name,'Filter daftar tersimpan: '+current.name)
     : uiT('Filter by saved list','Filter daftar tersimpan');
-  const inInbox=U.page!=='contacts';
   return `<button type="button" class="list-switch ${current?'is-filtered':''}" aria-haspopup="menu" aria-expanded="false" aria-label="${E(label)}" title="${E(label)}" ${wbAct('col:filterMenu')}>
     ${inInbox?'':current?listDot(current):I('list-filter',15)}
     ${!inInbox?`<span>${E(current?.name||uiT('All saved lists','Semua daftar tersimpan'))}</span>`:''}

@@ -112,6 +112,66 @@ class WorkspaceTests(unittest.TestCase):
             for item in [".inbox-categories", ".filtertabs", "#work-view", ".account-switch"]:
                 self.assertTrue(p.locator(item).evaluate("n=>n.scrollWidth<=n.clientWidth+1"), item)
 
+    def test_interrupt_and_discard_work_drafts(self):
+        p = self.page
+        p.evaluate("openChat('c0');addTask('c0')")
+        text = p.locator("#workspace-form [name=text]")
+        text.fill("Keep this task with Nadia")
+        linked = p.locator("#task-msg-picker [name=messageIds]").first
+        linked.check()
+        p.click(".chatrow[data-id=c1]")
+        p.evaluate("addTask('c1')")
+        expect(text).to_have_value("")
+        p.evaluate("closeModal();openChat('c0');addTask('c0')")
+        expect(text).to_have_value("Keep this task with Nadia")
+        expect(linked).to_be_checked()
+        p.click(".formfoot [data-act=close]")
+        p.evaluate("addTask('c0')")
+        expect(text).to_have_value("")
+        expect(linked).not_to_be_checked()
+        p.evaluate("closeModal();runAction('newShift')")
+        text.fill("Awaiting pickup")
+        p.evaluate("openNotices();closeModal();runAction('newShift')")
+        expect(text).to_have_value("Awaiting pickup")
+
+    def test_resumed_schedule_preserves_new_composer(self):
+        p = self.page
+        p.fill("#composer", "Original")
+        p.evaluate("scheduleEditor(active())")
+        body = p.locator("#schedule-form [name=body]")
+        body.fill("Send tomorrow")
+        p.evaluate("openNotices();closeModal()")
+        p.fill("#composer", "New unsent reply")
+        p.evaluate("scheduleEditor(active())")
+        expect(body).to_have_value("Send tomorrow")
+        p.click("#schedule-form .primary")
+        expect(p.locator("#composer")).to_have_value("New unsent reply")
+        self.assertEqual(p.evaluate("active().outbox.at(-1).text"), "Send tomorrow")
+
+    def test_zoomed_chat_and_tool_roundtrip(self):
+        p = self.page
+        for width in [772, 662, 579]:
+            p.set_viewport_size({"width": width, "height": round(width * 947 / 1158)})
+            p.evaluate("D.prefs.railExpanded=true;go('inbox');openChat('c0')")
+            for selector in [".reply-identity", ".work-actions [data-act=addTask]",
+                             ".sendbtn", ".header-acc-pill"]:
+                expect(p.locator(selector)).to_be_in_viewport()
+            p.evaluate("go('tasks')")
+            p.click(".tool-split-btn")
+            expect(p.locator(".thread")).to_be_in_viewport()
+            p.click(".return-tool")
+            expect(p.locator(".toolpane")).to_be_in_viewport()
+        p.evaluate("smartEditor(active())")
+        expect(p.locator("#modal .formfoot .primary")).to_be_in_viewport()
+        self.assertTrue(p.locator("#modal select").first.evaluate(
+            "n=>getComputedStyle(n).backgroundImage.startsWith('url(')"))
+
+    def test_contacts_split_has_compact_inbox_filter(self):
+        p = self.page
+        p.evaluate("go('contacts');desk.toolMax=false;render()")
+        expect(p.locator(".chatlist .list-switch svg")).to_have_count(1)
+        expect(p.locator(".toolpane .list-switch span")).to_be_visible()
+
     def test_split_editors_and_mobile_actions(self):
         p = self.page
         p.set_viewport_size({"width": 1158, "height": 947})

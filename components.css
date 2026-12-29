@@ -91,7 +91,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
 .btn.secondary { background:var(--surface); color:var(--ink) }
 .btn.secondary:hover:not(:disabled) { background:var(--raised); border-color:var(--muted) }
 .field { gap:6px; font-size:var(--text-control); font-weight:500 }
-.field :is(input,select,textarea) { background:var(--raised); font-size:var(--text-body); padding:9px 11px }
+.field :is(input,select,textarea) { background-color:var(--raised); font-size:var(--text-body); padding:9px 11px }
 .field textarea { min-height:86px }
 .iconbtn, .wb-icon, .rail .rail-btn, .rail .rail-action, .rail .rail-expand { border-radius:var(--r-md) }
 .ic { stroke-width:1.75 }
@@ -319,7 +319,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
 #creation-form { display:grid; gap:16px; margin:0 }
 #creation-form .field { margin:0 }
 #creation-form .field :is(input,select) { min-height:42px }
-#creation-form select { appearance:auto; background-image:none }
+#creation-form select { padding-inline-end:34px }
 #creation-form .formfoot {
   display:flex;
   align-items:center;
@@ -766,3 +766,79 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
 @media(max-width:640px){
   #app ~ #toast { bottom:calc(84px + env(safe-area-inset-bottom)); width:max-content }
 }
+
+/* Shared field affordance, including inline creation, inspectors and dialogs. */
+.field select, #modal.work-editor .field select, #creation-form .field select {
+  appearance:none; padding-inline-end:34px; cursor:pointer; text-overflow:ellipsis;
+  background-repeat:no-repeat; background-size:18px; background-position:right 10px center;
+}
+@media(forced-colors:active){
+  .field select, #modal.work-editor .field select, #creation-form .field select { appearance:auto; background-image:none }
+}
+.draft-restored { font-size:12px; line-height:1.5; color:var(--accent) }
+#modal .modal-body:has(> form > .dialog-fields) {
+  display:flex; flex-direction:column; gap:0; padding:0; overflow:hidden;
+}
+#modal .modal-body > form:has(> .dialog-fields) {
+  display:flex; flex-direction:column; min-height:0; gap:0; margin:0;
+}
+#modal .dialog-fields {
+  display:grid; grid-template-columns:minmax(0,1fr); gap:14px; padding:16px 18px;
+  overflow:auto; overscroll-behavior:contain; min-height:0;
+}
+#modal .dialog-fields + .formfoot {
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end;
+  border-top:var(--hairline); padding:12px 18px; gap:8px; margin:0; flex:none;
+}
+#modal .dialog-fields + .formfoot .btn { min-height:38px; height:auto; white-space:normal }
+#modal .modal-body:has(.dialog-fields) > .modal-error { margin:10px 16px 0; flex:none }
+/* Leave space for the account before optional row metadata. */
+.acctag > span { min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+.chatlist .rowmeta .acctag { max-width:none; flex:1 1 auto; min-width:0; justify-content:flex-start }
+.chatlist .work-due > svg { flex:none }
+@container chats (max-width:405px) {
+  .rowmeta .work-due > span { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
+  .rowmeta .work-due { gap:0 }
+}
+@container chats (max-width:335px) {
+  .chatlist .rowmeta .row-owner { display:none }
+}
+@container chats (max-width:275px) {
+  .chatlist .rowmeta .work-badge { display:none }
+}
+@container thread (max-width:600px) {
+  .thread .thread-title-row { flex-direction:column; align-items:flex-start; gap:0 }
+  .thread .header-acc-pill { display:inline-flex; padding:0; background:transparent; font-size:11px; height:16px; max-width:100% }
+  .thread .thread-title { max-width:100% }
+  .thread .thread-title .switch-name { min-height:0; height:24px; max-width:100% }
+  .thread .work-actions { flex-wrap:wrap; row-gap:4px }
+  .thread .reply-identity { padding-inline:6px; background:var(--raised) }
+}
+@container thread (max-width:375px){
+  .thread .composetabs button { padding:0 4px }
+  .thread .composetabs [data-id=Catatan] svg { display:none }
+  .thread .composerline { flex-wrap:wrap }
+  .thread .reply-identity { min-width:92px; margin-inline-start:auto }
+}
+@media(min-width:641px){
+  #app .panes:not(.has-tool,.focus-thread,.is-creating):not(:has(> .inspector)) {
+    grid-template-columns:min(var(--pane-list,clamp(302px,26vw,386px)),calc(100% - 340px)) minmax(0,1fr);
+  }
+  #app .panes:has(> .inspector) { --right-width:min(clamp(284px,var(--pane-inspector,clamp(328px,29vw,388px)),42%),calc(100% - 320px)) }
+  #app .panes.one-pane { display:flex }
+  #app .panes.one-pane > :is(.thread,.toolpane,.chatlist,.inspector,.creation-pane) { flex:1; width:100% }
+  #app .panes.one-pane:not(.has-tool,.focus-thread).mobile-list > .thread,
+  #app .panes.one-pane.mobile-thread > .chatlist,
+  #app .panes.one-pane:has(> .inspector) > :is(.thread,.toolpane,.chatlist,.creation-pane) { display:none }
+  #app .panes.one-pane:not(.has-tool) .back-list { display:inline-flex }
+  #app .panes.one-pane .ui-resizer { display:none }
+}
+#app .panes.has-tool.tool-only { grid-template-columns:minmax(0,1fr) }
+#app .panes.has-tool.tool-only:has(> .inspector) { grid-template-columns:minmax(0,1fr) var(--right-width) }
+#app .panes.has-tool.tool-only > :is(.chatlist,.thread),
+#app .panes.has-tool.single-chat > :is(.chatlist,.toolpane) { display:none }
+#app .panes.has-tool.single-chat:not(:has(> .inspector)) > .thread { display:flex; flex:1; width:100% }
+#app .panes.has-tool.single-chat:not(.one-pane):has(> .inspector) > .thread { display:flex }
+#app .panes.has-tool.single-chat .return-tool { display:inline-flex }
+#app .panes.has-tool.tool-only .tool-split-btn { display:inline-flex }
+#app .panes.has-tool.tool-only .toolpane > .ui-resizer { display:none }

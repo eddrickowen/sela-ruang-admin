@@ -14,6 +14,69 @@ function modalError(msg){
 }
 function clearModalError(){modal.querySelector('.modal-error')?.remove()}
 // Keep the original form node (including file references and user input) across workspace renders.
+// Keep interruptions local to this workspace session. Never serialize drafts or
+// reuse sender permissions/options from a previously rendered form.
+const editorDrafts=new Map();
+function rememberEditor(){
+  const form=modal.querySelector('form');
+  if(!form?.draftKey)return;
+  const fields=new FormData(form);
+  if(JSON.stringify([...fields])===form.initialFields)editorDrafts.delete(form.draftKey);
+  else editorDrafts.set(form.draftKey,{fields,attachment:form.attachment,originalDraft:form.originalDraft});
+}
+function forgetEditor(){
+  const form=modal.querySelector('form');
+  if(!form?.draftKey)return;
+  editorDrafts.delete(form.draftKey);
+  delete form.draftKey;
+}
+function resumeEditor(form,schedule){
+  const kind=form.dataset.kind||form.id;
+  if(!['task','taskEdit','shift','schedule-form'].includes(kind))return;
+  const initial=new FormData(form);
+  const {chat,job,quote,id}=form.dataset;
+  form.draftKey=JSON.stringify([currentMember().id,kind,id,job,quote,chat||initial.get('chat'),initial.getAll('messageIds')]);
+  form.initialFields=JSON.stringify([...initial]);
+  const draft=editorDrafts.get(form.draftKey);
+  if(schedule){
+    form.attachment=schedule.file;
+    form.originalDraft=schedule.originalDraft;
+    // A different file means a new message, even when the filename matches.
+    if(draft && draft.attachment!==schedule.file){
+      editorDrafts.delete(form.draftKey);
+      return;
+    }
+    if(draft)form.originalDraft=draft.originalDraft;
+  }
+  if(!draft)return;
+  const saved=draft.fields;
+  for(const control of form.elements){
+    const name=control.name;
+    if(!name||name==='messageIds'||name==='setId')continue;
+    if(control.type==='checkbox')control.checked=saved.has(name);
+    else if(saved.has(name)){
+      const value=saved.get(name);
+      if(control.tagName==='SELECT'&&![...control.options].some(o=>o.value===value)){
+        control.selectedIndex=-1;
+        control.required=true;
+      }else control.value=value;
+    }
+  }
+  const picker=form.querySelector('#task-msg-picker');
+  if(picker){
+    const cid=form.elements.namedItem('chat').value;
+    const setId=chatSetExists(cid,saved.get('setId'))?saved.get('setId'):'';
+    picker.outerHTML=taskMessagePicker(cid,saved.getAll('messageIds'),setId);
+  }
+  const hint=document.createElement('small');
+  hint.className='draft-restored';
+  hint.setAttribute('role','status');
+  hint.textContent=uiT('Draft restored · Cancel to discard','Draf dipulihkan · Batal untuk membuang');
+  form.querySelector('.editor-fields').prepend(hint);
+}
+function chatSetExists(cid,id){
+  return id&&chat(cid)?.messageSets?.some(s=>s.id===id);
+}
 function undockEditor(){
   if(!modal.classList.contains('work-editor'))return;
   modal.classList.remove('work-editor','inspector');
@@ -21,6 +84,7 @@ function undockEditor(){
   attachPaneResizers();
 }
 function closeModal(){
+  rememberEditor();
   const wasMedia=modal.classList.contains('media-dialog');
   modal.classList.remove('media-dialog');
   delete modal.dataset.palette;
@@ -34,7 +98,8 @@ function closeModal(){
     else window.history?.replaceState(null,'',window.location.pathname+window.location.search);
   }
 }
-function showModal(title,html,variant=''){
+function showModal(title,html,variant='',schedule=null){
+  rememberEditor();
   if(!modal.open&&document.activeElement&&document.activeElement!==document.body){
     previousFocus=document.activeElement;
   }
@@ -55,11 +120,29 @@ function showModal(title,html,variant=''){
     const footer=editor.querySelector('.formfoot');
     for(const node of [...editor.childNodes])if(node!==footer)content.append(node);
     editor.prepend(content);
+    resumeEditor(editor,schedule);
     $('.panes').append(modal);
     if(!modal.open)modal.show();
     attachPaneResizers();
     content.querySelector('input:not([type=hidden]),textarea,select')?.focus({preventScroll:true});
-  }else if(!modal.open)modal.showModal();
+  }else{
+    // The fields scroll independently from the heading and submit actions.
+    const card=modal.querySelector('form[data-kind="card"]');
+    if(card){
+      const body=card.parentElement;
+      card.prepend(...[...body.children].filter(node=>node!==card&&!node.matches('.dialog-acts')));
+      card.querySelector('.formfoot').before(body.querySelector('.dialog-acts'));
+    }
+    const form=modal.querySelector('.modal-body > form:only-child');
+    const footer=form?.querySelector(':scope > .formfoot');
+    if(footer){
+      const fields=document.createElement('div');
+      fields.className='dialog-fields';
+      for(const node of [...form.childNodes])if(node!==footer)fields.append(node);
+      form.prepend(fields);
+    }
+    if(!modal.open)modal.showModal();
+  }
   modal.scrollTop=0;
   const bodyEl=modal.querySelector('.modal-body');if(bodyEl)bodyEl.scrollTop=0;
 }

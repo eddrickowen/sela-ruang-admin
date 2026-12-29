@@ -31,7 +31,7 @@ function updateContactsTable(){
 function contactsPage(){
  if(U.contactTab==='Dipin')U.contactTab='Favorit';
  const controls=`<label class="searchfield compact">${I('search',15)}<input id="contact-search" aria-label="Cari kontak" placeholder="Cari kontak…" value="${E(U.contactQ)}"></label>`+
-   accountSelect(pageAccounts(),'pageAcc')+listSwitcher();
+   accountSelect(pageAccounts(),'pageAcc')+listSwitcher(false);
  const actions=collectionButton('square-check',selectionMode()?'Selesai memilih':'Pilih beberapa','toggle')+
    btn('download','Ekspor CSV','exportContactsCSV')+
    btn('plus','Tambah kontak','newContact','','primary');

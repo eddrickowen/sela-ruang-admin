@@ -30,9 +30,8 @@ function scheduleEditor(c,quoteId='',job=null){
     '<div class="time-presets">'+['today','tomorrow','monday'].filter(k=>schedulePreset(k)>Date.now()).map(k=>deskButton('preset',({today:uiT('Today · 17:00','Hari ini · 17:00'),tomorrow:uiT('Tomorrow · 09:00','Besok · 09:00'),monday:uiT('Next Monday · 09:30','Senin depan · 09:30')})[k],k)).join('')+'</div>'+
     field(uiT('Send at · WIB','Kirim pada · WIB'),'due',localInput(when),'datetime-local')+
     '<label class="schedule-condition"><input type="checkbox" name="pauseInbound" '+(!job||job.pauseInbound?'checked':'')+'>'+uiT('Pause if a new message arrives','Jeda jika pesan baru masuk')+'</label>'+
-    '<p class="schedule-help">'+uiT('Local demo. Keep the workspace open for on-time delivery.','Demo lokal. Biarkan ruang kerja terbuka agar pengiriman tepat waktu.')+'</p><div class="formfoot">'+btn('',uiT('Cancel','Batal'),'close')+'<button class="btn primary" type="submit" '+(authorizedAccounts.length?'':'disabled')+'>'+uiT('Save schedule','Simpan jadwal')+'</button></div></form>');
+    '<p class="schedule-help">'+uiT('Local demo. Keep the workspace open for on-time delivery.','Demo lokal. Biarkan ruang kerja terbuka agar pengiriman tepat waktu.')+'</p><div class="formfoot">'+btn('',uiT('Cancel','Batal'),'close')+'<button class="btn primary" type="submit" '+(authorizedAccounts.length?'':'disabled')+'>'+uiT('Save schedule','Simpan jadwal')+'</button></div></form>','',{file,originalDraft:isMessage&&!job?c.draft:null});
   const formNode=$('#schedule-form');
-  formNode.attachment=file;formNode.originalDraft=isMessage&&!job?c.draft:null;
   formNode.querySelector('textarea').focus();
 }
 function scheduleCards(c){
@@ -121,7 +120,7 @@ document.addEventListener('submit',e=>{
     c.draft=previousDraft;c.pendingFile=previousFile;c.replyTo=previousQuote;
     return;
   }
-  closeModal();render();notify('Scheduled · '+whenText(due));
+  forgetEditor();closeModal();render();notify('Scheduled · '+whenText(due));
 });
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-desk]');if(!b)return;

@@ -1,5 +1,5 @@
-const KEY='sela.demo.workspace.3.v059';
-const UI_KEY='sela.demo.ui.3.v059';
+const KEY='sela.demo.workspace.3.v060';
+const UI_KEY='sela.demo.ui.3.v060';
 let D, savedWorkspace, saveError='';
 let workspaceReady=false, stagingImport=false;
 try {
@@ -44,7 +44,7 @@ function staffList(){
 const initial=n=>String(n).trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
 const who=(c,size=40)=>{const p=/^\d{2}$/.test(c.img);return `<span class="avatar ${c.group?'avgroup':p?'photo':'avtext'}" style="--sz:${size}px"${p?'':` aria-hidden="true"`}>${p?`<img src="assets/${c.img}.webp" alt="" loading="lazy" decoding="async">`:c.group?I('users-round',size*.48):E(initial(c.name))}</span>`};
 const tagTone=s=>({Pengiriman:'blue',Penjualan:'violet',Internal:'amber',Pesanan:'fern',Stok:'amber',Retur:'rose',Baru:'blue',Ditangani:'fern',Menunggu:'amber',Selesai:'neutral',Prospek:'violet',Pelanggan:'blue',Langganan:'fern','Perlu persetujuan':'amber',Disetujui:'fern',Ditolak:'rose'}[s]||'neutral');
-const accountTag=(id)=>{const a=account(id);return `<span class="acctag"><i class="tiny-dot ${a.tone}"></i>${E(a.name)}</span>`};
+const accountTag=(id)=>{const a=account(id);return `<span class="acctag" title="${E(a.name)}"><i class="tiny-dot ${a.tone}"></i><span>${E(a.name)}</span></span>`};
 let draftTimer;
 function queueDraftSave(){
  clearTimeout(draftTimer);
@@ -108,12 +108,14 @@ function notify(text,undoFn=null){
  notify.timer=setTimeout(()=>{el.classList.remove('show');pendingUndo=null},pendingUndo?6000:3200);
 }
 function go(page){
+ desk.singleChat=false;
  if(modal.classList.contains('work-editor'))closeModal();
  if(page!=='inbox'&&/^#(chat|group|media)\//.test(location.hash))updateJumpLocation(null);
  desk.creation=null;desk.taskId=null;U.page=page;U.nav=false;U.side=false;U.contactQ='';
  saveUIState();render();
 }
 function openChat(id){
+ desk.singleChat=false;
  const c=chat(id);
  if(!c)return;
  const changed=U.chat!==id;
@@ -163,6 +165,6 @@ function empty(ic,t,d=''){return `<div class="empty">${I(ic,27)}<b>${E(t)}</b>${
 const DATE_FMT={id:new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short',timeZone:'UTC'}),en:new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',timeZone:'UTC'})};
 function formatDate(s){if(!s)return 'Tanpa tenggat';const [d,t]=s.split('T');return (D.prefs.language==='id'?DATE_FMT.id:DATE_FMT.en).format(new Date(d+'T12:00:00Z'))+(t?' · '+t.replace(':','.'): '')}
 function heading(title,sub,actions=''){
-  const toolControls=U.page!=='inbox'?`${active()?`<button type="button" class="btn secondary tool-split-btn" ${wbAct('toolMax')} title="${desk.toolMax?'Tampilkan chat di samping':'Perluas alat'}">${I(desk.toolMax?'panel-left':'maximize',14)}<span>${desk.toolMax?'Chat di samping':'Perluas'}</span></button>`:''}<button type="button" class="iconbtn tool-close-btn" ${wbAct('closeTool')} title="Kembali ke kotak masuk" aria-label="Kembali ke kotak masuk">${I('x',16)}</button>`:'';
+  const toolControls=U.page!=='inbox'?`${active()?`<button type="button" class="btn secondary tool-split-btn" ${wbAct('toolMax')} title="${E(toolViewLabel())}">${I('panel-left',14)}<span>${E(toolViewLabel())}</span></button>`:''}<button type="button" class="iconbtn tool-close-btn" ${wbAct('closeTool')} title="Kembali ke kotak masuk" aria-label="Kembali ke kotak masuk">${I('x',16)}</button>`:'';
   return `<div class="pagehead"><div><h1>${E(title)}</h1><p>${sub}</p></div><div class="head-actions">${actions}${toolControls}</div></div>`;
 }

@@ -118,6 +118,7 @@ function runAction(a,id,trigger){
  case 'switchAdmin':{
    ensureGovernance();
    if(!D.team.some(m=>m.name===id))return;
+   closeModal();
    D.prefs.activeAdmin=id;
    desk.messageEdit=null;
    // Reset chat replyAcc if new admin isn't authorized on that alternate sender
@@ -213,7 +214,7 @@ function runAction(a,id,trigger){
    break;
  }
  case 'menu':U.nav=!U.nav;render();break;
- case 'close':closeModal();break;
+ case 'close':if(trigger?.closest('.formfoot'))forgetEditor();closeModal();break;
  case 'nav':if(modal.classList.contains('notifications-dialog'))closeModal();U.pageAcc='all';if(id==='inbox'){U.mobile='list';desk.focus=false;}go(id);break;
  case 'chat':switchWithinWorkspace(id);break;
  case 'linkedChat':closeModal();navigateToChat(id);break;
@@ -544,6 +545,7 @@ function runAction(a,id,trigger){
  case 'confirmResetDemo':{
    if(!canManageWorkspace()){notify(uiT('Only Head Admin or Supervisor can import or reset workspace data','Hanya Head Admin atau Supervisor yang dapat mengimpor atau mengatur ulang data ruang kerja'));return}
    const keptPrefs={theme:D.prefs.theme,accent:D.prefs.accent,language:D.prefs.language,enterSend:D.prefs.enterSend};
+   forgetEditor();editorDrafts.clear();
    D=baseData();Object.assign(D.prefs,keptPrefs);ensureGovernance();D.ops=structuredClone(seedOps);U.chat=D.chats[0]?.id||'';U.work='team';U.acc='all';U.tab='Semua';U.q='';U.page='inbox';
    desk.focus=false;desk.hidden=autoInspectorHidden();
    try{sessionStorage.removeItem(UI_KEY)}catch{}
