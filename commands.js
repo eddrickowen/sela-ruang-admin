@@ -227,6 +227,7 @@ function openWorkspaceMenu(anchor){
  const siteBase='/sela-ruang-admin/';
  const versionRows=[
    ['version-main','panel-top',en?'Main · current published version':'Main · versi terbit saat ini',()=>window.location.assign(siteBase)],
+   ['version-063','layers-2','v0.6.3',()=>window.location.assign(siteBase+'v0.6.3/')],
    ['version-062','layers-2','v0.6.2',()=>window.location.assign(siteBase+'v0.6.2/')],
    ['version-061','layers-2','v0.6.1',()=>window.location.assign(siteBase+'v0.6.1/')],
    ['version-060','layers-2','v0.6.0',()=>window.location.assign(siteBase+'v0.6.0/')],
