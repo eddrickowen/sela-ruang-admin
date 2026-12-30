@@ -6,6 +6,11 @@ This project follows [Semantic Versioning](https://semver.org/) (`v0.x.y` during
 
 ## [Unreleased]
 
+## [v0.6.3] — Deep dark theme
+
+- Add a charcoal and green palette in Settings → Appearance.
+- Keep the current accent preference available when switching to another theme.
+
 ## [v0.6.2] — Linked work and clear ownership
 
 - Check access to the chat’s number when claiming, assigning or transferring a conversation.

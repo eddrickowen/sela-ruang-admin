@@ -1,23 +1,29 @@
 const preferredTheme=window.matchMedia?.('(prefers-color-scheme: dark)');
-const APPEARANCE_THEMES={dark:'Gelap',light:'Terang',system:'Ikuti sistem'};
+const APPEARANCE_THEMES={dark:'Gelap','deep-dark':'Gelap pekat',light:'Terang',system:'Ikuti sistem'};
 function resolvedTheme(){
   const preference=D.prefs.theme||'dark';
-  return preference==='system'?(preferredTheme?.matches?'dark':'light'):preference;
+  if(preference==='system')return preferredTheme?.matches?'dark':'light';
+  return Object.hasOwn(APPEARANCE_THEMES,preference)?preference:'dark';
+}
+function activeAccent(theme=resolvedTheme()){
+  return theme==='deep-dark'?'green':D.prefs.accent||'green';
 }
 function applyTheme(){
   const theme=resolvedTheme();
   document.documentElement.dataset.theme=theme;
   const color=document.querySelector('meta[name="theme-color"]');
-  document.documentElement.dataset.accent=D.prefs.accent||'green';
+  document.documentElement.dataset.accent=activeAccent(theme);
   if(color&&window.getComputedStyle)color.content=window.getComputedStyle(document.documentElement).getPropertyValue('--ui-chrome').trim();
 }
 preferredTheme?.addEventListener?.('change',()=>{if(D.prefs.theme==='system')applyTheme()});
 function appearanceSettings(){
-  const value=D.prefs.theme||'dark';
+  const value=Object.hasOwn(APPEARANCE_THEMES,D.prefs.theme)?D.prefs.theme:'dark';
+  const fixedAccent=value==='deep-dark';
   const tiles=Object.entries(APPEARANCE_THEMES).map(([key,label])=>`<button type="button" class="theme-item ${key===value?'chosen':''}" aria-pressed="${key===value}" ${wbAct('theme',key)}>
     <span class="theme-sample ${key}" aria-hidden="true"><i></i><i></i></span><b>${label}</b>${key===value?I('check',15):''}</button>`).join('');
   return `<section class="record feature-panel">${languageSelect()}<h2>Tema</h2><div class="theme-grid">${tiles}</div>
-    <label class="field">${uiT('Accent color','Warna aksen')}<select id="theme-accent">${[['green',uiT('Green','Hijau')],['blue',uiT('Blue','Biru')],['violet',uiT('Violet','Ungu')]].map(([id,label])=>opt(id,label,D.prefs.accent||'green')).join('')}</select></label><h2>Penulisan pesan</h2>
+    <label class="field">${uiT('Accent color','Warna aksen')}<select id="theme-accent" ${fixedAccent?'disabled':''}>${[['green',uiT('Green','Hijau')],['blue',uiT('Blue','Biru')],['violet',uiT('Violet','Ungu')]].map(([id,label])=>opt(id,label,activeAccent())).join('')}</select>
+      ${fixedAccent?`<small>${uiT('Deep dark uses a fixed green accent.','Gelap pekat memakai aksen hijau.')}</small>`:''}</label><h2>Penulisan pesan</h2>
     <div class="feature-row"><div><b>Enter untuk mengirim</b><small>Saat dimatikan, Enter membuat baris baru. Gunakan tombol Kirim atau Ctrl/⌘+Enter untuk mengirim.</small></div>
     <button role="switch" type="button" class="switch ${D.prefs.enterSend!==false?'on':''}" aria-checked="${D.prefs.enterSend!==false}" aria-label="Enter untuk mengirim" ${wbAct('toggleEnterSend')}><i></i></button></div></section>`;
 }

@@ -64,6 +64,40 @@
   --sample-primary: #24b36d;
   --sample-secondary: #65ba9c;
 }
+/* Neutral charcoal surfaces and green chat accents from the dark reference. */
+:root[data-theme="deep-dark"], .theme-sample.deep-dark {
+  --canvas: #141515;
+  --surface: #161717;
+  --timeline: #161717;
+  --timeline-glow: #1a1b1b;
+  --ui-chrome: #1c1e1e;
+  --raised: #2c2e2e;
+  --selected: #12372b;
+  --chat-selected: #2d2f2f;
+  --composer-surface: #222424;
+  --incoming: #212323;
+  --outgoing: #144d37;
+  --incoming-border: #ffffff0d;
+  --outgoing-border: #ffffff13;
+  --ink: #f5f5f5;
+  --sub: #b4b9b9;
+  --muted: #a3aaaa;
+  --chat-meta: #adb5b5;
+  --outgoing-meta: #bfd2cb;
+  --sent-check: #53bdeb;
+  --accent: #21c063;
+  --green: var(--accent);
+  --focus-outline: #51dc89;
+  --primary-fill: #21c063;
+  --primary-hover: #37d176;
+  --primary-text: #102418;
+  --quote-bg: #202d27;
+  --quote-ink: #8cdfad;
+  --line: #ffffff15;
+  --line-strong: #ffffff28;
+  --viewer-canvas: var(--canvas);
+  --viewer-control: var(--raised);
+}
 :root[data-theme="light"] {
   --ink: #16211d;
   --sub: #4a5a54;

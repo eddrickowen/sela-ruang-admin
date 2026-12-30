@@ -79,14 +79,21 @@
 .pdf-preview { width: 100%; height: min(54dvh, 470px); border: 1px solid var(--line); border-radius: 6px; }
 .media-actions { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
 .media-actions a { text-decoration: none; }
-.theme-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 7px; }
-.theme-item { min-width: 0; display: grid; gap: 5px; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 7px; font-size: 13px; }
+.theme-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 7px; }
+@media (max-width: 640px) {
+  .theme-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+.theme-item { min-width: 0; display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; align-content: start; gap: 5px; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 7px; font-size: 13px; }
 .theme-item.chosen { border-color: var(--accent); }
-.theme-sample { display: grid; align-content: center; justify-items: start; gap: 5px; border-radius: 5px; min-height: 46px; padding: 7px; background: var(--sample-dark); }
+.theme-sample { grid-column: 1 / -1; display: grid; align-content: center; justify-items: start; gap: 5px; border-radius: 5px; min-height: 46px; padding: 7px; background: var(--sample-dark); }
 .theme-sample.light { background: var(--sample-light); }
 .theme-sample.system { background: linear-gradient(90deg,var(--sample-dark) 50%,var(--sample-light) 50%); }
 .theme-sample i { width: 60%; height: 8px; border-radius: 4px; background: var(--sample-primary); }
 .theme-sample i+i { justify-self: end; width: 46%; background: var(--sample-secondary); }
+.theme-sample.deep-dark { background: var(--timeline); }
+.theme-sample.deep-dark i { background: var(--raised); }
+.theme-sample.deep-dark i+i { background: var(--outgoing); }
+.theme-item b { min-width: 0; overflow-wrap: anywhere; }
 
 @media (max-width: 640px) {
   .jump-shortcut { border: 0; background: transparent; justify-content: center; min-width: 30px; min-height: 32px; padding: 0; }

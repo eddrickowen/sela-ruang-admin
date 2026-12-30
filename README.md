@@ -1,4 +1,4 @@
-# Sela Ruang Admin · v0.6.2 review
+# Sela Ruang Admin · v0.6.3 review
 
 Sela brings work from several WhatsApp-style accounts into one inbox. Team members can group related messages and files, assign follow-ups and return to the original conversations.
 
@@ -49,6 +49,7 @@ Each demo operator has separate composer drafts and personal message visibility 
 
 | Version | Scope |
 | --- | --- |
+| v0.6.3 | Add a charcoal and green Deep dark theme under Settings → Appearance. |
 | v0.6.2 | Review cross-account task evidence, task-to-chat navigation and handover queues. |
 | v0.6.1 | Review account-safe handovers, queued replies and linked tasks in the local demo. |
 | v0.6.0 | Review responsive panels and recovery of interrupted editor drafts. |

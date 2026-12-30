@@ -230,6 +230,7 @@ const localeData={
  "Hijau": "Green",
  "Ikuti default (": "Follow default (",
  "Ikuti sistem": "System",
+ "Gelap pekat": "Deep dark",
  "Impor nomor pesanan": "Import order numbers",
  "Impor pesanan": "Import orders",
  "Info dan pengaturan grup": "Info and group settings",

@@ -42,7 +42,8 @@
 .message.out .bubble { background: var(--outgoing); border-color: var(--outgoing-border); }
 .message .msgtext,.msgtext,.composer textarea,.agent-input textarea,.pal-input input { color: var(--ink); }
 .message-meta,.sent-check { color: var(--chat-meta); }
-.message.out .message-meta,.message.out .sent-check { color: var(--outgoing-meta); }
+.message.out .message-meta { color: var(--outgoing-meta); }
+.message.out .sent-check { color: var(--sent-check, var(--outgoing-meta)); }
 .message-sender,.aidraft,.agent-response>b,.brief-title,.smalllink,.is-pinned,.textlink { color: var(--accent); }
 .message-dropdown,.message-reaction,.reaction-chip,.msgtail .reaction-chip,.latest-message,.order-file,.order-card,.attachchip { background: var(--raised); color: var(--ink); border-color: var(--line); }
 .latest-message:hover,.reaction-popup button[aria-checked="true"],button.reaction-chip:hover { background: var(--selected); }
@@ -52,7 +53,7 @@
 .sendbtn,.btn.primary { background: var(--primary-fill); border-color: var(--primary-fill); color: var(--primary-text); }
 .sendbtn:hover,.btn.primary:hover { background: var(--primary-hover); color: var(--primary-text); border-color: var(--primary-hover); }
 .composer.is-editing { border-color: var(--accent); }
-.composer.iscustomer { background: var(--surface); border-color: color-mix(in srgb, var(--accent) 28%, var(--line)); }
+.composer.iscustomer { background: var(--composer-surface, var(--surface)); border-color: color-mix(in srgb, var(--accent) 28%, var(--line)); }
 .composer.is-editing .composerline>span { color: var(--sub); }
 .promise-strip,.promise-strip small { color: var(--note-ink); }
 .send-account,.agent-input>div>span,.briefbox p,.agent-response p { color: var(--sub); }

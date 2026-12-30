@@ -241,7 +241,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
   .chatlist .chatitem:has(.rowmore) :is(.rowmeta,.chat-summary) { padding-inline-end:44px }
 }
 .chatlist .chatrow { gap:10px; padding:12px 10px; border-radius:11px }
-.chatlist .chatrow.sel { background:var(--selected) }
+.chatlist .chatrow.sel { background:var(--chat-selected,var(--selected)) }
 .chatlist .chatrow:focus-visible { outline-offset:-2px }
 .chatlist .line1 b { font-size:15px; font-weight:600; letter-spacing:-.12px }
 .chatlist .line1 time { font-size:12px; color:var(--muted) }

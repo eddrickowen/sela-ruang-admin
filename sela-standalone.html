@@ -75,6 +75,40 @@
   --sample-primary: #24b36d;
   --sample-secondary: #65ba9c;
 }
+/* Neutral charcoal surfaces and green chat accents from the dark reference. */
+:root[data-theme="deep-dark"], .theme-sample.deep-dark {
+  --canvas: #141515;
+  --surface: #161717;
+  --timeline: #161717;
+  --timeline-glow: #1a1b1b;
+  --ui-chrome: #1c1e1e;
+  --raised: #2c2e2e;
+  --selected: #12372b;
+  --chat-selected: #2d2f2f;
+  --composer-surface: #222424;
+  --incoming: #212323;
+  --outgoing: #144d37;
+  --incoming-border: #ffffff0d;
+  --outgoing-border: #ffffff13;
+  --ink: #f5f5f5;
+  --sub: #b4b9b9;
+  --muted: #a3aaaa;
+  --chat-meta: #adb5b5;
+  --outgoing-meta: #bfd2cb;
+  --sent-check: #53bdeb;
+  --accent: #21c063;
+  --green: var(--accent);
+  --focus-outline: #51dc89;
+  --primary-fill: #21c063;
+  --primary-hover: #37d176;
+  --primary-text: #102418;
+  --quote-bg: #202d27;
+  --quote-ink: #8cdfad;
+  --line: #ffffff15;
+  --line-strong: #ffffff28;
+  --viewer-canvas: var(--canvas);
+  --viewer-control: var(--raised);
+}
 :root[data-theme="light"] {
   --ink: #16211d;
   --sub: #4a5a54;
@@ -705,14 +739,21 @@ button.reaction-chip:hover { background: var(--selected); }
 .pdf-preview { width: 100%; height: min(54dvh, 470px); border: 1px solid var(--line); border-radius: 6px; }
 .media-actions { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
 .media-actions a { text-decoration: none; }
-.theme-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 7px; }
-.theme-item { min-width: 0; display: grid; gap: 5px; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 7px; font-size: 13px; }
+.theme-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 7px; }
+@media (max-width: 640px) {
+  .theme-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+.theme-item { min-width: 0; display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; align-content: start; gap: 5px; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 7px; font-size: 13px; }
 .theme-item.chosen { border-color: var(--accent); }
-.theme-sample { display: grid; align-content: center; justify-items: start; gap: 5px; border-radius: 5px; min-height: 46px; padding: 7px; background: var(--sample-dark); }
+.theme-sample { grid-column: 1 / -1; display: grid; align-content: center; justify-items: start; gap: 5px; border-radius: 5px; min-height: 46px; padding: 7px; background: var(--sample-dark); }
 .theme-sample.light { background: var(--sample-light); }
 .theme-sample.system { background: linear-gradient(90deg,var(--sample-dark) 50%,var(--sample-light) 50%); }
 .theme-sample i { width: 60%; height: 8px; border-radius: 4px; background: var(--sample-primary); }
 .theme-sample i+i { justify-self: end; width: 46%; background: var(--sample-secondary); }
+.theme-sample.deep-dark { background: var(--timeline); }
+.theme-sample.deep-dark i { background: var(--raised); }
+.theme-sample.deep-dark i+i { background: var(--outgoing); }
+.theme-item b { min-width: 0; overflow-wrap: anywhere; }
 
 @media (max-width: 640px) {
   .jump-shortcut { border: 0; background: transparent; justify-content: center; min-width: 30px; min-height: 32px; padding: 0; }
@@ -769,7 +810,8 @@ button.reaction-chip:hover { background: var(--selected); }
 .message.out .bubble { background: var(--outgoing); border-color: var(--outgoing-border); }
 .message .msgtext,.msgtext,.composer textarea,.agent-input textarea,.pal-input input { color: var(--ink); }
 .message-meta,.sent-check { color: var(--chat-meta); }
-.message.out .message-meta,.message.out .sent-check { color: var(--outgoing-meta); }
+.message.out .message-meta { color: var(--outgoing-meta); }
+.message.out .sent-check { color: var(--sent-check, var(--outgoing-meta)); }
 .message-sender,.aidraft,.agent-response>b,.brief-title,.smalllink,.is-pinned,.textlink { color: var(--accent); }
 .message-dropdown,.message-reaction,.reaction-chip,.msgtail .reaction-chip,.latest-message,.order-file,.order-card,.attachchip { background: var(--raised); color: var(--ink); border-color: var(--line); }
 .latest-message:hover,.reaction-popup button[aria-checked="true"],button.reaction-chip:hover { background: var(--selected); }
@@ -779,7 +821,7 @@ button.reaction-chip:hover { background: var(--selected); }
 .sendbtn,.btn.primary { background: var(--primary-fill); border-color: var(--primary-fill); color: var(--primary-text); }
 .sendbtn:hover,.btn.primary:hover { background: var(--primary-hover); color: var(--primary-text); border-color: var(--primary-hover); }
 .composer.is-editing { border-color: var(--accent); }
-.composer.iscustomer { background: var(--surface); border-color: color-mix(in srgb, var(--accent) 28%, var(--line)); }
+.composer.iscustomer { background: var(--composer-surface, var(--surface)); border-color: color-mix(in srgb, var(--accent) 28%, var(--line)); }
 .composer.is-editing .composerline>span { color: var(--sub); }
 .promise-strip,.promise-strip small { color: var(--note-ink); }
 .send-account,.agent-input>div>span,.briefbox p,.agent-response p { color: var(--sub); }
@@ -2001,7 +2043,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
   .chatlist .chatitem:has(.rowmore) :is(.rowmeta,.chat-summary) { padding-inline-end:44px }
 }
 .chatlist .chatrow { gap:10px; padding:12px 10px; border-radius:11px }
-.chatlist .chatrow.sel { background:var(--selected) }
+.chatlist .chatrow.sel { background:var(--chat-selected,var(--selected)) }
 .chatlist .chatrow:focus-visible { outline-offset:-2px }
 .chatlist .line1 b { font-size:15px; font-weight:600; letter-spacing:-.12px }
 .chatlist .line1 time { font-size:12px; color:var(--muted) }
@@ -3247,8 +3289,8 @@ document.addEventListener('visibilitychange',refreshDeadlines);
 
 
 // === core.js ===
-const KEY='sela.demo.workspace.3.v062';
-const UI_KEY='sela.demo.ui.3.v062';
+const KEY='sela.demo.workspace.3.v063';
+const UI_KEY='sela.demo.ui.3.v063';
 let D, savedWorkspace, saveError='';
 let workspaceReady=false, stagingImport=false;
 try {
@@ -8436,25 +8478,31 @@ function initializeProduct(){
 
 // === product-settings.js ===
 const preferredTheme=window.matchMedia?.('(prefers-color-scheme: dark)');
-const APPEARANCE_THEMES={dark:'Gelap',light:'Terang',system:'Ikuti sistem'};
+const APPEARANCE_THEMES={dark:'Gelap','deep-dark':'Gelap pekat',light:'Terang',system:'Ikuti sistem'};
 function resolvedTheme(){
   const preference=D.prefs.theme||'dark';
-  return preference==='system'?(preferredTheme?.matches?'dark':'light'):preference;
+  if(preference==='system')return preferredTheme?.matches?'dark':'light';
+  return Object.hasOwn(APPEARANCE_THEMES,preference)?preference:'dark';
+}
+function activeAccent(theme=resolvedTheme()){
+  return theme==='deep-dark'?'green':D.prefs.accent||'green';
 }
 function applyTheme(){
   const theme=resolvedTheme();
   document.documentElement.dataset.theme=theme;
   const color=document.querySelector('meta[name="theme-color"]');
-  document.documentElement.dataset.accent=D.prefs.accent||'green';
+  document.documentElement.dataset.accent=activeAccent(theme);
   if(color&&window.getComputedStyle)color.content=window.getComputedStyle(document.documentElement).getPropertyValue('--ui-chrome').trim();
 }
 preferredTheme?.addEventListener?.('change',()=>{if(D.prefs.theme==='system')applyTheme()});
 function appearanceSettings(){
-  const value=D.prefs.theme||'dark';
+  const value=Object.hasOwn(APPEARANCE_THEMES,D.prefs.theme)?D.prefs.theme:'dark';
+  const fixedAccent=value==='deep-dark';
   const tiles=Object.entries(APPEARANCE_THEMES).map(([key,label])=>`<button type="button" class="theme-item ${key===value?'chosen':''}" aria-pressed="${key===value}" ${wbAct('theme',key)}>
     <span class="theme-sample ${key}" aria-hidden="true"><i></i><i></i></span><b>${label}</b>${key===value?I('check',15):''}</button>`).join('');
   return `<section class="record feature-panel">${languageSelect()}<h2>Tema</h2><div class="theme-grid">${tiles}</div>
-    <label class="field">${uiT('Accent color','Warna aksen')}<select id="theme-accent">${[['green',uiT('Green','Hijau')],['blue',uiT('Blue','Biru')],['violet',uiT('Violet','Ungu')]].map(([id,label])=>opt(id,label,D.prefs.accent||'green')).join('')}</select></label><h2>Penulisan pesan</h2>
+    <label class="field">${uiT('Accent color','Warna aksen')}<select id="theme-accent" ${fixedAccent?'disabled':''}>${[['green',uiT('Green','Hijau')],['blue',uiT('Blue','Biru')],['violet',uiT('Violet','Ungu')]].map(([id,label])=>opt(id,label,activeAccent())).join('')}</select>
+      ${fixedAccent?`<small>${uiT('Deep dark uses a fixed green accent.','Gelap pekat memakai aksen hijau.')}</small>`:''}</label><h2>Penulisan pesan</h2>
     <div class="feature-row"><div><b>Enter untuk mengirim</b><small>Saat dimatikan, Enter membuat baris baru. Gunakan tombol Kirim atau Ctrl/⌘+Enter untuk mengirim.</small></div>
     <button role="switch" type="button" class="switch ${D.prefs.enterSend!==false?'on':''}" aria-checked="${D.prefs.enterSend!==false}" aria-label="Enter untuk mengirim" ${wbAct('toggleEnterSend')}><i></i></button></div></section>`;
 }
@@ -9106,6 +9154,7 @@ const localeData={
  "Hijau": "Green",
  "Ikuti default (": "Follow default (",
  "Ikuti sistem": "System",
+ "Gelap pekat": "Deep dark",
  "Impor nomor pesanan": "Import order numbers",
  "Impor pesanan": "Import orders",
  "Info dan pengaturan grup": "Info and group settings",
@@ -9886,7 +9935,7 @@ const mediaUrls=new Map();
 let dbPromise;
 function mediaDB(){
   if(!dbPromise)dbPromise=new Promise((resolve,reject)=>{
-    const open=window.indexedDB.open('sela.attachments.v062',1);
+    const open=window.indexedDB.open('sela.attachments.v063',1);
     open.onupgradeneeded=()=>open.result.createObjectStore('files');
     open.onsuccess=()=>resolve(open.result);open.onerror=()=>reject(open.error);
   });
