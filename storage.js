@@ -71,7 +71,9 @@ function validBackup(data){
   if(!strings(data.staff??[])||!list(data.team??[],m=>fields(m,'name','role')&&
     Object.hasOwn(ROLE_META,m.role)&&strings(m.seenNotices??[])&&(m.id===undefined||string(m.id)))||
     !unique((data.team??[]).filter(m=>m.id)))return false;
-  if(!identified(data.tasks,t=>fields(t,'text','owner','due')&&strings(t.messageIds??[]))||
+  if(!identified(data.tasks,t=>fields(t,'text','owner','due')&&strings(t.messageIds??[])&&
+    list(t.evidence??[],r=>fields(r,'chat','mid'))&&
+    ['chat','setId','setChat'].every(key=>t[key]===undefined||string(t[key])))||
     !identified(data.handovers,h=>fields(h,'from','to','text','chat'))||
     !identified(data.rules,r=>fields(r,'name','keyword','action','account'))||
     !list(data.snippets,s=>fields(s,'key','text'))||!list(data.tools,t=>fields(t,'key'))||

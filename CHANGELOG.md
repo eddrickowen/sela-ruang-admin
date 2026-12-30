@@ -6,6 +6,16 @@ This project follows [Semantic Versioning](https://semver.org/) (`v0.x.y` during
 
 ## [Unreleased]
 
+## [v0.6.2] — Linked work and clear ownership
+
+- Check access to the chat’s number when claiming, assigning or transferring a conversation.
+- Keep the alternate sender visible on Send. Separate the next-task and follow-up icons.
+- Find Message groups in Jump to and search for tasks by their group or supporting evidence.
+- Link evidence from several chats while retaining a primary conversation and a separate link to the group.
+- Keep task details beside evidence on desktop and provide Back to task at narrow widths.
+- Show Incoming, Sent and Completed handovers with task names, next steps and scheduled replies.
+- Preserve the alert scope during the session. Mark individual alerts as read and open paused replies directly.
+
 ## [v0.6.1] — Team handovers and linked work
 
 - Keep each simulated operator’s reply draft, note draft, pending attachment, quote, sender and notification history separate.

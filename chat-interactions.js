@@ -6,9 +6,9 @@ function actionMenu(anchor,type,label,sections,style='',headerHtml='',point=null
   if(!point&&popupOpenFor(anchor,type)){closePopup(true);return}
   const actions=new Map();
   const markup=sections.filter(([,items])=>items.length).map(([title,items])=>{
-    const entries=items.map(([key,icon,text,run,tail=''])=>{
-      actions.set(key,{run});
-      return popupItem(icon,text,key,tail);
+    const entries=items.map(([key,icon,text,run,tail='',disabled=false])=>{
+      if(!disabled)actions.set(key,{run});
+      return popupItem(icon,text,key,tail,disabled);
     }).join('');
     return '<div class="pop-group">'+(title?'<span>'+E(title)+'</span>':'')+entries+'</div>';
   }).join('');

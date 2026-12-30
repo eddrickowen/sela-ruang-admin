@@ -59,14 +59,11 @@ function listEvents(list){
     if(!saved.has(ref.chat))saved.set(ref.chat,new Set());
     saved.get(ref.chat).add(ref.mid);
   }
-  const tasksByChat=new Map();
-  for(const t of D.tasks){
-    if(!tasksByChat.has(t.chat))tasksByChat.set(t.chat,[]);
-    tasksByChat.get(t.chat).push(t);
-  }
+  const includedByChat=new Map();
   for(const c of D.chats){
     if(!sources.has(c.id)&&!saved.has(c.id))continue;
     const included=new Set(), media=can(c,'media');
+    includedByChat.set(c.id,included);
     for(const m of visibleMessages(c)){
       if(m.revoked)continue;
       const manual=saved.get(c.id)?.has(m.id);
@@ -75,12 +72,13 @@ function listEvents(list){
       const file=media?m.file:null;
       rows.push({c,m,manual,file,day:dayKey(m),time:stamp(m)||0});
     }
-    for(const t of tasksByChat.get(c.id)||[]){
-      const linked=t.messageIds?.some(id=>included.has(id));
-      if(!linked&&(!sources.has(c.id)||list.rule?.word||list.rule?.kind))continue;
-      const time=Date.parse(t.due+'+07:00');
-      rows.push({c,t,day:Number.isFinite(time)?t.due.slice(0,10):'',time:time||0});
-    }
+  }
+  for(const t of D.tasks){
+    const linked=taskEvidence(t).find(ref=>includedByChat.get(ref.chat)?.has(ref.mid));
+    const c=chat(t.chat)||chat(linked?.chat);
+    if(!c||(!linked&&(!sources.has(c.id)||list.rule?.word||list.rule?.kind)))continue;
+    const time=Date.parse(t.due+'+07:00');
+    rows.push({c,t,day:Number.isFinite(time)?t.due.slice(0,10):'',time:time||0});
   }
   return rows.sort((a,b)=>b.time-a.time);
 }
@@ -131,12 +129,16 @@ function listTimeline(list){
   }).length;
   const search=uiT('Search messages, files, tasks…','Cari pesan, berkas, tugas…');
   const kinds=[['all',uiT('All items','Semua item')],['saved',uiT('Saved manually','Disimpan manual')],['images',uiT('Images','Gambar')],['files',uiT('Attachments','Lampiran')],['tasks',uiT('Tasks','Tugas')]];
+  const available=(list.saved||[]).filter(evidenceMessage).length;
   return `<section class="feed"><div class="feed-bar">
     <label class="searchfield compact">${I('search',15)}<input type="search" id="feed-search" aria-label="${search}" placeholder="${search}" value="${E(timeline.query)}"></label>
     <select class="select" id="feed-kind" aria-label="${uiT('Item type','Jenis item')}">${kinds.map(([key,label])=>opt(key,label,timeline.kind)).join('')}</select>
     <input class="select" type="date" id="feed-day" value="${E(timeline.day)}" aria-label="${uiT('Day in WIB','Tanggal WIB')}">
     <button class="smalllink" data-feed="clear">${uiT('Reset','Atur ulang')}</button></div>
     ${missing?`<p class="missing-source">${I('circle-alert',16)} ${uiT(`Unavailable or hidden saved messages (${missing})`,`Pesan tersimpan yang tidak tersedia atau tersembunyi (${missing})`)}</p>`:''}
+    ${available&&!isViewer()?`<div class="feed-task-actions"><button type="button" class="btn secondary" data-feed="taskFromSaved">
+      ${I('circle-plus',15)} ${uiT(`Create task with saved messages (${available})`,`Buat tugas dengan pesan tersimpan (${available})`)}
+    </button></div>`:''}
     <div id="feed-results">${feedResults(list)}</div></section>`;
 }
 function updateFeed(){
@@ -162,6 +164,13 @@ document.addEventListener('click',e=>{
   if(!list)return;
   if(key==='clear'){resetTimeline(list.id);render();return}
   if(key==='more'){timeline.limit+=40;updateFeed();return}
+  if(key==='taskFromSaved'){
+    const refs=(list.saved||[]).filter(evidenceMessage);
+    if(!refs.length||!requireEditor())return;
+    const primary=refs.find(ref=>ref.chat===U.chat)||refs[0];
+    addTask(primary.chat,list.name,{evidence:refs});
+    return;
+  }
   const row=b.closest('[data-mid]'),c=chat(row.dataset.cid);
   const m=c&&selectedMessage(c,row.dataset.mid);
   if(!m||m.revoked){updateFeed();return}

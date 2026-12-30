@@ -1,4 +1,4 @@
-# Sela Ruang Admin · v0.6.1 review
+# Sela Ruang Admin · v0.6.2 review
 
 Sela brings work from several WhatsApp-style accounts into one inbox. Team members can group related messages and files, assign follow-ups and return to the original conversations.
 
@@ -27,6 +27,10 @@ Choose **Configure list** and enter `dispatch, resi` as alternative matches. Opt
 - Messages are grouped by their sent day and tasks by their due day. The same message appears only once. Unsaving a message leaves it visible if an automatic rule still matches.
 - These lists organize work inside Sela. They never create WhatsApp groups or forward messages. This local demo has no private list permissions.
 
+### Link a task to evidence
+
+Give the task a primary conversation for ownership and use **Browse messages from** to add evidence from other chats. To start from a Saved list, choose **Create task with saved messages** and review the selected sources. A task keeps its link to the message group separately from its message selections. Open a linked source and use **Back to task** to return to the same task and queue.
+
 ### Hand over a conversation
 
 Use **Unassigned → Take chat** to claim a conversation. Add a follow-up, then request a handover from **Work**. Switch the acting team member to the recipient, open **Handovers to me** and accept. The previous owner’s open tasks move with the chat. Completed tasks and work assigned to other people keep their owners. Sender access is configured separately in Settings.
@@ -35,9 +39,9 @@ Use **Unassigned → Take chat** to claim a conversation. Add a follow-up, then 
 
 ### Review a transfer with pending replies
 
-Schedule a test reply in Nadia’s chat as Alya. Request a handover to Rani. Switch to Rani and open **Handover → Review handover**. Choose **Pause for review** or **Keep original sender and time** for each scheduled reply. The original owner stays responsible until acceptance. Queued replies can still run while the transfer is pending.
+Schedule a test reply in Nadia’s chat as Alya. Request a handover to Rani. Switch to Rani and open **Handover → Incoming → Review handover**. Choose **Pause for review** or **Keep original sender and time** for each scheduled reply. The original owner stays responsible until acceptance. Queued replies can still run while the transfer is pending.
 
-New handovers require sending access to the original number. Assign an internal task when a teammate only needs to check information. Opening Team notifications acknowledges the current items for the acting operator. **For me** filters them by responsibility.
+New handovers require sending access to the original number. Assign an internal task when a teammate only needs to check information. **For me** filters notifications by responsibility and stays selected during your session. Open an alert to mark it read or use **Mark shown as read** for the current view.
 
 Each demo operator has separate composer drafts and personal message visibility within this browser. Switching demo roles and exporting the workspace can expose local data. These controls are for testing the workflow only. Keep using sample data.
 
@@ -45,6 +49,7 @@ Each demo operator has separate composer drafts and personal message visibility 
 
 | Version | Scope |
 | --- | --- |
+| v0.6.2 | Review cross-account task evidence, task-to-chat navigation and handover queues. |
 | v0.6.1 | Review account-safe handovers, queued replies and linked tasks in the local demo. |
 | v0.6.0 | Review responsive panels and recovery of interrupted editor drafts. |
 | v0.5.3 | Review the new chat, contact and group forms beside the conversation. |
@@ -69,3 +74,5 @@ python3 tests/test_workspace.py
 ```
 
 The browser tests cover both the source page and the generated standalone file. See the [changelog](CHANGELOG.md) for details.
+
+Run `python3 tests/test_sales_journey.py --mobile` after bundling to exercise the sales workflow at eight Chromium zoom levels and at 375 CSS pixels.

@@ -23,30 +23,36 @@ function taskProperties(t,srcSet=null){
   return `<dl class="task-properties">
       ${property('user-round',uiT('Assignee','Penanggung jawab'),t.owner||uiT('Unassigned','Belum ditugaskan'))}
       ${property('calendar-clock',uiT('Deadline','Tenggat'),formatDate(t.due)+' WIB')}
-      ${srcSet?property('folder',uiT('Message group','Kelompok pesan'),srcSet.name):''}
+      ${srcSet?`<div>${I('folder',16)}<dt>${uiT('Message group','Kelompok pesan')}</dt><dd>
+        <button type="button" class="textlink" ${action('taskGroupSource',srcSet.chat+'|'+srcSet.id)}>${E(srcSet.name)}</button>
+      </dd></div>`:''}
     </dl>`;
 }
 function taskDetails(t){
   const linked=chat(t.chat);
-  const srcSet=linked&&t.setId?linked.messageSets?.find(s=>s.id===t.setId):null;
-  const linkedMsgs=linked&&t.messageIds?.length?visibleMessages(linked).filter(m=>!m.revoked&&t.messageIds.includes(m.id)):[];
+  const srcSet=taskGroup(t);
+  const refs=taskEvidence(t);
+  const linkedMsgs=refs.flatMap(ref=>{
+    const message=evidenceMessage(ref);
+    return message?[{c:chat(ref.chat),m:message}]:[];
+  });
   const status=t.done?pill(uiT('Done','Selesai'),'fern'):taskIsOverdue(t)?pill(uiT('Overdue','Terlambat'),'rose'):pill(uiT('Open','Terbuka'),'amber');
   const source=linked?`<section class="task-source">
     <h4>${uiT('Conversation','Percakapan')}</h4>
-    <button type="button" ${action('linkedChat',linked.id)} title="${uiT('Open chat','Buka chat')}">
+    <button type="button" ${action('taskChatSource',linked.id)} title="${uiT('Open chat','Buka chat')}">
       ${who(linked,34)}<span><b>${E(linked.name)}</b><small>${E(account(linked.acc).name)}</small></span>${I('chevron-right',16)}
     </button>
   </section>`:'';
-  const missing=(t.messageIds?.length||0)-linkedMsgs.length;
+  const missing=refs.length-linkedMsgs.length;
   const missingRow=missing>0?`<p class="missing-source">${I('circle-alert',16)}<span>${E(uiT(
     `${missing} linked ${missing===1?'message is':'messages are'} hidden, expired or unavailable.`,
     `${missing} pesan terkait disembunyikan, kedaluwarsa, atau tidak tersedia.`))}</span></p>`:'';
-  const msgBlock=t.messageIds?.length?`<div class="task-linked-msgs">
-    <div class="task-msg-head">${I('message-square-text',13)}${uiT('Linked messages','Pesan terkait')} (${t.messageIds.length})</div>
-    <div class="shelf-list">${linkedMsgs.map(m=>`<button type="button" class="shelf-item-card is-compact" data-desk="taskMsg" data-id="${E(linked.id+'|'+m.id)}">
-      ${sourceThumbnail(linked,m)||I('message-circle',16)}
-      <span class="shelf-copy"><b>${E(m.text||m.file?.name||uiT('Attachment','Lampiran'))}</b>
-      <small>${E((m.kind==='out'?(m.by||uiT('Team','Tim')):(m.sender||linked.name))+' · '+(m.time||''))}</small></span>
+  const msgBlock=refs.length?`<div class="task-linked-msgs">
+    <div class="task-msg-head">${I('paperclip',15)}${uiT('Linked evidence','Bukti terkait')} (${refs.length})</div>
+    <div class="shelf-list">${linkedMsgs.map(({c,m})=>`<button type="button" class="shelf-item-card is-compact" data-desk="taskMsg" data-id="${E(c.id+'|'+m.id)}">
+      ${sourceThumbnail(c,m)||I(can(c,'media')&&m.file?'paperclip':'message-circle',16)}
+      <span class="shelf-copy"><b>${E((can(c,'media')&&m.file?.name)||m.text||uiT('Attachment','Lampiran'))}</b>
+      <small>${E(c.name+' · '+account(c.acc).name+' · '+(m.time||''))}</small></span>
       ${I('chevron-right',14)}</button>`).join('')}</div>${missingRow}</div>`:'';
   return `<div class="task-inspector-body">
     ${status}<h3 class="task-detail-title">${E(t.text)}</h3>
@@ -132,9 +138,9 @@ const viewerActions = new Set([
  'clearSearch','moreChats','toggleIncludeArchived','switchAdmin','resetInboxFilters',
  'menu','close','nav','chat','linkedChat','backList','openDetails','hideDetails',
  'detailTab','listTab','filterAccount','accountsFilter','orderFiles','jumpMore',
- 'search','notices','noticeScope','showShift','chatMenu','order','composeTab','newNote','send','file',
+ 'search','notices','noticeScope','showShift','shiftTab','reviewPaused','chatMenu','order','composeTab','newNote','send','file',
  'messageMenu','askSelected','taskView','boardTab','boardCard','contactCard',
- 'contactTab','taskTab','aiTab','testTool','settingsTab',
+ 'contactTab','taskTab','clearTaskSearch','taskChatSource','taskGroupSource','taskRowSource','returnToTask','aiTab','testTool','settingsTab',
  'exportContactsCSV','exportReportsCSV','exportWorkspace'
 ]);
 function runAction(a,id,trigger){
@@ -156,9 +162,11 @@ function runAction(a,id,trigger){
    closeSlashMenu();
    desk.messageEdit=null;
    desk.creation=null;
+   if(desk.taskSource){desk.taskSource=null;desk.taskId=null}
    picking=null;
    U.selectedText='';
    D.prefs.activeAdmin=id;
+   U.shiftTab='incoming';
    switchComposers(previous,next.id);
    refresh(uiT(`Now acting as ${id} (${roleLabel(currentRole())})`,`Sekarang bertindak sebagai ${id} (${roleLabel(currentRole())})`));
    break;
@@ -250,10 +258,10 @@ function runAction(a,id,trigger){
  }
  case 'menu':U.nav=!U.nav;render();break;
  case 'close':if(trigger?.closest('.formfoot'))forgetEditor();closeModal();break;
- case 'nav':if(modal.classList.contains('notifications-dialog'))closeModal();U.pageAcc='all';if(id==='inbox'){U.mobile='list';desk.focus=false;}go(id);break;
+ case 'nav':if(modal.classList.contains('notifications-dialog'))closeModal();if(id==='shift'&&U.page!=='shift')U.shiftTab='incoming';U.pageAcc='all';if(id==='inbox'){U.mobile='list';desk.focus=false;}go(id);break;
  case 'chat':switchWithinWorkspace(id);break;
  case 'linkedChat':closeModal();navigateToChat(id);break;
- case 'backList':if(desk.missingLink){desk.missingLink=false;updateJumpLocation(null)}U.mobile='list';U.side=false;render();break;
+ case 'backList':if(desk.taskSource){returnToTask();break}if(desk.missingLink){desk.missingLink=false;updateJumpLocation(null)}U.mobile='list';U.side=false;render();break;
  case 'openDetails':openInspector('Detail');break;
  case 'hideDetails':toggleInspector(false);break;
  case 'detailTab':U.detail=id;render();break;
@@ -314,16 +322,30 @@ function runAction(a,id,trigger){
    done(id==='Selesai'&&open?uiT(`Resolved · ${open} ${open===1?'task remains':'tasks remain'} open`,`Selesai · ${open} tugas masih terbuka`):'Status kasus diperbarui');
    break;
  }
- case 'assign':showModal('Penanggung jawab',UI.pickerList(staffList().map(s=>choice('user-round',s,'setOwner',s,'',s===c.owner)),{scroll:false}));break;
+ case 'assign':{
+   if(!c)return;
+   showModal('Penanggung jawab',UI.pickerList(staffList().map(s=>{
+     const error=ownerChangeError(c,s);
+     return UI.pickerRow({leading:I('user-round',17),title:s,subtitle:error,selected:s===c.owner,
+       disabled:Boolean(error),attrs:action('setOwner',s)});
+   }),{scroll:false}));break;
+ }
  case 'claimChat':{
    if(!c||c.id!==id||c.status==='Selesai'||c.owner!==UNASSIGNED)return;
+   const error=ownerChangeError(c,currentAdmin());
+   if(error){notify(error);return}
    c.owner=currentAdmin();
    if(c.status==='Baru')c.status='Ditangani';
    log(c,uiT('Took ownership','Mengambil tanggung jawab'));
    refresh(uiT('Assigned to you','Ditugaskan kepada Anda'));
    break;
  }
- case 'setOwner':c.owner=id;log(c,'Ditugaskan ke '+id);done('Penanggung jawab diperbarui');break;
+ case 'setOwner':{
+   if(!c||!staffList().includes(id))return;
+   const error=ownerChangeError(c,id);
+   if(error){modal.open?modalError(error):notify(error);return}
+   c.owner=id;log(c,'Ditugaskan ke '+id);done('Penanggung jawab diperbarui');break;
+ }
  case 'aiMode':{const x=chat(id)||c;if(!x)return;showModal('Mode AI untuk '+x.name,form('aiMode',selField('Izin untuk chat ini','mode',['Mati','Bantu admin','Otomatis'],x.aiMode)+`<small>Mode otomatis mengizinkan aturan balas cepat dalam simulasi.</small>`,'Simpan mode',x.id));break}
  case 'tags':if(!c)return;showModal('Label percakapan',form('tags',field('Pisahkan label dengan koma','tags',c.tags.join(', '))));break;
  case 'linkOrder':{const x=chat(id)||c;if(!x)return;showModal('Tautkan pesanan',form('order',field('Nomor pesanan (kosongkan untuk lepas tautan)','order',x.order,'text',false),'Simpan',x.id));break}
@@ -441,6 +463,18 @@ function runAction(a,id,trigger){
  }
  case 'editContact':editContact(id);break;
  case 'taskView':openTaskInspector(id);break;
+ case 'taskChatSource':openTaskSource(id);break;
+ case 'returnToTask':returnToTask();break;
+ case 'taskRowSource':{
+   const task=D.tasks.find(item=>item.id===id);
+   if(!task||!chat(task.chat))return;
+   openTaskInspector(id);openTaskSource(task.chat);break;
+ }
+ case 'taskGroupSource':{
+   const [cid,group]=id.split('|');
+   openTaskSource(cid,{group});break;
+ }
+ case 'clearTaskSearch':taskQuery='';render();$('#task-search')?.focus();break;
  case 'toggleTask':{const t=D.tasks.find(t=>t.id===id);if(!t)return;t.done=!t.done;const x=chat(t.chat);if(x)log(x,'Tugas '+(t.done?'selesai':'dibuka kembali')+' · '+t.text);done('Status tugas diperbarui');break}
  case 'boardTab':U.board=id;saveUIState();render();break;
  case 'boardCard':case 'contactCard':boardCard(chat(id));break;
@@ -451,17 +485,32 @@ function runAction(a,id,trigger){
    const targetChat=chat(id)||c||D.chats[0];
    const members=eligibleRecipients().map(m=>m.name);
    if(members.length<2){notify(uiT('Add at least two team members in Team & access to create a handover','Tambahkan minimal dua anggota tim di Tim & akses untuk membuat serah terima'));return}
-   const defaultTo=members.find(m=>m!==targetChat.owner&&canTakeOver(targetChat,m))||'';
    showModal('Siapkan serah terima',form('shift',
      selField('Kasus','chat',chatChoices(),targetChat.id)+
-     selField('Penerima tanggung jawab','to',members,defaultTo)+
+     selField('Penerima tanggung jawab','to',members,'')+
      '<div class="handover-impact" aria-live="polite"></div>'+
      field('Tindakan terakhir dan langkah berikutnya','text','','area'),
      'Ajukan serah terima'
    ));updateTransferOptions($('#workspace-form'));break;
  }
- case 'noticeScope':openNotices(id==='mine');modal.querySelector('.notice-scope .on')?.focus();break;
+ case 'noticeScope':noticeScopes.set(currentMember().id,id);openNotices(id);modal.querySelector('.notice-scope .on')?.focus();break;
+ case 'markNotices':{
+   markNoticeKeys([...modal.querySelectorAll('[data-notice-key]')].map(row=>row.dataset.noticeKey));
+   openNotices();modal.querySelector('.notice-scope .on')?.focus();break;
+ }
+ case 'reviewPaused':{
+   const [cid,jobId]=id.split('|');
+   const source=chat(cid),job=source?.outbox?.find(item=>item.id===jobId&&item.state==='paused');
+   if(!job||!navigateToChat(cid))return;
+   if(!isViewer())scheduleEditor(source,'',job);
+   break;
+ }
+ case 'shiftTab':U.shiftTab=id;render();break;
  case 'showShift':{
+   const handover=D.handovers.find(item=>item.id===id);
+   if(!handover)return;
+   U.shiftTab=handover.done?'completed':handoverRecipient(handover)?.id===currentMember().id?'incoming':
+     handover.from===currentAdmin()||handover.requestedBy===currentMember().id?'sent':'team';
    closeModal();go('shift');
    const row=[...document.querySelectorAll('[data-shift]')].find(el=>el.dataset.shift===id);
    row?.scrollIntoView({block:'center'});row?.focus({preventScroll:true});break;

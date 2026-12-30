@@ -22,64 +22,90 @@ function replyState(c){
   return last.kind==='in'?'reply':'waiting';
 }
 
-// Each operator acknowledges a snapshot of active work. Changes in deadline,
-// ownership or state bring the item back even if the total hasn't changed.
-function noticeKeys(){
-  return [
-    ...D.tasks.filter(t=>!t.done).map(t=>['task',t.id,t.owner,t.text,t.due,taskIsOverdue(t)]),
-    ...D.handovers.filter(h=>!h.done).map(h=>['handover',h.id,h.to]),
-    ...D.chats.flatMap(c=>(c.outbox||[]).filter(j=>j.state==='paused').map(j=>['paused',j.id,j.due,j.reason]))
-  ].map(k=>JSON.stringify(k));
+// A change to the assignee or deadline creates a new alert for that operator.
+function workNotices(now=Date.now()){
+  const member=currentMember();
+  const taskRows=D.tasks.filter(t=>!t.done).sort((a,b)=>a.due.localeCompare(b.due)).map(t=>{
+    const overdue=taskIsOverdue(t,now),c=chat(t.chat);
+    return {section:overdue?'overdue':'upcoming',mine:t.owner===member.name,
+      key:JSON.stringify(['task',t.id,t.owner,t.text,t.due,overdue]),icon:'calendar-check-2',
+      title:t.text,detail:[formatDate(t.due)+' WIB',t.owner,c?.name,c&&account(c.acc).name].filter(Boolean).join(' · '),
+      act:'taskView',id:t.id};
+  });
+  const transfers=D.handovers.filter(h=>!h.done).map(h=>({
+    section:'handover',mine:handoverRecipient(h)?.id===member.id,
+    key:JSON.stringify(['handover',h.id,h.to]),icon:'repeat-2',
+    title:chat(h.chat)?.name||uiT('Handover','Serah terima'),
+    detail:h.from+' → '+h.to+(h.text?' · '+h.text:''),act:'showShift',id:h.id
+  }));
+  const paused=D.chats.flatMap(c=>(c.outbox||[]).filter(j=>j.state==='paused').map(j=>({
+    section:'paused',mine:j.operatorId===member.id||c.owner===member.name,
+    key:JSON.stringify(['paused',j.id,j.due,j.reason]),icon:'clock-3',
+    title:c.name,detail:[j.reason||uiT('Scheduled message paused','Pesan dijeda'),j.text||j.file?.name].filter(Boolean).join(' · '),
+    act:'reviewPaused',id:c.id+'|'+j.id
+  })));
+  return [...taskRows,...transfers,...paused];
 }
 function unreadNoticeCount(){
   const seen=new Set(currentMember().seenNotices||[]);
-  return noticeKeys().filter(k=>!seen.has(k)).length;
+  return workNotices().filter(item=>!seen.has(item.key)).length;
 }
-function openNotices(mine=false){
+const noticeScopes=new Map();
+function selectedNoticeScope(){return noticeScopes.get(currentMember().id)||'team'}
+function markNoticeKeys(keys){
+  if(isViewer())return;
+  const member=currentMember(),seen=new Set(member.seenNotices||[]);
+  keys.forEach(key=>seen.add(key));
+  member.seenNotices=workNotices().map(item=>item.key).filter(key=>seen.has(key));
+  save();
+  updateNoticeBadges();
+}
+function updateNoticeBadges(){
+  const count=unreadNoticeCount(),label=noticeButtonLabel(count);
+  for(const button of document.querySelectorAll('[data-act="notices"]')){
+    const badge=button.querySelector('i');
+    if(!count)badge?.remove();
+    else if(badge)badge.textContent=Math.min(count,99);
+    button.setAttribute('aria-label',label);
+    if(button.title)button.title=label;
+  }
+}
+function noticeButtonLabel(count){
+  const label=uiT('Notifications','Notifikasi');
+  return count?`${label} · ${count} ${uiT('unseen','belum dilihat')}`:label;
+}
+function openNotices(scope=selectedNoticeScope()){
   closePopup();
   const label=uiT('Notifications','Notifikasi');
-  const member=currentMember();
-  const now=Date.now();
-  const tasks=D.tasks.filter(t=>!t.done&&(!mine||t.owner===member.name)).sort((a,b)=>a.due.localeCompare(b.due));
-  const row=(icon,title,detail,act,id)=>`<button type="button" class="notice-row" ${action(act,id)}>
-    ${I(icon,18)}<span><strong>${E(title)}</strong><small>${E(detail)}</small></span>${I('chevron-right',15)}
+  const seen=new Set(currentMember().seenNotices||[]);
+  const mine=scope==='mine';
+  const items=workNotices().filter(item=>!mine||item.mine);
+  const unseen=items.filter(item=>!seen.has(item.key)).length;
+  const row=item=>`<button type="button" class="notice-row ${seen.has(item.key)?'':'is-unseen'}" data-notice-key="${E(item.key)}" ${action(item.act,item.id)}>
+    ${I(item.icon,18)}<span><strong>${E(item.title)}</strong><small>${E(item.detail)}</small></span>
+    ${seen.has(item.key)?'':'<span class="notice-unseen-label">'+uiT('New','Baru')+'</span>'}${I('chevron-right',15)}
   </button>`;
-  const overdue=[],upcoming=[];
-  for(const task of tasks){
-    const rows=taskIsOverdue(task,now)?overdue:upcoming;
-    const source=chat(task.chat);
-    rows.push(row('calendar-check-2',task.text,
-      [formatDate(task.due)+' WIB',task.owner,source?.name,source&&account(source.acc).name].filter(Boolean).join(' · '),'taskView',task.id));
-  }
-  const handovers=D.handovers.filter(h=>!h.done&&(!mine||handoverRecipient(h)?.id===member.id)).map(h=>
-    row('repeat-2',chat(h.chat)?.name||uiT('Handover','Serah terima'),
-      h.from+' → '+h.to+(h.text?' · '+h.text:''),'showShift',h.id));
-  const paused=D.chats.flatMap(c=>(c.outbox||[]).filter(j=>j.state==='paused'&&(!mine||j.operatorId===member.id||c.owner===member.name)).map(j=>
-    row('clock-3',c.name,[j.reason||uiT('Scheduled message paused','Pesan dijeda'),
-      j.text||j.file?.name].filter(Boolean).join(' · '),'linkedChat',c.id)));
   const sections=[
-    [workLabel('overdue'),overdue],[uiT('Paused messages','Pesan dijeda'),paused],
-    [uiT('Pending handovers','Serah terima menunggu'),handovers],[uiT('Upcoming tasks','Tugas mendatang'),upcoming]
+    ['overdue',workLabel('overdue')],['paused',uiT('Paused messages','Pesan dijeda')],
+    ['handover',uiT('Pending handovers','Serah terima menunggu')],['upcoming',uiT('Upcoming tasks','Tugas mendatang')]
   ];
-  const count=sections.reduce((sum,[,rows])=>sum+rows.length,0);
   const body=`<div class="notice-scope"><div class="seg">
     <button type="button" class="${mine?'':'on'}" aria-pressed="${!mine}" ${action('noticeScope','team')}>${uiT('Team','Tim')}</button>
     <button type="button" class="${mine?'on':''}" aria-pressed="${mine}" ${action('noticeScope','mine')}>${uiT('For me','Untuk saya')}</button>
-    </div><span>${count} ${uiT('open','terbuka')}</span></div>`+
-    (count?sections.filter(([,rows])=>rows.length).map(([name,rows])=>
-      `<section class="notice-section ${rows===overdue?'is-overdue':''}"><h3>${E(name)} <small>${rows.length}</small></h3>${rows.join('')}</section>`).join('')
-    : `<div class="notice-empty">${I('bell',22)}<p>${uiT('No open notifications','Tidak ada notifikasi terbuka')}</p></div>`);
+    </div><span>${items.length} ${uiT('open','terbuka')} · ${unseen} ${uiT('unseen','belum dilihat')}</span></div>`+
+    (unseen&&!isViewer()?`<div class="notice-ack"><button type="button" class="smalllink" ${action('markNotices')}>${uiT('Mark shown as read','Tandai yang terlihat sudah dibaca')}</button></div>`:'')+
+    sections.map(([section,name])=>{
+      const rows=items.filter(item=>item.section===section);
+      return rows.length?`<section class="notice-section ${section==='overdue'?'is-overdue':''}"><h3>${E(name)} <small>${rows.length}</small></h3>${rows.map(row).join('')}</section>`:'';
+    }).join('')+
+    (items.length?'':`<div class="notice-empty">${I('bell',22)}<p>${uiT('No open notifications','Tidak ada notifikasi terbuka')}</p></div>`);
   showModal(label,body,'notifications-dialog');
-  if(!mine&&!isViewer()&&unreadNoticeCount()){
-    member.seenNotices=noticeKeys();
-    save();
-    for(const button of document.querySelectorAll('[data-act="notices"]')){
-      button.querySelector('i')?.remove();
-      button.setAttribute('aria-label',label);
-      if(button.title)button.title=label;
-    }
-  }
 }
+document.addEventListener('click',event=>{
+  const row=event.target.closest('#modal.notifications-dialog [data-notice-key]');
+  if(row)markNoticeKeys([row.dataset.noticeKey]);
+},true);
+
 function taskIsOverdue(task,now=Date.now()){
   return !task.done&&Date.parse(task.due+'+07:00')<now;
 }
@@ -159,7 +185,7 @@ function nextTaskButton(task){
   const count=D.tasks.filter(t=>t.chat===task.chat&&!t.done).length;
   const description=`${label} · ${task.text}`+(count>1?uiT(` · ${count} open tasks`,` · ${count} tugas terbuka`):'');
   return `<button type="button" class="thread-task ${late?'is-overdue':''}" ${wbAct('taskPreview',task.id)}
-    title="${E(description)}" aria-label="${E(description)}" aria-haspopup="menu" aria-expanded="false">${I(late?'clock-3':'calendar-check-2',16)}${count>1?`<b class="open-task-count">${count}</b>`:''}</button>`;
+    title="${E(description)}" aria-label="${E(description)}" aria-haspopup="menu" aria-expanded="false">${I(late?'clock-3':'list-checks',16)}${count>1?`<b class="open-task-count">${count}</b>`:''}</button>`;
 }
 
 function openTaskPreview(anchor,id){
@@ -213,9 +239,9 @@ function workActions(c,task){
     ${viewOnly?pill(c.status,'neutral'):control('circle-dot',c.status,'changeStatus','','work-status')}
     ${viewOnly?'':control('tag',c.tags[0]||uiT('Label','Label'),'tags','','work-tag')}
     ${c.disappearSeconds&&can(c,'disappearing')?pill(uiT('Disappearing','Pesan sementara'),'violet','clock-3'):''}
-    ${pending?control('repeat-2',uiT('Handover','Serah terima'),'nav','shift','pending-transfer'):''}
+    ${pending?control('repeat-2',uiT('Handover','Serah terima'),'showShift',pending.id,'pending-transfer'):''}
     ${nextTaskButton(task)}
-    ${viewOnly?'':control('calendar-check-2',uiT('Follow up','Tindak lanjut'),'addTask',c.id)}
+    ${viewOnly?'':control('circle-plus',uiT('Follow up','Tindak lanjut'),'addTask',c.id)}
     ${viewOnly?'':control(closed?'rotate-ccw':'check',closed?uiT('Reopen','Buka kembali'):uiT('Resolve','Selesaikan'),'setStatus',closed?'Ditangani':'Selesai','work-resolve')}
   </div>`;
 }
@@ -241,20 +267,35 @@ function handoverRecipient(h){
 function canTakeOver(c,name){
   return !!c&&canSendAs(D.accounts.find(a=>a.id===c.acc),c,name).ok;
 }
+function ownerChangeError(c,name){
+  if(name===c.owner)return '';
+  if(D.handovers.some(h=>!h.done&&h.chat===c.id)){
+    return uiT('Complete or cancel the pending handover before changing the owner.',
+      'Selesaikan atau batalkan serah terima yang menunggu sebelum mengganti pemilik.');
+  }
+  return name===UNASSIGNED?'':canSendAs(D.accounts.find(a=>a.id===c.acc),c,name).reason;
+}
 function transferJobs(c){
   return queuedJobs(c).filter(j=>j.state==='queued').sort((a,b)=>a.due-b.due);
 }
 function scheduledBy(j){
   return D.team.find(m=>m.id===j.operatorId)?.name||uiT('Former teammate','Mantan anggota');
 }
+function transferTasks(c){
+  return D.tasks.filter(t=>t.chat===c.id&&!t.done&&t.owner===c.owner).sort((a,b)=>a.due.localeCompare(b.due));
+}
 function transferSummary(c){
-  const count=D.tasks.filter(t=>t.chat===c.id&&!t.done&&t.owner===c.owner).length;
+  const affected=transferTasks(c),count=affected.length;
   const jobs=transferJobs(c);
   const tasks=uiT(`${count} open ${count===1?'task':'tasks'} will transfer`,
     `${count} tugas terbuka akan dialihkan`);
   return `<div class="transfer-summary"><strong>${E(c.owner)} · ${E(account(c.acc).name)}</strong>
     <span>${I('calendar-check-2',15)}${tasks}</span>
-    ${jobs.length?`<span>${I('clock-3',15)}${uiT(`Scheduled replies to review (${jobs.length})`,`Pesan terjadwal untuk ditinjau (${jobs.length})`)}</span>`:''}</div>`;
+    ${affected.length?`<ul class="transfer-tasks">${affected.map(task=>`<li><b>${E(task.text)}</b>
+      <small>${E(formatDate(task.due))} WIB</small></li>`).join('')}</ul>`:''}
+    ${jobs.length?`<span>${I('clock-3',15)}${uiT(`Scheduled replies to review (${jobs.length})`,`Pesan terjadwal untuk ditinjau (${jobs.length})`)}</span>
+      <small>${uiT('Scheduled replies can send at their original time until the handover is accepted.',
+        'Pesan terjadwal dapat dikirim pada waktu semula sebelum serah terima diterima.')}</small>`:''}</div>`;
 }
 function updateTransferOptions(f){
   const c=chat(f.elements.chat.value);
@@ -287,8 +328,7 @@ function canAcceptHandover(h){
 function handoverButtons(h){
   const open=btn('message-circle','Buka chat','linkedChat',h.chat);
   if(h.done)return open;
-  const scheduled=chat(h.chat)&&transferJobs(chat(h.chat)).length;
-  const accept=canAcceptHandover(h)?btn('check',scheduled?uiT('Review handover','Tinjau serah terima'):'Terima kasus','acceptShift',h.id,'primary'):'';
+  const accept=canAcceptHandover(h)?btn('check',uiT('Review handover','Tinjau serah terima'),'acceptShift',h.id,'primary'):'';
   const cancel=canManageWorkspace()||(!isViewer()&&h.from===currentAdmin())?
     btn('x',uiT('Cancel request','Batalkan permintaan'),'cancelShift',h.id):'';
   const stale=!handoverRecipient(h)||chat(h.chat)?.owner!==h.from;
@@ -308,7 +348,8 @@ function reviewTransfer(h,c,jobs){
     ],'')}
   </div>`).join('');
   showModal(uiT('Review handover','Tinjau serah terima'),form('transferReview',
-    `<h3>${E(c.name)}</h3>`+transferSummary(c)+choices,uiT('Accept handover','Terima serah terima'),h.id));
+    `<h3>${E(c.name)}</h3><div class="transfer-note"><b>${uiT('Handover note','Catatan serah terima')}</b><p>${E(h.text||uiT('No note added','Tidak ada catatan'))}</p></div>`+
+    transferSummary(c)+choices,uiT('Accept handover','Terima serah terima'),h.id));
   const f=$('#workspace-form');
   f.reviewed=jobs.map(j=>JSON.stringify(j));
   for(const select of f.querySelectorAll('select'))select.required=true;
@@ -322,7 +363,7 @@ function acceptHandover(id,review=null){
   }
   const c=chat(h.chat);
   const jobs=transferJobs(c);
-  if(!review&&jobs.length){reviewTransfer(h,c,jobs);return}
+  if(!review){reviewTransfer(h,c,jobs);return}
   if(review){
     const choices=jobs.map((_,i)=>review.elements.namedItem('decision'+i)?.value);
     if(review.reviewed?.length!==jobs.length||jobs.some((j,i)=>review.reviewed[i]!==JSON.stringify(j))||
@@ -341,9 +382,11 @@ function acceptHandover(id,review=null){
   }
   h.done=true;
   h.acceptedAt=Date.now();
+  const tasks=transferTasks(c);
   c.owner=currentAdmin();
   h.to=c.owner;
-  for(const t of D.tasks)if(t.chat===h.chat&&!t.done&&t.owner===h.from)t.owner=c.owner;
+  for(const t of tasks)t.owner=c.owner;
+  if(U.page==='shift')U.shiftTab='completed';
   log(c,'Serah terima diterima oleh '+h.to);
   refresh('Kasus dan tugas terkait dialihkan');
 }

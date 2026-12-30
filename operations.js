@@ -135,7 +135,7 @@ case 'csvApply':{
   const rows=(U.csv||[]).filter(r=>r.state==='Siap diperbarui'||r.state==='Kontak baru');
   if(!rows.length){notify('Tidak ada baris valid untuk diterapkan');return}
   staffList();
-  let updated=0,created=0;
+  let updated=0,created=0,ownersSkipped=0;
   rows.forEach(r=>{
     if(r.owner&&r.owner!=='Belum ditugaskan'&&!D.staff.some(s=>s.toLowerCase()===r.owner.toLowerCase())){
       D.staff.push(r.owner);
@@ -150,20 +150,29 @@ case 'csvApply':{
       if(r.phone)c.phone=r.phone;
       if(r.tags.length){c.tags=[...new Set([...r.tags,...c.tags])];c.tag=c.tags[0]}
       if(r.status)c.status=r.status;
-      if(r.owner)c.owner=r.owner;
+      if(r.owner){
+        if(ownerChangeError(c,r.owner))ownersSkipped++;
+        else c.owner=r.owner;
+      }
       if(r.rel)c.rel=r.rel;
       log(c,'Data diimpor dari CSV'+(r.order?' · #'+r.order:''));
       updated++;
     }else{
       const tagList=r.tags.length?r.tags:['Umum'];
-      const x={id:makeId(),createdAt:Date.now(),name:r.name,img:'initial',acc:r.accId,time:clockNow(),tag:tagList[0],status:r.status||'Baru',unread:0,group:false,star:false,vip:false,owner:r.owner||'Belum ditugaskan',rel:r.rel||'Prospek',phone:r.phone||'',order:r.order||'',tags:tagList,draft:'',aiMode:'Bantu admin',notes:[],pins:[],log:[{text:'Kontak diimpor dari CSV',at:Date.now(),time:clockNow()}],messages:[]};
+      const x={id:makeId(),createdAt:Date.now(),name:r.name,img:'initial',acc:r.accId,time:clockNow(),tag:tagList[0],status:r.status||'Baru',unread:0,group:false,star:false,vip:false,owner:UNASSIGNED,rel:r.rel||'Prospek',phone:r.phone||'',order:r.order||'',tags:tagList,draft:'',aiMode:'Bantu admin',notes:[],pins:[],log:[{text:'Kontak diimpor dari CSV',at:Date.now(),time:clockNow()}],messages:[]};
+      if(r.owner){
+        if(ownerChangeError(x,r.owner))ownersSkipped++;
+        else x.owner=r.owner;
+      }
       D.chats.unshift(x);
       created++;
     }
   });
   ensureGovernance();
   U.csv=[];
-  refresh(`${updated} diperbarui, ${created} kontak baru ditambahkan`);
+  const skipped=ownersSkipped?uiT(` · ${ownersSkipped} owner changes skipped due to access or pending handover`,
+    ` · ${ownersSkipped} perubahan pemilik dilewati karena akses atau serah terima`):'';
+  refresh(uiT(`${updated} updated, ${created} contacts added`,`${updated} diperbarui, ${created} kontak baru ditambahkan`)+skipped);
   break;
 }
 case 'ocr':{

@@ -41,7 +41,7 @@ function jumpRecords(){
       return {...base,mid:m.id,type,title:m.file.name,description:c.name+' · '+account(c.acc).name+' · '+sourceTime(m),icon:type==='Gambar'?'image':'file-text',search:[m.text,c.order]};
     }):[];
     const groups=(c.messageSets||[]).map(g=>({...base,setId:g.id,
-      type:uiT('Message group','Kelompok pesan'),title:g.name,description:c.name+' · '+account(c.acc).name,
+      type:'Kelompok pesan',title:g.name,description:c.name+' · '+account(c.acc).name,
       icon:'folder',search:setMembers(c,g).flatMap(m=>[m.text,m.file?.name])}));
     return [row,...media,...groups];
   });
@@ -69,18 +69,20 @@ function navigateToChat(cid,mid='',preview=false){
   if(changedArchive||hadTask)render();
   else{refreshJumpScope();updateChatList(false);}
   if(m){
-    requestAnimationFrame(()=>{
-      const row=messageRow(m.id);
-      if(row){
-        row.scrollIntoView({block:'center',behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
-        row.classList.remove('found-message');
-        requestAnimationFrame(()=>row.classList.add('found-message'));
-        setTimeout(()=>row.classList.remove('found-message'),1500);
-      }
-    });
+    focusSourceMessage(m.id);
     if(preview){openMedia(c,m);updateJumpLocation(c,m);}
   }
   return true;
+}
+function focusSourceMessage(id){
+  requestAnimationFrame(()=>{
+    const row=messageRow(id);
+    if(!row)return;
+    row.scrollIntoView({block:'center',behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+    row.classList.remove('found-message');
+    requestAnimationFrame(()=>row.classList.add('found-message'));
+    setTimeout(()=>row.classList.remove('found-message'),1500);
+  });
 }
 function refreshJumpScope(){
   const accountName=$('.account-switch > span'),search=$('#search-list'),list=$('.chatlist .list-switch');
@@ -129,7 +131,7 @@ function jumpResult(record){
   if(record.setId){
     const attrs=wbAct('openSet',record.cid+'|'+record.setId);
     const text=`<span class="jump-text"><b>${E(record.title)}</b><small>${E(record.description)}</small></span>`;
-    const badge=pill(record.type,'neutral');
+    const badge=pill(uiT('Message group','Kelompok pesan'),'neutral');
     if(mode==='grid')return `<div class="jump-card"><button type="button" ${attrs} class="jump-card-btn"><span class="jump-card-thumb">${I('folder',22)}</span>${text}${badge}</button></div>`;
     return `<div class="jump-row"><button type="button" ${attrs} class="jump-result"><span class="result-icon">${I('folder',18)}</span>${text}${badge}${I('chevron-right',14)}</button></div>`;
   }
@@ -158,14 +160,14 @@ function jumpCount(n){
   return uiT(n+(n===1?' result':' results'),n+' hasil');
 }
 function jumpPage(){
-  const tabs=['Semua','Chat','Grup','Gambar','PDF','Video','Berkas'];
+  const tabs=['Semua','Chat','Grup','Kelompok pesan','Gambar','PDF','Video','Berkas'];
   const mode=D.prefs.mediaView||'row';
   const rows=filteredJumps();
   return wrap(heading('Lompat ke','Temukan percakapan, grup, dan dokumen dari akun yang tersedia.'),
     `<section class="jump-surface"><div class="jump-controls">
-    <label class="searchfield">${I('search',17)}<input id="jump-search" aria-label="Cari tujuan" placeholder="Cari nama, berkas atau nomor pesanan…" value="${E(jumpState.query)}"></label>
+    <label class="searchfield">${I('search',17)}<input id="jump-search" aria-label="Cari tujuan" placeholder="Cari chat, kelompok pesan, berkas atau pesanan…" value="${E(jumpState.query)}"></label>
     ${accountSelect(jumpState.account,'jumpAccount')}</div>
-    <div class="jump-toolbar"><div class="seg jump-tabs" aria-label="Jenis hasil">${tabs.map(t=>`<button type="button" class="${t===jumpState.type?'on':''}" aria-pressed="${t===jumpState.type}" ${wbAct('jumpType',t)}>${t}</button>`).join('')}</div><button type="button" class="wb-icon shelf-more" aria-haspopup="menu" aria-expanded="false" title="Display layout" aria-label="Display layout" ${wbAct('mediaViewMenu')}>${I('ellipsis',16)}</button></div>
+    <div class="jump-toolbar"><div class="seg jump-tabs" aria-label="Jenis hasil">${tabs.map(t=>`<button type="button" class="${t===jumpState.type?'on':''}" aria-pressed="${t===jumpState.type}" ${wbAct('jumpType',t)}>${t==='Kelompok pesan'?uiT('Message groups','Kelompok pesan'):t}</button>`).join('')}</div><button type="button" class="wb-icon shelf-more" aria-haspopup="menu" aria-expanded="false" title="Display layout" aria-label="Display layout" ${wbAct('mediaViewMenu')}>${I('ellipsis',16)}</button></div>
     <p class="jump-count" aria-live="polite">${jumpCount(rows.length)}</p>
     <div id="jump-results" class="jump-results mode-${E(mode)}">${jumpResults(rows)}</div></section>`);
 }

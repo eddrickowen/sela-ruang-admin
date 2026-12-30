@@ -121,7 +121,7 @@ function contextShelf(c){
       sections.push(`<section class="shelf-section">${head(uiT('Internal notes','Catatan internal'),notes.length)}<div class="shelf-list">${notes.map(n=>`<button type="button" class="shelf-item-card is-note" data-desk="record" data-id="${E(n.id)}"><span class="shelf-ic amber">${I('lock-keyhole',14)}</span><span class="shelf-copy"><b>${E(n.text)}</b><small>${E(n.createdAt?whenText(n.createdAt):n.time)}</small></span>${I('chevron-right',14)}</button>`).join('')}</div></section>`);
     }
     if(handovers.length){
-      sections.push(`<section class="shelf-section">${head(uiT('Handover','Serah terima'),handovers.length)}<div class="shelf-list">${handovers.map(h=>`<button type="button" class="shelf-item-card" ${h.done?action('nav','shift'):action('acceptShift',h.id)}><span class="shelf-ic ${h.done?'accent':'amber'}">${I('repeat-2',14)}</span><span class="shelf-copy"><b>${E(h.text)}</b><small>${E(h.from)} → ${E(h.to)} · ${h.done?uiT('Accepted','Diterima'):uiT('Click to accept','Klik untuk terima')}</small></span>${I('chevron-right',14)}</button>`).join('')}</div></section>`);
+      sections.push(`<section class="shelf-section">${head(uiT('Handover','Serah terima'),handovers.length)}<div class="shelf-list">${handovers.map(h=>`<button type="button" class="shelf-item-card" ${action('showShift',h.id)}><span class="shelf-ic ${h.done?'accent':'amber'}">${I('repeat-2',14)}</span><span class="shelf-copy"><b>${E(h.text)}</b><small>${E(h.from)} → ${E(h.to)} · ${h.done?uiT('Accepted','Diterima'):uiT('Awaiting acceptance','Menunggu diterima')}</small></span>${I('chevron-right',14)}</button>`).join('')}</div></section>`);
     }
     if(groups.length){
       sections.push(`<section class="shelf-section">${head(uiT('Message groups','Kelompok pesan'),groups.length)}<div class="shelf-list">${groups.map(s=>`<div class="shelf-row"><button type="button" class="shelf-item-card" data-desk="record" data-id="${E(s.id)}"><span class="shelf-ic">${I('folder',14)}</span><span class="shelf-copy"><b>${E(s.name)}</b><small>${uiT('Created','Dibuat')} · ${E(whenText(s.createdAt))}</small></span></button>${deskButton('deleteSet',uiT('Delete','Hapus'),s.id,'danger-link compact-del')}</div>`).join('')}</div></section>`);
@@ -144,7 +144,10 @@ function contextShelf(c){
   return '<div class="context-shelf"></div>';
 }
 function revealRecord(cid,id){
-  navigateToChat(cid);requestAnimationFrame(()=>{
+  if(navigateToChat(cid))focusMessageGroup(id);
+}
+function focusMessageGroup(id){
+  requestAnimationFrame(()=>{
     const row=[...document.querySelectorAll('[data-record]')].find(r=>r.dataset.record===id);
     if(!row)return;
     const details=row.querySelector('details');if(details)details.open=true;
@@ -289,7 +292,7 @@ document.addEventListener('click',e=>{
       break;
     }
     case 'source':navigateToChat(c.id,id);break;
-    case 'taskMsg':{const [cid,mid]=id.split('|');closeModal();if(cid)navigateToChat(cid,mid);break;}
+    case 'taskMsg':{const [cid,mid]=id.split('|');openTaskSource(cid,{mid});break;}
     case 'taskFromSet':{
       const s=c?.messageSets?.find(x=>x.id===id);if(!s)return;
       const members=setMembers(c,s);

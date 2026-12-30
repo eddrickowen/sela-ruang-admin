@@ -1,5 +1,5 @@
-const KEY='sela.demo.workspace.3.v061';
-const UI_KEY='sela.demo.ui.3.v061';
+const KEY='sela.demo.workspace.3.v062';
+const UI_KEY='sela.demo.ui.3.v062';
 let D, savedWorkspace, saveError='';
 let workspaceReady=false, stagingImport=false;
 try {
@@ -7,7 +7,7 @@ try {
   const stored=JSON.parse(savedWorkspace);
   D=stored?.ver===3?stored:baseData();
 } catch { D=baseData() }
-const U={work:'team',page:'inbox',chat:'c0',acc:'all',tab:'Semua',q:'',detail:'Detail',compose:'Balasan',board:'Percakapan',tasktab:'Terbuka',settings:'Akun',mobile:'list',nav:false,side:false,contactQ:'',aiTab:'Asisten',globalQ:'',aiChat:'c0',aiResponse:'',modal:null,selectedText:'',contactTab:'Semua',includeArchived:false};
+const U={work:'team',page:'inbox',chat:'c0',acc:'all',tab:'Semua',q:'',detail:'Detail',compose:'Balasan',board:'Percakapan',tasktab:'Terbuka',settings:'Akun',mobile:'list',nav:false,side:false,contactQ:'',aiTab:'Asisten',globalQ:'',aiChat:'c0',aiResponse:'',modal:null,selectedText:'',contactTab:'Semua',includeArchived:false,shiftTab:'incoming'};
 try{
   const saved=JSON.parse(sessionStorage.getItem(UI_KEY));
   if(saved&&typeof saved==='object'){
@@ -108,13 +108,16 @@ function notify(text,undoFn=null){
  notify.timer=setTimeout(()=>{el.classList.remove('show');pendingUndo=null},pendingUndo?6000:3200);
 }
 function go(page){
+ desk.taskSource=null;
  desk.singleChat=false;
  if(modal.classList.contains('work-editor'))closeModal();
  if(page!=='inbox'&&/^#(chat|group|media)\//.test(location.hash))updateJumpLocation(null);
  desk.creation=null;desk.taskId=null;U.page=page;U.nav=false;U.side=false;U.contactQ='';
  saveUIState();render();
 }
-function openChat(id){
+function openChat(id,{fromTask=false}={}){
+ const leavingSource=Boolean(desk.taskSource&&!fromTask);
+ if(leavingSource){desk.taskSource=null;desk.taskId=null}
  desk.singleChat=false;
  const c=chat(id);
  if(!c)return;
@@ -123,7 +126,7 @@ function openChat(id){
  if(changed&&modal.classList.contains('work-editor'))closeModal();
  const finishingCreation=desk.creation&&(changed||U.page!=='inbox');
  if(finishingCreation)desk.creation=null;
- const leavingTask=desk.taskId&&(changed||U.page!=='inbox');
+ const leavingTask=!fromTask&&desk.taskId&&(changed||U.page!=='inbox');
  if(leavingTask)desk.taskId=null;
  if(changed)desk.messageEdit=null;
  U.page='inbox';U.chat=id;U.mobile='thread';U.nav=false;U.side=false;
@@ -131,7 +134,7 @@ function openChat(id){
  U.selectedText='';
  const wasUnread=Boolean(c.unread);
  if(wasUnread&&!isViewer()){c.unread=0;save()}else saveUIState();
- if(finishingCreation||leavingTask||(compactWorkspace.matches&&$('.inspector')))render();
+ if(fromTask||leavingSource||finishingCreation||leavingTask||(compactWorkspace.matches&&$('.inspector')))render();
  else if(changed||$('.panes')?.classList.contains('mobile-list')||desk.navigated!=='inbox')paintConversation(c);
  else if(wasUnread)updateChatList(false);
  updateJumpLocation(c);

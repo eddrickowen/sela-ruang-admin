@@ -200,11 +200,20 @@ function runCollection(key,id,anchor){
     }
     case 'bulkAssign':{
       const rows=selectedChats();if(!rows.length)return;
-      showModal('Tugaskan '+rows.length+' percakapan',staffList().map(s=>`<button type="button" class="choice" ${wbAct('col:applyAssign',s)}>${I('user-round',17)}<span class="grow"><b>${E(s)}</b></span></button>`).join(''));
+      const options=staffList().map(name=>{
+        const blocked=rows.filter(c=>ownerChangeError(c,name));
+        const summary=blocked.length?uiT(`${blocked.length} selected chats cannot be assigned`,
+          `${blocked.length} chat terpilih tidak dapat ditugaskan`):'';
+        return UI.pickerRow({leading:I('user-round',17),title:name,subtitle:summary,
+          disabled:Boolean(blocked.length),attrs:wbAct('col:applyAssign',name)});
+      });
+      showModal('Tugaskan '+rows.length+' percakapan',UI.pickerList(options));
       break;
     }
     case 'applyAssign':{
-      const rows=selectedChats();if(!rows.length)return;
+      const rows=selectedChats();if(!rows.length||!staffList().includes(id))return;
+      const blocked=rows.find(c=>ownerChangeError(c,id));
+      if(blocked){modalError(blocked.name+' · '+ownerChangeError(blocked,id));return}
       const prev=rows.map(c=>[c.id,c.owner]);
       rows.forEach(c=>{c.owner=id;log(c,'Ditugaskan ke '+id)});
       finishSelection(rows.length+' percakapan ditugaskan ke '+id,()=>{prev.forEach(([cid,o])=>{const x=chat(cid);if(x)x.owner=o})});

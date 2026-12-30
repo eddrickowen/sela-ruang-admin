@@ -903,3 +903,67 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
   .page-tasks .subbar .seg.task-views { display:grid; width:100%; grid-template-columns:repeat(3,minmax(0,1fr)); gap:3px }
   .page-tasks .task-views button { justify-content:center; padding-inline:3px; min-height:36px }
 }
+
+/* Task evidence and handover */
+.owner-picker-help { margin:3px 8px 6px; color:var(--sub); font-size:12px; line-height:1.45 }
+#desk-popup [role=menuitem]:disabled { color:var(--sub); opacity:.72; cursor:default }
+.task-source-bar { display:flex; align-items:center; padding:5px 12px 8px; border-bottom:var(--hairline); background:var(--surface) }
+.task-source-bar .btn { min-height:34px }
+#app .panes.showing-task-source { grid-template-columns:minmax(0,1fr) }
+#app .panes.showing-task-source:has(> .task-inspector) { grid-template-columns:minmax(0,1fr) var(--right-width) }
+#app .panes.showing-task-source .back-list { display:none }
+#app .panes.showing-task-source .thread { display:flex }
+#app .panes.showing-task-source .task-inspector { position:static; width:auto; min-width:0 }
+.thread .thread-title .switch-name { height:auto; min-height:28px; line-height:1.2 }
+.task-empty-action { display:flex; justify-content:center; padding:0 12px 18px }
+.task-linked-group { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 8px; font-size:12px; color:var(--sub) }
+.task-linked-group span { display:flex; align-items:center; gap:6px; min-width:0; overflow-wrap:anywhere }
+.task-linked-group svg { flex:none; color:var(--accent) }
+.task-linked-group button, #modal [data-task-clear-msgs] { min-height:28px; padding:0 4px }
+#modal .task-source-choice { margin:0; gap:4px }
+#modal .task-source-choice select { min-height:36px; overflow:hidden; text-overflow:ellipsis }
+#modal .task-msg-head { flex-wrap:wrap; row-gap:4px }
+#modal .task-group-chip[aria-pressed=true] { color:var(--accent); background:var(--selected); border-color:var(--accent) }
+.task-due-preview { color:var(--sub); margin-top:-7px; font-size:12px }
+.task-properties dd .textlink { min-height:28px; text-align:end; overflow-wrap:anywhere }
+.handover-tabs { flex-wrap:wrap; height:auto; max-width:100% }
+.handover-tabs button { display:flex; align-items:center; gap:6px; min-height:34px }
+.handover-tabs small { opacity:.8; font-size:11px }
+.transfer-account { display:flex; align-items:center; gap:6px; color:var(--sub); font-size:12px }
+.transfer-record p, .transfer-note p { white-space:pre-wrap; overflow-wrap:anywhere }
+.transfer-note { display:grid; gap:4px; font-size:13px; color:var(--sub) }
+.transfer-note b { color:var(--ink) }
+.transfer-note p { margin:0; line-height:1.5 }
+.transfer-tasks { display:grid; gap:6px; margin:0; padding-inline-start:24px }
+.transfer-tasks small { display:block }
+.notice-ack { display:flex; justify-content:flex-end; margin:-8px 0 12px }
+.notice-ack button { min-height:32px }
+.notice-row.is-unseen { background:var(--raised); grid-template-columns:18px minmax(0,1fr) max-content 15px }
+.notice-row .notice-unseen-label { flex:none; align-self:start; font-size:11px; color:var(--accent); padding-block:2px }
+.thread .composer.uses-alternate .sendbtn span { display:inline; min-width:0; white-space:normal; overflow-wrap:anywhere }
+.thread .composer.uses-alternate .sendbtn { min-width:42px; min-height:38px; flex-shrink:1; height:auto; max-width:100%; padding:7px 9px }
+.thread .composer.uses-alternate .sendbtn svg { flex:none }
+@container thread (max-width:460px) {
+  .thread .composer.uses-alternate .composebottom { flex-wrap:wrap; row-gap:4px }
+  .thread .composer.uses-alternate .send-controls { margin-inline-start:auto; min-width:0 }
+}
+@media(max-width:640px) {
+  #modal.notifications-dialog {
+    position:fixed;
+    inset:0;
+    margin:0;
+    width:100%;
+    height:100dvh;
+    max-height:none;
+    border:0;
+    border-radius:0;
+  }
+  #modal.notifications-dialog[open] { display:flex; flex-direction:column }
+  #modal.notifications-dialog .modal-body { max-height:none; min-height:0; flex:1; padding:12px 14px max(16px,env(safe-area-inset-bottom)) }
+}
+.task-evidence-contexts:empty { display:none }
+.task-evidence-contexts { display:flex; flex-wrap:wrap; gap:4px 8px }
+.task-evidence-contexts button { display:inline-flex; align-items:center; text-align:start; min-height:28px; overflow-wrap:anywhere }
+.task-evidence-contexts button svg { flex:none }
+.feed-task-actions { display:flex; padding:2px 0 8px }
+.feed-task-actions button { white-space:normal; height:auto; min-height:34px }

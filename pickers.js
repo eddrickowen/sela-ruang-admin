@@ -7,20 +7,23 @@ function openCompactPicker(anchor,kind,c){
     const owner=kind==='assign';
     const heading=owner?uiT('Chat owner','Pemilik chat'):uiT('Status','Status');
     const values=owner?staffList():STATUS;
-    const options=values.map((value,i)=>[
-      String(i),owner?'user-round':'circle-dot',value,
-      ()=>runAction(owner?'setOwner':'setStatus',value),
-      check(value===(owner?c.owner:c.status))
-    ]);
+    const options=values.map((value,i)=>{
+      const error=owner&&ownerChangeError(c,value);
+      const hint=error?'<small>'+E(uiT('Unavailable','Tidak tersedia'))+'</small>':
+        check(value===(owner?c.owner:c.status));
+      return [String(i),owner?'user-round':'circle-dot',value,
+        ()=>runAction(owner?'setOwner':'setStatus',value),hint,Boolean(error)];
+    });
     const groups=[[heading,options]];
     if(owner){
-      const pending=D.handovers.some(h=>!h.done&&h.chat===c.id);
+      const pending=D.handovers.find(h=>!h.done&&h.chat===c.id);
       groups.push([uiT('Tasks keep their owners','Pemilik tugas tetap'),[
         ['handover','repeat-2',pending?uiT('View handover','Lihat serah terima'):uiT('Request handover','Ajukan serah terima'),
-          ()=>pending?go('shift'):runAction('newShift',c.id)]
+          ()=>pending?runAction('showShift',pending.id):runAction('newShift',c.id)]
       ]]);
     }
-    actionMenu(anchor,kind,heading,groups,'field-picker');
+    const help=owner?'<p class="owner-picker-help">'+E(uiT('A chat owner needs access to reply from this number.','Pemilik chat perlu akses untuk membalas dari nomor ini.'))+'</p>':'';
+    actionMenu(anchor,kind,heading,groups,'field-picker',help);
     return true;
   }
   if(kind==='emoji'){
