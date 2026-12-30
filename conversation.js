@@ -152,7 +152,7 @@ function contextShelf(c){
 }
 function revealRecord(cid,id){
   if(navigateToChat(cid)){
-    if(!pendingUndo&&!saveError)$('#toast').classList.remove('show');
+    dismissStatus();
     focusMessageGroup(id);
   }
 }

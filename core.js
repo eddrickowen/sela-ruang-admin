@@ -172,3 +172,10 @@ function heading(title,sub,actions=''){
   const toolControls=U.page!=='inbox'?`${active()?`<button type="button" class="btn secondary tool-split-btn" ${wbAct('toolMax')} title="${E(toolViewLabel())}">${I('panel-left',14)}<span>${E(toolViewLabel())}</span></button>`:''}<button type="button" class="iconbtn tool-close-btn" ${wbAct('closeTool')} title="Kembali ke kotak masuk" aria-label="Kembali ke kotak masuk">${I('x',16)}</button>`:'';
   return `<div class="pagehead"><div><h1>${E(title)}</h1><p>${sub}</p></div><div class="head-actions">${actions}${toolControls}</div></div>`;
 }
+
+// Retire passive feedback on the next interaction. Keep retry and undo reachable.
+function dismissStatus(){
+  if(!pendingUndo&&!saveError)$('#toast').classList.remove('show');
+}
+document.addEventListener('pointerdown',dismissStatus,true);
+document.addEventListener('keydown',dismissStatus,true);

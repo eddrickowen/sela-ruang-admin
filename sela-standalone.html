@@ -3485,6 +3485,13 @@ function heading(title,sub,actions=''){
   return `<div class="pagehead"><div><h1>${E(title)}</h1><p>${sub}</p></div><div class="head-actions">${actions}${toolControls}</div></div>`;
 }
 
+// Retire passive feedback on the next interaction. Keep retry and undo reachable.
+function dismissStatus(){
+  if(!pendingUndo&&!saveError)$('#toast').classList.remove('show');
+}
+document.addEventListener('pointerdown',dismissStatus,true);
+document.addEventListener('keydown',dismissStatus,true);
+
 
 // === ui-components.js ===
 /* ==========================================================================
@@ -8838,7 +8845,7 @@ function contextShelf(c){
 }
 function revealRecord(cid,id){
   if(navigateToChat(cid)){
-    if(!pendingUndo&&!saveError)$('#toast').classList.remove('show');
+    dismissStatus();
     focusMessageGroup(id);
   }
 }
