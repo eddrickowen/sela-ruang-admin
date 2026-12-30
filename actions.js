@@ -451,6 +451,7 @@ function runAction(a,id,trigger){
    const idx=D.tasks.findIndex(t=>t.id===id);if(idx<0)return;
    const removed=D.tasks[idx];
    D.tasks.splice(idx,1);
+   if(desk.taskId===id&&desk.taskSource)returnToTask();
    done('Tugas dihapus',()=>{D.tasks.splice(Math.min(idx,D.tasks.length),0,removed)});
    break;
  }
@@ -464,6 +465,7 @@ function runAction(a,id,trigger){
  case 'editContact':editContact(id);break;
  case 'taskView':openTaskInspector(id);break;
  case 'taskChatSource':openTaskSource(id);break;
+ case 'replyToSource':startSourceReply(c);break;
  case 'returnToTask':returnToTask();break;
  case 'taskRowSource':{
    const task=D.tasks.find(item=>item.id===id);

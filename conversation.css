@@ -339,7 +339,8 @@ html, body { overscroll-behavior: none; }
 .btn.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 38%, var(--line)); background: var(--danger-bg); }
 .btn.danger:hover { background: color-mix(in srgb, var(--danger) 22%, var(--surface)); }
 #toast { display: inline-flex; align-items: center; gap: 10px; border-radius: var(--r-md); bottom: 18px; }
-#toast.show { pointer-events: auto; }
+#toast.show { pointer-events: none; }
+#toast.show button { pointer-events: auto; }
 .toast-undo { margin-left: 6px; padding: 3px 9px; border-radius: var(--r-sm); font-weight: 600; font-size: 12px; background: var(--primary-fill); color: var(--primary-text); cursor: pointer; }
 .toast-undo:hover { background: var(--primary-hover); }
 .filter-reset-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; padding: 5px 9px; border-radius: var(--r-sm); background: var(--raised); font-size: 12px; color: var(--sub); }

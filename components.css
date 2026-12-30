@@ -967,3 +967,23 @@ button:focus-visible, a:focus-visible, summary:focus-visible, select:focus-visib
 .task-evidence-contexts button svg { flex:none }
 .feed-task-actions { display:flex; padding:2px 0 8px }
 .feed-task-actions button { white-space:normal; height:auto; min-height:34px }
+
+/* Keep task ownership and sender choices visible in the compact editor. */
+.schedule-context,.task-source-bar,.feed-task-actions { flex-wrap:wrap; gap:8px }
+.schedule-context > span, #schedule-form .primary { min-width:0; overflow-wrap:anywhere }
+#schedule-form .primary { max-width:70%; padding-block:8px }
+.task-source-bar { justify-content:space-between }
+.task-owner-hint { color:var(--sub); font-size:12px }
+.feed-task-actions .btn { padding:8px 10px; text-align:start }
+.matched-group { display:flex; width:100%; align-items:center; gap:10px; padding:9px 12px; color:var(--sub); text-align:start; border-radius:10px }
+.matched-group > span { display:grid; flex:1; min-width:0; gap:3px; font-size:13px }
+.matched-group b { color:var(--ink); overflow-wrap:anywhere }
+.matched-group:hover, .matched-group:focus-visible { background:var(--raised) }
+.past-tasks summary { cursor:pointer; padding-block:9px; color:var(--sub); font-size:13px }
+.shelf-copy .deadline-late { color:var(--rose) }
+.board-jump { display:none }
+@media(max-width:640px){
+ .board-jump { display:flex; align-items:center; gap:10px; margin-block:10px; color:var(--sub); font-size:13px }
+ .thread .thread-title .switch-name { min-height:36px }
+ .thread .work-actions button.work-resolve { min-width:36px }
+}

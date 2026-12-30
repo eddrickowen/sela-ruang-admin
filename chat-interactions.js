@@ -65,6 +65,14 @@ function msgMenu(c,id,anchor,point=null){
     ],'message-popup','',point);
     return;
   }
+  if(desk.taskSource&&!desk.taskSource.reply){
+    const label=uiT('Open chat to reply','Buka chat untuk membalas');
+    actionMenu(anchor,'message',label,[['',[
+      ['quote','corner-down-left',label,()=>can(c,'quotes')?whatsCommand('quote',m.id,c):startSourceReply(c)],
+      ['save-list','folder',uiT('Save to list','Simpan ke daftar'),()=>saveMessagesDialog(c,new Set([id]))]
+    ]]],'message-popup','',point);
+    return;
+  }
   const standard=[
     ...wa('quotes','quote','corner-down-left','Balas'),
     ...wa('reactions','react','smile','Beri reaksi'),

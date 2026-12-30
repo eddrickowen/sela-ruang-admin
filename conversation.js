@@ -103,7 +103,9 @@ function contextShelf(c){
     </div>`;
   }
   if(title==='Work'||title==='Saved'){
-    const tasks=D.tasks.filter(t=>t.chat===c.id);
+    const allTasks=D.tasks.filter(t=>t.chat===c.id);
+    const tasks=allTasks.filter(t=>!t.done).sort((a,b)=>a.due.localeCompare(b.due));
+    const completed=allTasks.filter(t=>t.done);
     const handovers=D.handovers.filter(h=>h.chat===c.id);
     const queued=scheduleCards(c);
     const groups=c.messageSets||[];
@@ -111,8 +113,13 @@ function contextShelf(c){
     const notes=c.notes||[];
     const pins=(c.pins||[]).filter(p=>selectedMessage(c,p.mid));
     const sections=[];
+    if(completed.length){
+      sections.push(`<details class="shelf-section past-tasks"><summary>${uiT('Completed tasks','Tugas selesai')} (${completed.length})</summary>
+        <div class="shelf-list">${completed.map(t=>`<button type="button" class="shelf-item-card" ${action('taskView',t.id)}>
+         ${I('circle-check',16)}<span class="shelf-copy"><b>${E(t.text)}</b><small>${E(t.owner)}</small></span></button>`).join('')}</div></details>`);
+    }
     if(tasks.length){
-      sections.push(`<section class="shelf-section">${head(uiT('Tasks','Tugas'),tasks.length)}<div class="shelf-list">${tasks.map(t=>`<button type="button" class="shelf-item-card" ${action('taskView',t.id)}><span class="shelf-ic accent">${I('calendar-clock',15)}</span><span class="shelf-copy"><b>${E(t.text)}</b><small>${E(t.due?formatDate(t.due):uiT('Open task','Tugas terbuka'))}</small></span>${I('chevron-right',14)}</button>`).join('')}</div></section>`);
+      sections.unshift(`<section class="shelf-section">${head(uiT('Tasks','Tugas'),tasks.length)}<div class="shelf-list">${tasks.map(t=>`<button type="button" class="shelf-item-card" ${action('taskView',t.id)}><span class="shelf-ic accent">${I('calendar-clock',15)}</span><span class="shelf-copy"><b>${E(t.text)}</b><small>${taskIsOverdue(t)?'<strong class="deadline-late">'+uiT('Overdue','Terlambat')+' · </strong>':''}${E(formatDate(t.due))} WIB · ${E(t.owner)}</small></span>${I('chevron-right',14)}</button>`).join('')}</div></section>`);
     }
     if(queued){
       sections.push(`<section class="shelf-section">${head(uiT('Scheduled messages','Pesan terjadwal'))}<div class="shelf-list">${queued}</div></section>`);
@@ -144,7 +151,10 @@ function contextShelf(c){
   return '<div class="context-shelf"></div>';
 }
 function revealRecord(cid,id){
-  if(navigateToChat(cid))focusMessageGroup(id);
+  if(navigateToChat(cid)){
+    if(!pendingUndo&&!saveError)$('#toast').classList.remove('show');
+    focusMessageGroup(id);
+  }
 }
 function focusMessageGroup(id){
   requestAnimationFrame(()=>{
@@ -291,7 +301,7 @@ document.addEventListener('click',e=>{
       notify(uiT('Replying as ','Balas sebagai ')+acct.name);
       break;
     }
-    case 'source':navigateToChat(c.id,id);break;
+    case 'source':if(desk.taskSource)openTaskSource(c.id,{mid:id});else navigateToChat(c.id,id);break;
     case 'taskMsg':{const [cid,mid]=id.split('|');openTaskSource(cid,{mid});break;}
     case 'taskFromSet':{
       const s=c?.messageSets?.find(x=>x.id===id);if(!s)return;

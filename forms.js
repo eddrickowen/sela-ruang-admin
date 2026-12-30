@@ -2,6 +2,9 @@ document.addEventListener('submit',e=>{const f=e.target;const d=Object.fromEntri
 case 'newContact':
 case 'newChat':{if(!d.name){formError(f,uiT('Enter a contact name','Masukkan nama kontak'));return}if(!D.accounts.some(a=>a.id===d.acc)){formError(f,uiT('Choose an available account','Pilih akun yang tersedia'));return}const now=Date.now();const x={id:makeId(),createdAt:now,sentAt:now,name:d.name,img:'initial',acc:d.acc,time:clockNow(),tag:'Umum',status:'Baru',unread:0,group:false,star:false,vip:false,owner:'Belum ditugaskan',rel:'Prospek',phone:d.phone,order:'',tags:['Umum'],draft:'',aiMode:'Bantu admin',notes:[],pins:[],log:[{text:'Percakapan demo dibuat',at:now,time:clockNow()}],messages:[]};D.chats.unshift(x);save();navigateToChat(x.id);notify(f.dataset.kind==='newContact'?uiT('Contact saved','Kontak tersimpan'):'Percakapan baru dibuat');break}
 case 'task':{
+  if(f.elements.chat.required&&(!chat(d.chat)||!D.staff.includes(d.owner))){
+    modalError(uiT('Choose the primary chat and assignee','Pilih chat utama dan penanggung jawab'));return
+  }
   if(!d.text||!d.due){modalError('Isi pekerjaan dan tenggat waktu');return}
   const task={id:makeId(),text:d.text,chat:d.chat,owner:d.owner,due:d.due,done:false};
   applyTaskEvidence(task,new FormData(f),d);

@@ -317,13 +317,36 @@ function addTask(id,presetText='',opts={}){
   const members=staffList().filter(s=>s!=='Belum ditugaskan');
   const linkedId=id||'';
   const refs=distinctEvidence([...(opts.messageIds||[]).map(mid=>({chat:linkedId,mid})),...(opts.evidence||[])]);
+  const primary=opts.choosePrimary;
+  const choices=primary?[
+    ['',uiT('Choose which chat owns this task','Pilih chat pemilik tugas'),true],
+    ...chatChoices().filter(([id])=>refs.some(ref=>ref.chat===id))
+  ]:[['','Tugas pribadi'],...chatChoices()];
   showModal('Buat tugas atau janji',form('task',
     field('Pekerjaan yang perlu dilakukan','text',presetText)+
-    selField(uiT('Primary conversation','Percakapan utama'),'chat',[['','Tugas pribadi'],...chatChoices()],linkedId)+
-    selField('Penanggung jawab','owner',members,members.includes(chat(linkedId)?.owner)?chat(linkedId).owner:currentAdmin())+
+    selField(uiT('Primary conversation','Percakapan utama'),'chat',choices,linkedId)+
+    (primary?`<small class="task-owner-hint">${uiT('Open work follows this chat during handover.','Tugas terbuka mengikuti chat ini saat serah terima.')}</small>`:'')+
+    selField('Penanggung jawab','owner',primary?[['',uiT('Choose assignee','Pilih penanggung jawab'),true],...members]:members,
+      primary?'':members.includes(chat(linkedId)?.owner)?chat(linkedId).owner:currentAdmin())+
     taskDueField(localInput(Date.now()+3600000))+
     taskMessagePicker(linkedId,refs,{chat:linkedId,id:opts.setId}),
     'Buat tugas'));
+  if(primary){
+    const f=$('#workspace-form'),{chat:source,owner}=f.elements;
+    const saveButton=f.querySelector('[type=submit]');
+    owner.required=source.required=true;
+    function syncOwner(update){
+      if(update){
+        const suggested=chat(source.value)?.owner;
+        owner.value=members.includes(suggested)?suggested:'';
+      }
+      owner.disabled=!source.value;
+      saveButton.disabled=!source.value||!owner.value;
+    }
+    source.addEventListener('change',()=>syncOwner(true));
+    owner.addEventListener('change',()=>syncOwner(false));
+    syncOwner(false);
+  }
 }
 function setupRule(id){const r=D.rules.find(x=>x.id===id)||{name:'',account:D.accounts[0].id,scope:'Chat pribadi',keyword:'',action:'Labeli Pengiriman',reply:''};showModal(id?'Ubah aturan':'Buat aturan',form('rule',field('Nama aturan','name',r.name)+selField('Akun','account',D.accounts.map(a=>[a.id,a.name]),r.account)+selField('Jenis chat','scope',['Chat pribadi','Grup'],r.scope)+field('Jika pesan memuat','keyword',r.keyword)+selField('Tindakan','effect',['Labeli Pengiriman','Buat tugas','Balas cepat'],r.action)+`<div id="rule-label" ${r.action==='Labeli Pengiriman'?'':'hidden'}>${field(uiT('Chat label','Label chat'),'label',r.label||'Pengiriman','text',false)}</div><div id="rule-reply" ${r.action==='Balas cepat'?'':'hidden'}>${field('Teks balasan','reply',r.reply,'area',false)}</div>`,'Simpan aturan',id))}
 const DEFAULT_EN_SNIPPETS={

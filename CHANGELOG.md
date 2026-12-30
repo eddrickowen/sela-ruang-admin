@@ -6,6 +6,14 @@ This project follows [Semantic Versioning](https://semver.org/) (`v0.x.y` during
 
 ## [Unreleased]
 
+## [v0.6.4] — Sender and task clarity
+
+- Require an explicit replacement for an unavailable scheduled sender. Keep the badge and action in sync.
+- Preserve account names, handover text and scheduled replies in the language entered.
+- Preserve unread counts during evidence review. Open a visible composer for replies, with a return path.
+- Choose a primary chat for saved messages from several accounts. Offer a filtered selection.
+- Surface matching message groups, separate completed tasks and improve compact controls.
+
 ## [v0.6.3] — Deep dark theme
 
 - Add a charcoal and green palette in Settings → Appearance.

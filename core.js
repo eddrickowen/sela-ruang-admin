@@ -1,5 +1,5 @@
-const KEY='sela.demo.workspace.3.v063';
-const UI_KEY='sela.demo.ui.3.v063';
+const KEY='sela.demo.workspace.3.v064';
+const UI_KEY='sela.demo.ui.3.v064';
 let D, savedWorkspace, saveError='';
 let workspaceReady=false, stagingImport=false;
 try {
@@ -133,7 +133,7 @@ function openChat(id,{fromTask=false}={}){
  if(changed){if(desk.inspector==='Search'){desk.inspector=inChatSearch?.prior||'Detail';inChatSearch=null;}picking=null;U.compose=c.delivery||'Balasan';}
  U.selectedText='';
  const wasUnread=Boolean(c.unread);
- if(wasUnread&&!isViewer()){c.unread=0;save()}else saveUIState();
+ if(wasUnread&&!isViewer()&&!fromTask){c.unread=0;save()}else saveUIState();
  if(fromTask||leavingSource||finishingCreation||leavingTask||(compactWorkspace.matches&&$('.inspector')))render();
  else if(changed||$('.panes')?.classList.contains('mobile-list')||desk.navigated!=='inbox')paintConversation(c);
  else if(wasUnread)updateChatList(false);

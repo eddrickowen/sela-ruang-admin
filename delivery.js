@@ -12,19 +12,25 @@ function schedulePreset(kind,now=Date.now()){
 function scheduleEditor(c,quoteId='',job=null){
   if(!c)return;
   ensureGovernance();
-  const sender=job?account(job.account):replyAccount(c);
+  const sender=D.accounts.find(a=>a.id===(job?job.account:c.replyAcc||c.acc));
   const authorizedAccounts=D.accounts.filter(a=>canSendAs(a,c).ok);
   const isMessage=active()?.id===c.id&&U.compose!=='Catatan'&&!currentMessageEdit(c);
   const mid=job?job.quoteId:(quoteId||(isMessage&&c.replyTo)||'');
   const quote=mid?selectedMessage(c,mid):null, file=job?job.file:isMessage?c.pendingFile:null;
   const text=job?job.text:isMessage?c.draft:'';
   const when=job&&job.due>Date.now()?job.due:schedulePreset('tomorrow');
-  const senderOptions=authorizedAccounts.length
-    ? selField(uiT('Send from WhatsApp account','Kirim dari akun WhatsApp'),'senderAcc',authorizedAccounts.map(a=>[a.id,`${a.name} (${a.phone||''})`]),authorizedAccounts.some(a=>a.id===sender.id)?sender.id:authorizedAccounts[0].id)
-    : UI.callout({tone:'amber',icon:'lock-keyhole',title:uiT('No authorized connected account','Tidak ada akun terotorisasi yang aktif'),text:uiT('Connect an account or request sender access in Settings → Accounts before scheduling.','Hubungkan akun atau minta akses pengirim di Pengaturan → Akun sebelum menjadwalkan.')});
+  const available=authorizedAccounts.some(a=>a.id===sender?.id);
+  const choose=uiT('Choose a sending account','Pilih akun pengirim');
+  const senderOptions=selField(uiT('Send from WhatsApp account','Kirim dari akun WhatsApp'),'senderAcc',
+    [['',choose,true],...authorizedAccounts.map(a=>[a.id,a.name+' · '+a.phone])],available?sender.id:'');
+  const warning=available?'':UI.callout({tone:'amber',icon:'lock-keyhole',
+    title:uiT('Original sender unavailable','Pengirim awal tidak tersedia'),
+    text:authorizedAccounts.length?uiT(`You cannot send from ${sender?.name||uiT('the original number','nomor awal')}. Choose a different account to continue.`,
+      `Anda tidak bisa mengirim dari ${sender?.name||uiT('the original number','nomor awal')}. Pilih akun lain untuk melanjutkan.`):
+      uiT('Request sender access before scheduling.','Minta akses pengirim sebelum menjadwalkan.')});
   showModal(mid?uiT('Schedule reply','Jadwalkan balasan'):uiT('Schedule message','Jadwalkan pesan'),'<form id="schedule-form" data-chat="'+E(c.id)+'" data-job="'+E(job?.id||'')+'" data-quote="'+E(mid)+'">'+
-    '<p class="schedule-context"><span>'+E(c.name)+'</span>'+UI.accountBadge(sender,{showStatus:true})+'</p>'+
-    senderOptions+
+    '<p class="schedule-context"><span>'+E(c.name)+'</span><span data-schedule-sender aria-live="polite"></span></p>'+
+    warning+senderOptions+
     (mid?'<blockquote>'+E(quote?quotedText(quote):'Original message unavailable')+'</blockquote>':'')+
     field(uiT('Message','Pesan'),'body',text,'area',!file)+(file?'<p>'+I('paperclip',14)+' '+E(file.name)+'</p>':'')+
     '<div class="time-presets">'+['today','tomorrow','monday'].filter(k=>schedulePreset(k)>Date.now()).map(k=>deskButton('preset',({today:uiT('Today · 17:00','Hari ini · 17:00'),tomorrow:uiT('Tomorrow · 09:00','Besok · 09:00'),monday:uiT('Next Monday · 09:30','Senin depan · 09:30')})[k],k)).join('')+'</div>'+
@@ -32,7 +38,20 @@ function scheduleEditor(c,quoteId='',job=null){
     '<label class="schedule-condition"><input type="checkbox" name="pauseInbound" '+(!job||job.pauseInbound?'checked':'')+'>'+uiT('Pause if a new message arrives','Jeda jika pesan baru masuk')+'</label>'+
     '<p class="schedule-help">'+uiT('Local demo. Keep the workspace open for on-time delivery.','Demo lokal. Biarkan ruang kerja terbuka agar pengiriman tepat waktu.')+'</p><div class="formfoot">'+btn('',uiT('Cancel','Batal'),'close')+'<button class="btn primary" type="submit" '+(authorizedAccounts.length?'':'disabled')+'>'+uiT('Save schedule','Simpan jadwal')+'</button></div></form>','',{file,originalDraft:isMessage&&!job?c.draft:null});
   const formNode=$('#schedule-form');
-  formNode.querySelector('textarea').focus();
+  const selector=formNode.elements.senderAcc;
+  selector.required=true;
+  selector.disabled=!authorizedAccounts.length;
+  // Recheck restored drafts as well as changes in the active editor.
+  function syncAccount(){
+    const selected=authorizedAccounts.find(a=>a.id===selector.value);
+    formNode.querySelector('[data-schedule-sender]').innerHTML=selected?UI.accountBadge(selected):'';
+    const submit=formNode.querySelector('[type=submit]');
+    submit.disabled=!selected;
+    submit.textContent=selected?uiT('Schedule via ','Jadwalkan via ')+selected.name:uiT('Save schedule','Simpan jadwal');
+  }
+  selector.addEventListener('change',syncAccount);
+  syncAccount();
+  (selector.value?formNode.querySelector('textarea'):selector).focus({preventScroll:true});
 }
 function scheduleCards(c){
   return queuedJobs(c).filter(j=>j.state!=='sent').sort((a,b)=>a.due-b.due).map(j=>
@@ -99,7 +118,7 @@ document.addEventListener('submit',e=>{
   const f=e.target;if(f.id!=='schedule-form')return;e.preventDefault();
   clearModalError();
   const c=chat(f.dataset.chat),text=f.querySelector('[name="body"]').value.trim(),due=Date.parse(f.querySelector('[name="due"]').value+':00+07:00');
-  const chosenAccId=f.querySelector('[name="senderAcc"]')?.value||replyAccount(c)?.id;
+  const chosenAccId=f.elements.senderAcc.value;
   const senderCheck=canSendAs(D.accounts.find(a=>a.id===chosenAccId),c);
   if(!senderCheck.ok){modalError(senderCheck.reason);return}
   if(!c||!Number.isFinite(due)||due<=Date.now()){modalError('Choose a future time');return}

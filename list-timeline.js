@@ -99,9 +99,9 @@ function eventCard({c,m,t,manual,file},viewer){
     ${manual?`<button type="button" data-feed="remove">${uiT('Unsave','Batal simpan')}</button>`:''}`}</div>
   </article>`;
 }
-function feedResults(list){
+function filteredEvents(list){
   const terms=timeline.query.trim().toLowerCase().split(/\s+/);
-  const rows=listEvents(list).filter(({c,m,t,file,day,manual})=>{
+  return listEvents(list).filter(({c,m,t,file,day,manual})=>{
     if(timeline.day&&day!==timeline.day)return false;
     if(timeline.kind==='images'&&!file?.type.startsWith('image/'))return false;
     if(timeline.kind==='files'&&!file)return false;
@@ -110,12 +110,23 @@ function feedResults(list){
     const haystack=[c.name,c.order,account(c.acc).name,m?.fromAcc&&D.accounts.find(a=>a.id===m.fromAcc)?.name,m?.by,m?.sender,m?.text,m?.share?.label,file?.name,t?.text,t?.owner,day].join(' ').toLowerCase();
     return terms.every(term=>haystack.includes(term));
   });
-  if(!rows.length)return empty('folder',uiT('No matching items','Tidak ada hasil'),uiT('Add source chats, save messages from a chat, or adjust your filters.','Tambahkan chat sumber, simpan pesan dari chat, atau ubah filter.'));
+}
+function feedResults(list){
+  const rows=filteredEvents(list);
+  const saved=rows.filter(row=>row.manual).length;
+  const total=(list.saved||[]).filter(evidenceMessage).length;
+  const actions=total&&!isViewer()?`<div class="feed-task-actions">
+    <button type="button" class="btn secondary" data-feed="taskFromSaved">${I('circle-plus',15)}
+      ${uiT(`Task with all saved messages (${total})`,`Tugas dari semua pesan tersimpan (${total})`)}
+    </button>
+    ${saved&&saved<total?`<button type="button" class="btn secondary" data-feed="taskFromFiltered">${uiT(`Use filtered saved messages (${saved})`,`Gunakan hasil tersimpan (${saved})`)}</button>`:''}
+  </div>`:'';
+  if(!rows.length)return actions+empty('folder',uiT('No matching items','Tidak ada hasil'),uiT('Add source chats, save messages from a chat, or adjust your filters.','Tambahkan chat sumber, simpan pesan dari chat, atau ubah filter.'));
   const counts=new Map();
   for(const row of rows)counts.set(row.day,(counts.get(row.day)||0)+1);
   const viewer=isViewer();
   let prior=null;
-  return rows.slice(0,timeline.limit).map(row=>{
+  return actions+rows.slice(0,timeline.limit).map(row=>{
     const date=prior===row.day?'':'<h3>'+E(row.day?dayLabel(row.day):uiT('Undated','Tanpa tanggal'))+' ('+counts.get(row.day)+')'+'</h3>';
     prior=row.day;
     return date+eventCard(row,viewer);
@@ -129,16 +140,12 @@ function listTimeline(list){
   }).length;
   const search=uiT('Search messages, files, tasks…','Cari pesan, berkas, tugas…');
   const kinds=[['all',uiT('All items','Semua item')],['saved',uiT('Saved manually','Disimpan manual')],['images',uiT('Images','Gambar')],['files',uiT('Attachments','Lampiran')],['tasks',uiT('Tasks','Tugas')]];
-  const available=(list.saved||[]).filter(evidenceMessage).length;
   return `<section class="feed"><div class="feed-bar">
     <label class="searchfield compact">${I('search',15)}<input type="search" id="feed-search" aria-label="${search}" placeholder="${search}" value="${E(timeline.query)}"></label>
     <select class="select" id="feed-kind" aria-label="${uiT('Item type','Jenis item')}">${kinds.map(([key,label])=>opt(key,label,timeline.kind)).join('')}</select>
     <input class="select" type="date" id="feed-day" value="${E(timeline.day)}" aria-label="${uiT('Day in WIB','Tanggal WIB')}">
     <button class="smalllink" data-feed="clear">${uiT('Reset','Atur ulang')}</button></div>
     ${missing?`<p class="missing-source">${I('circle-alert',16)} ${uiT(`Unavailable or hidden saved messages (${missing})`,`Pesan tersimpan yang tidak tersedia atau tersembunyi (${missing})`)}</p>`:''}
-    ${available&&!isViewer()?`<div class="feed-task-actions"><button type="button" class="btn secondary" data-feed="taskFromSaved">
-      ${I('circle-plus',15)} ${uiT(`Create task with saved messages (${available})`,`Buat tugas dengan pesan tersimpan (${available})`)}
-    </button></div>`:''}
     <div id="feed-results">${feedResults(list)}</div></section>`;
 }
 function updateFeed(){
@@ -164,11 +171,13 @@ document.addEventListener('click',e=>{
   if(!list)return;
   if(key==='clear'){resetTimeline(list.id);render();return}
   if(key==='more'){timeline.limit+=40;updateFeed();return}
-  if(key==='taskFromSaved'){
-    const refs=(list.saved||[]).filter(evidenceMessage);
+  if(key==='taskFromSaved'||key==='taskFromFiltered'){
+    const refs=key==='taskFromFiltered'
+      ?filteredEvents(list).filter(r=>r.manual).map(r=>({chat:r.c.id,mid:r.m.id}))
+      :(list.saved||[]).filter(evidenceMessage);
     if(!refs.length||!requireEditor())return;
-    const primary=refs.find(ref=>ref.chat===U.chat)||refs[0];
-    addTask(primary.chat,list.name,{evidence:refs});
+    const sources=[...new Set(refs.map(ref=>ref.chat))];
+    addTask(sources.length===1?sources[0]:'',list.name,{evidence:refs,choosePrimary:sources.length>1});
     return;
   }
   const row=b.closest('[data-mid]'),c=chat(row.dataset.cid);

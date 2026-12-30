@@ -112,6 +112,8 @@ function whatsCommand(key,id='',c=active()) {
     case 'favorite':c.favorite=!(c.favorite??c.star);c.star=c.favorite;c.favoriteAt=c.favorite?Date.now():null;refresh(c.favorite?'Ditambahkan ke Favorit':'Dihapus dari Favorit');break;
     case 'markUnread':case 'markRead':c.unread=key==='markUnread'?Math.max(c.unread,1):0;refresh(c.unread?'Ditandai belum dibaca di Sela':'Ditandai sudah dibaca');break;
     case 'quote': {
+      if(desk.taskSource&&!desk.taskSource.reply)startSourceReply(c);
+      if(desk.taskSource&&!$('#composer'))return;
       const replaceComposer=currentMessageEdit(c)||U.compose!=='Balasan';
       desk.messageEdit=null;
       c.replyTo=m.id;
