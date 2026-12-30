@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en" data-theme="deep-dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sela · Team inbox</title>
+    <link rel="icon" href="/sela.svg" />
+    <link rel="stylesheet" href="/theme.css" />
+    <link rel="stylesheet" href="/team.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <div id="notice" role="status" hidden></div>
+    <main id="login" hidden>
+      <form id="credentials">
+        <img width="44" height="44" src="/sela.svg" alt="Sela" />
+        <h1>Sign in to Sela</h1>
+        <p>Use your employee login to open your team’s shared work.</p>
+        <label
+          >Employee login<input name="login" autocomplete="username" required maxlength="100"
+        /></label>
+        <label
+          >Passphrase<input
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            required
+            maxlength="256"
+        /></label>
+        <button class="primary">Sign in</button>
+        <small>Sela never asks for your WhatsApp code or password.</small>
+      </form>
+    </main>
+    <main id="app" hidden>
+      <nav aria-label="Team inbox">
+        <header>
+          <img width="32" height="32" src="/sela.svg" alt="" />
+          <h1>Team inbox</h1>
+          <button type="button" data-act="logout">Sign out</button>
+        </header>
+        <section id="profile"></section>
+        <div class="filters">
+          <input
+            id="search"
+            type="search"
+            placeholder="Search chats, tasks and files"
+            maxlength="100"
+            aria-label="Search chats, tasks and files"
+          />
+          <select id="accounts" aria-label="Account filter"></select>
+          <div class="tabs">
+            <button data-act="all">All</button><button data-act="mine">My work</button
+            ><button data-act="incoming">Incoming</button>
+          </div>
+        </div>
+        <div id="chats" class="scroll"></div>
+        <footer>
+          <button data-act="accounts">Accounts</button
+          ><button class="primary" data-act="new-chat">+ New chat</button>
+        </footer>
+      </nav>
+      <section class="conversation" aria-label="Work conversation">
+        <header id="headline"></header>
+        <div id="timeline" class="scroll"></div>
+        <div id="write"></div>
+      </section>
+      <aside aria-label="Work panel">
+        <header id="panel-title"></header>
+        <div id="panel" class="scroll"></div>
+      </aside>
+    </main>
+  </body>
+</html>

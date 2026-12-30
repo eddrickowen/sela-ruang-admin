@@ -1,0 +1,77 @@
+# Sela v0.7.0 · Team workspace
+
+**Private review build for one company. Use sample data.** Employees sign in separately and work on the same shared records. This branch runs a small Python server with SQLite. The [v0.6.4 browser demo](https://eddrickowen.github.io/sela-ruang-admin/v0.6.4/) stays available separately on GitHub Pages.
+
+[See the two-employee walkthrough](./WALKTHROUGH.md) · [Review the source](./web) · [Run the checks](#testing)
+
+## Using personal numbers
+
+Each account space is a label for work associated with a personal number. Sela does not connect to the account or read phone data. The employee manually chooses which text and work files belong in the space. The space owner controls access to **all shared chats in that space, including existing history**. Use separate spaces for different audiences.
+
+1. In **Accounts**, create a private space. Choose a teammate and grant the lowest access level they need.
+2. Choose **New chat**. Check the audience and enter the contact's international number with country code and digits only. Each contact can have one chat per space.
+3. Choose **Shared from WhatsApp** to paste selected text or add a caption and attach a PNG, JPEG, WebP or PDF up to 3 MiB. Choose **Internal note** for staff context. Everyone with access can read saved entries, including notes and drafts.
+4. Select several messages. In **Work**, choose **Group messages**, name the group, then **Create linked task**. Times use Jakarta time (WIB). The source links take you back to each original message.
+5. Use **Hand over** and add instructions. The recipient checks **Incoming**, then accepts or declines in **Work**. Acceptance transfers responsibility and the previous assignee's open tasks for that chat. The personal number stays with its owner.
+6. A teammate with **Prepare replies** can save a suggested reply. Only the owner gets **Review reply**. Choose **Copy reply** and **Open WhatsApp**, verify both the active account and recipient, then paste and send there. The link gives WhatsApp the recipient number. It omits the text. Clipboard contents may persist on the device.
+7. The owner can record a manual send or failure. A failed attempt can be reviewed again. These are self-reports. Sela cannot verify delivery or prevent duplicate manual sends on different devices.
+
+Search covers contacts, account names, messages, filenames, tasks, group titles and handover notes. Search respects the current account and inbox filters and returns up to 50 work matches. Chat and task links require sign-in and current access. Use **Activity** for the last 100 account events and filter by employee.
+
+## Permissions
+
+| Role | Additional actions |
+| --- | --- |
+| View only | Read shared chats, files, drafts, tasks and activity in the space |
+| Coordinate | Create chats, share selected work, write notes, group messages, manage assigned tasks and hand over work |
+| Prepare replies | Save a proposed customer reply for review |
+| Account owner | Manage access, update any task, review proposed replies and record manual outcomes |
+
+Removing work access cancels affected pending transfers and returns open responsibilities to the owner. Revoked links and attachment requests are rejected by the server. Already copied or downloaded content cannot be recalled. The employee directory is visible to signed-in employees. Unsaved composer text is separated by chat and message type, held in tab memory and cleared at sign-out or reload.
+
+## Run a local review
+
+Use Python 3.12 with SQLite and OpenSSL scrypt support. From the repository root on `review/v0.7.0` run the following commands.
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r team/requirements.txt
+python -m team.store add alya --name "Alya Ramadhan"
+python -m team.store add rani --name "Rani Wijaya"
+python -m uvicorn team.server:create_app --factory --host 127.0.0.1 --port 8000
+```
+
+Choose individual passphrases of 12–256 characters when prompted. Open [the team inbox](http://127.0.0.1:8000/) in two different browser profiles. Tabs in one profile share a session. Sign in as Alya in one and Rani in the other. Active tabs refresh every five seconds and when they regain focus.
+
+### Administration
+
+The default database is `~/.local/share/sela/workspace.sqlite3`. Set `SELA_DB` to a private absolute path outside the repository before using any of the commands to select a different database. Use one database per company. The server machine and its administrators have access to stored content.
+
+```sh
+python -m team.store reset rani
+python -m team.store disable rani
+```
+
+Resetting a passphrase ends the employee's sessions. Disabling an employee also removes their grants, returns open responsibilities in teammates' spaces to those owners, and freezes the disabled employee's own spaces. **Disable is permanent in this build.** Review open work first.
+
+## Deployment limits
+
+GitHub Pages serves static files only. A cross-device test needs a private server reachable by both devices. Set `SELA_ORIGIN` to the exact HTTPS origin without a trailing slash and use a TLS reverse proxy preserving the original Host header. Keep Uvicorn on loopback. The service uses hashed passphrases and session tokens, eight-hour HTTP-only cookies, secure cookies on HTTPS, same-origin checks and server-side membership checks.
+
+This is a limited pilot implementation. The server reads whole chat histories and polls for updates. It needs load testing, backup and restore drills, deletion and retention controls, upload scanning, security review and real-device testing before company rollout. Protect the database and backups with encrypted storage. The static demo's scheduling, cross-chat collections and simulated account connections are separate from this service.
+
+### v0.8.0 integration gate
+
+Only personal numbers are available. Validate an authorized provider's account eligibility, supported group history, consent and per-number access before adding any automatic connection. Test message and media synchronization, duplicate prevention, reconnection and delivery failures with consenting employees. This branch has no automatic import, synchronization, sending or delivery receipts.
+
+## Testing
+
+```sh
+python -m unittest team.test_server -v
+python -m pip install playwright
+python -m playwright install chromium
+python -m team.test_browser --zoom --artifacts /tmp/sela-team-review
+```
+
+The tests create disposable employees and a temporary database. Browser checks use separate desktop and touch sessions, exercise handover and access revocation, and inspect the WhatsApp link without opening it. The zoom pass uses Chromium profiles at 80%, 90%, 100%, 110%, 125%, 150%, 175% and 200%.

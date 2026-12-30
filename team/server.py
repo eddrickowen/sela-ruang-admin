@@ -1,0 +1,689 @@
+"""Authenticated, explicitly shared team work. No personal inbox ingestion."""
+
+import base64
+import hashlib
+import os
+import secrets
+import sqlite3
+from typing import Annotated, Literal
+from urllib.parse import urlsplit
+
+from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, JSONResponse
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+
+from .store import (
+    BASE,
+    DEFAULT_DB,
+    connection,
+    initialize,
+    now,
+    password_hash,
+    return_work,
+    uid,
+)
+
+Id = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{32}$")]
+Label = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
+]
+Body = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=5000)
+]
+Refs = Annotated[list[Id], Field(max_length=60)]
+LEVEL = {"none": 0, "read": 1, "work": 2, "draft": 3, "owner": 4}
+SESSION_AGE = 8 * 3600
+WEB = BASE / "web"
+
+
+class Input(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+
+class Login(Input):
+    login: Label
+    password: str = Field(min_length=1, max_length=256)
+
+
+class Line(Input):
+    name: Label
+
+
+class Search(Input):
+    query: Label
+    line: Id | None = None
+    view: Literal["all", "mine", "incoming"] = "all"
+
+
+class Grant(Input):
+    employee: Id
+    permission: Literal["none", "read", "work", "draft"]
+
+
+class Chat(Input):
+    name: Label
+    phone: str = Field(pattern=r"^[1-9][0-9]{6,14}$")
+
+
+class Message(Input):
+    kind: Literal["shared", "note", "draft"]
+    body: Body
+    nonce: Id
+    filename: Label | None = None
+    file: str | None = Field(default=None, max_length=4 * 1024 * 1024)
+
+
+class Bundle(Input):
+    name: Label
+    refs: Refs
+
+
+class Task(Input):
+    title: Label
+    assignee: Id
+    deadline: int = Field(gt=0, lt=4102444800)
+    refs: Refs
+
+
+class Completion(Input):
+    version: int
+    done: bool
+
+
+class Transfer(Input):
+    recipient: Id
+    note: Body
+
+
+class Decision(Input):
+    outcome: Literal["accepted", "declined", "cancelled"]
+
+
+class Confirmation(Input):
+    result: Literal["sent manually", "failed"]
+    previous: Literal["failed"] | None = None
+
+
+def row(db, query, *args):
+    item = db.execute(query, args).fetchone()
+    if not item:
+        raise HTTPException(404, "This item is unavailable or your access has changed.")
+    return dict(item)
+
+
+def rows(db, query, *args):
+    return [dict(item) for item in db.execute(query, args)]
+
+
+def access(db, me, line, need="read"):
+    record = row(
+        db,
+        """SELECT CASE WHEN l.owner=? THEN 'owner' ELSE coalesce(g.permission,'none') END AS role
+        FROM lines l JOIN employees e ON e.id=? AND e.enabled
+        LEFT JOIN grants g ON g.employee=e.id AND g.line=l.id WHERE l.id=?""",
+        me,
+        me,
+        line,
+    )
+    if LEVEL[record["role"]] < LEVEL[need]:
+        raise HTTPException(
+            403 if record["role"] != "none" else 404,
+            "Access unavailable for this account.",
+        )
+    return record["role"]
+
+
+def conversation(db, me, cid, need="work"):
+    chat = row(db, "SELECT * FROM chats WHERE id=?", cid)
+    access(db, me, chat["line"], need)
+    return chat
+
+
+def record(db, me, line, action, chat=None):
+    db.execute(
+        "INSERT INTO events(line,chat,actor,action,created) VALUES(?,?,?,?,?)",
+        (line, chat, me, action, now()),
+    )
+
+
+def references(db, cid, refs):
+    # A linked record cannot grant access to a different conversation.
+    import json
+
+    unique = list(dict.fromkeys(refs))
+    for mid in unique:
+        row(db, "SELECT id FROM messages WHERE id=? AND chat=?", mid, cid)
+    return json.dumps(unique)
+
+
+def upload(data):
+    if not data.file and not data.filename:
+        return None, None
+    if data.kind != "shared" or not data.file or not data.filename:
+        raise HTTPException(
+            422, "Only a shared work message can include an attachment."
+        )
+    try:
+        binary = base64.b64decode(data.file, validate=True)
+    except ValueError:
+        raise HTTPException(422, "Invalid file") from None
+    for prefix, mime in [
+        (b"\x89PNG\r\n\x1a\n", "image/png"),
+        (b"\xff\xd8\xff", "image/jpeg"),
+        (b"%PDF-", "application/pdf"),
+    ]:
+        if binary.startswith(prefix):
+            return binary, mime
+    if binary.startswith(b"RIFF") and binary[8:12] == b"WEBP":
+        return binary, "image/webp"
+    raise HTTPException(422, "Choose a JPEG, PNG, WebP or PDF of up to 3 MB.")
+
+
+def create_app(db_path=None, origin=None):
+    path = initialize(db_path or os.environ.get("SELA_DB", DEFAULT_DB))
+    origin = origin or os.environ.get("SELA_ORIGIN", "http://127.0.0.1:8000")
+    site = urlsplit(origin)
+    secure = site.scheme == "https"
+    if (
+        not site.hostname
+        or site.username
+        or site.path
+        or site.query
+        or site.fragment
+        or (
+            not secure
+            and (
+                site.scheme != "http" or site.hostname not in ("localhost", "127.0.0.1")
+            )
+        )
+    ):
+        raise ValueError(
+            "Set SELA_ORIGIN to the exact HTTPS site origin or local loopback origin"
+        )
+    cookie = "__Host-sela" if secure else "sela_local"
+    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+
+    @app.middleware("http")
+    async def boundaries(req: Request, call_next):
+        if req.headers.get("host") != site.netloc:
+            return Response(status_code=400)
+        if req.method not in ("GET", "HEAD"):
+            if (
+                req.headers.get("origin") != origin
+                or req.headers.get("content-type", "").split(";")[0]
+                != "application/json"
+            ):
+                return Response(status_code=403)
+            size = req.headers.get("content-length", "")
+            if not size.isdigit() or len(size) > 8 or int(size) > 4300000:
+                return Response(status_code=413)
+        response = await call_next(req)
+        response.headers.update(
+            {
+                "Cache-Control": "no-store",
+                "X-Content-Type-Options": "nosniff",
+                "Referrer-Policy": "no-referrer",
+                "Content-Security-Policy": response.headers.get(
+                    "Content-Security-Policy",
+                    "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'",
+                ),
+            }
+        )
+        return response
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid(req, err):
+        return JSONResponse(
+            {"detail": "Check the required fields and file size."}, status_code=422
+        )
+
+    @app.get("/")
+    def home():
+        return FileResponse(WEB / "index.html")
+
+    @app.get("/app.js")
+    def script():
+        return FileResponse(WEB / "app.js", media_type="text/javascript")
+
+    @app.get("/team.css")
+    def styles():
+        return FileResponse(WEB / "team.css")
+
+    @app.get("/theme.css")
+    def theme():
+        return FileResponse(BASE.parent / "theme-tokens.css")
+
+    @app.get("/sela.svg")
+    def mark():
+        return FileResponse(BASE.parent / "assets" / "sela.svg")
+
+    def digest(req):
+        return hashlib.sha256(req.cookies.get(cookie, "").encode()).digest()
+
+    def user(db, req):
+        person = db.execute(
+            """SELECT e.id FROM employees e JOIN sessions s ON e.id=s.employee
+            WHERE s.digest=? AND s.expires>? AND e.enabled""",
+            (digest(req), now()),
+        ).fetchone()
+        if person is None:
+            raise HTTPException(401, "Sign in to your team workspace.")
+        if req.method == "POST" and req.headers.get("X-Sela-Employee") != person["id"]:
+            raise HTTPException(409, "Your session changed. Reload the workspace.")
+        return person["id"]
+
+    @app.post("/api/login")
+    def login(req: Request, data: Login, response: Response):
+        login_name = data.login.lower()
+        # Serialize login attempts and bound concurrent password hashing.
+        with connection(path, True) as db:
+            db.execute("DELETE FROM failures WHERE at<?", (now() - 300,))
+            db.execute("DELETE FROM sessions WHERE expires<=?", (now(),))
+            if (
+                db.execute(
+                    "SELECT count(*) FROM failures WHERE login=?", (login_name,)
+                ).fetchone()[0]
+                >= 8
+            ):
+                raise HTTPException(429, "Wait five minutes before trying again.")
+            person = db.execute(
+                "SELECT * FROM employees WHERE login=? AND enabled", (login_name,)
+            ).fetchone()
+            candidate = password_hash(
+                data.password, person["salt"] if person else bytes(16)
+            )
+            if not person or not secrets.compare_digest(candidate, person["verifier"]):
+                db.execute("INSERT INTO failures VALUES(?,?)", (login_name, now()))
+                return JSONResponse(
+                    {"detail": "Check your login and passphrase."}, status_code=401
+                )
+            db.execute("DELETE FROM failures WHERE login=?", (login_name,))
+            db.execute("DELETE FROM sessions WHERE digest=?", (digest(req),))
+            token = secrets.token_urlsafe(32)
+            db.execute(
+                "INSERT INTO sessions VALUES(?,?,?)",
+                (
+                    hashlib.sha256(token.encode()).digest(),
+                    person["id"],
+                    now() + SESSION_AGE,
+                ),
+            )
+        response.set_cookie(
+            cookie,
+            token,
+            httponly=True,
+            secure=secure,
+            samesite="strict",
+            max_age=SESSION_AGE,
+        )
+        return {"ok": True}
+
+    @app.post("/api/logout")
+    def logout(req: Request, response: Response):
+        with connection(path, True) as db:
+            db.execute("DELETE FROM sessions WHERE digest=?", (digest(req),))
+        response.delete_cookie(cookie, secure=secure, httponly=True, samesite="strict")
+        return {"ok": True}
+
+    @app.get("/api/workspace")
+    def workspace(req: Request):
+        with connection(path) as db:
+            me = user(db, req)
+            people = rows(
+                db, "SELECT id,name,login,enabled FROM employees ORDER BY name"
+            )
+            lines = rows(
+                db,
+                """SELECT l.*,CASE WHEN l.owner=? THEN 'owner' ELSE g.permission END AS role
+                FROM lines l LEFT JOIN grants g ON l.id=g.line AND g.employee=?
+                WHERE l.owner=? OR g.employee IS NOT NULL ORDER BY l.name""",
+                me,
+                me,
+                me,
+            )
+            result = {
+                "me": me,
+                "people": people,
+                "lines": lines,
+                "chats": [],
+                "activity": [],
+            }
+            for line in lines:
+                lid = line["id"]
+                line["grants"] = rows(
+                    db, "SELECT employee,permission FROM grants WHERE line=?", lid
+                )
+                result["chats"].extend(
+                    rows(
+                        db,
+                        """SELECT c.*,
+                    (SELECT count(*) FROM tasks WHERE chat=c.id AND done=0) AS open_tasks,
+                    (SELECT count(*) FROM tasks WHERE chat=c.id AND done=0 AND assignee=?) AS my_tasks,
+                    (SELECT substr(body,1,100) FROM messages WHERE chat=c.id ORDER BY rowid DESC LIMIT 1) AS preview,
+                    (SELECT recipient FROM transfers WHERE chat=c.id AND status='pending') AS pending,
+                    (SELECT max(seq) FROM events WHERE chat=c.id) AS latest
+                    FROM chats c WHERE line=?""",
+                        me,
+                        lid,
+                    )
+                )
+                result["activity"].extend(
+                    rows(
+                        db,
+                        """SELECT * FROM events WHERE line=?
+                    ORDER BY seq DESC LIMIT 100""",
+                        lid,
+                    )
+                )
+            return result
+
+    @app.post("/api/search")
+    def search(req: Request, data: Search):
+        # Keep work terms out of request URLs and apply membership before matching.
+        with connection(path) as db:
+            me = user(db, req)
+            db.create_function(
+                "fold", 1, lambda text: (text or "").casefold(), deterministic=True
+            )
+            hits = rows(
+                db,
+                """WITH visible AS (
+                SELECT c.id FROM chats c JOIN lines l ON c.line=l.id
+                WHERE (l.owner=? OR EXISTS(SELECT 1 FROM grants g WHERE g.line=l.id AND g.employee=?))
+                AND (? IS NULL OR l.id=?)
+                AND (?='all' OR (?='mine' AND (c.owner=? OR EXISTS(
+                    SELECT 1 FROM tasks WHERE chat=c.id AND done=0 AND assignee=?)))
+                OR (?='incoming' AND EXISTS(
+                    SELECT 1 FROM transfers WHERE chat=c.id AND recipient=? AND status='pending')))
+            ), candidates AS (
+                SELECT 'message' kind,m.chat,m.id,m.body label,m.filename FROM messages m JOIN visible v ON m.chat=v.id
+                UNION ALL SELECT 'task',t.chat,t.id,t.title,NULL FROM tasks t JOIN visible v ON t.chat=v.id
+                UNION ALL SELECT 'group',b.chat,b.id,b.name,NULL FROM bundles b JOIN visible v ON b.chat=v.id
+                UNION ALL SELECT 'handover',h.chat,h.id,h.note,NULL FROM transfers h JOIN visible v ON h.chat=v.id
+            )
+            SELECT kind,chat,id,substr(label,1,150) label,filename FROM candidates
+            WHERE instr(fold(label),?) OR instr(fold(filename),?)
+            ORDER BY kind,chat,id LIMIT 51""",
+                me,
+                me,
+                data.line,
+                data.line,
+                data.view,
+                data.view,
+                me,
+                me,
+                data.view,
+                me,
+                data.query.casefold(),
+                data.query.casefold(),
+            )
+            return {"items": hits[:50], "more": len(hits) > 50}
+
+    @app.post("/api/lines")
+    def create_line(req: Request, data: Line):
+        with connection(path, True) as db:
+            me, lid = user(db, req), uid()
+            db.execute("INSERT INTO lines VALUES(?,?,?)", (lid, data.name, me))
+            record(db, me, lid, "Created a private account workspace")
+            return {"id": lid}
+
+    @app.post("/api/lines/{lid}/access")
+    def grant(req: Request, lid: Id, data: Grant):
+        with connection(path, True) as db:
+            me = user(db, req)
+            access(db, me, lid, "owner")
+            target = data.employee
+            if target == me:
+                raise HTTPException(400, "The owner keeps control of this account.")
+            member = row(db, "SELECT name,enabled FROM employees WHERE id=?", target)
+            if not member["enabled"] and data.permission != "none":
+                raise HTTPException(409, "This employee is disabled.")
+            db.execute("DELETE FROM grants WHERE line=? AND employee=?", (lid, target))
+            if data.permission != "none":
+                db.execute(
+                    "INSERT INTO grants VALUES(?,?,?)", (lid, target, data.permission)
+                )
+            if data.permission in ("none", "read"):
+                return_work(db, lid, me, target)
+            record(db, me, lid, f"Changed {member['name']} access to {data.permission}")
+            return {"ok": True}
+
+    @app.post("/api/lines/{lid}/chats")
+    def new_chat(req: Request, lid: Id, data: Chat):
+        with connection(path, True) as db:
+            me, cid = user(db, req), uid()
+            access(db, me, lid, "work")
+            try:
+                db.execute(
+                    "INSERT INTO chats(id,line,name,phone,owner) VALUES(?,?,?,?,?)",
+                    (cid, lid, data.name, data.phone, me),
+                )
+            except sqlite3.IntegrityError:
+                raise HTTPException(
+                    409, "This contact already has a chat on this account."
+                ) from None
+            record(db, me, lid, "Started a work chat", cid)
+            return {"id": cid}
+
+    @app.get("/api/chats/{cid}")
+    def details(req: Request, cid: Id):
+        import json
+
+        with connection(path) as db:
+            me = user(db, req)
+            chat = conversation(db, me, cid, "read")
+            chat["messages"] = rows(
+                db,
+                """SELECT id,author,body,kind,created,receipt,filename,mime FROM messages
+                    WHERE chat=? ORDER BY rowid""",
+                cid,
+            )
+            for key in ("tasks", "bundles", "transfers"):
+                chat[key] = rows(
+                    db, f"SELECT * FROM {key} WHERE chat=? ORDER BY rowid DESC", cid
+                )
+                if key != "transfers":
+                    for entry in chat[key]:
+                        entry["refs"] = json.loads(entry["refs"])
+            return chat
+
+    @app.post("/api/chats/{cid}/messages")
+    def message(req: Request, cid: Id, data: Message):
+        with connection(path, True) as db:
+            me, mid = user(db, req), uid()
+            chat = conversation(
+                db, me, cid, "draft" if data.kind == "draft" else "work"
+            )
+            binary, mime = upload(data)
+            old = db.execute(
+                "SELECT * FROM messages WHERE author=? AND nonce=?", (me, data.nonce)
+            ).fetchone()
+            if old:
+                if (
+                    old["chat"],
+                    old["body"],
+                    old["kind"],
+                    old["filename"],
+                    old["content"],
+                ) != (cid, data.body, data.kind, data.filename, binary):
+                    raise HTTPException(409, "This request has already been used.")
+                return {"id": old["id"]}
+            db.execute(
+                """INSERT INTO messages(id,chat,author,body,kind,created,filename,mime,content,nonce)
+                VALUES(?,?,?,?,?,?,?,?,?,?)""",
+                (
+                    mid,
+                    cid,
+                    me,
+                    data.body,
+                    data.kind,
+                    now(),
+                    data.filename,
+                    mime,
+                    binary,
+                    data.nonce,
+                ),
+            )
+            action = {
+                "shared": "Shared a work message",
+                "note": "Added an internal note",
+                "draft": "Prepared a reply",
+            }
+            record(db, me, chat["line"], action[data.kind], cid)
+            return {"id": mid}
+
+    @app.get("/api/files/{mid}")
+    def attachment(req: Request, mid: Id):
+        with connection(path) as db:
+            me = user(db, req)
+            ref = row(
+                db, "SELECT chat FROM messages WHERE id=? AND mime IS NOT NULL", mid
+            )
+            conversation(db, me, ref["chat"], "read")
+            data = row(db, "SELECT content,mime FROM messages WHERE id=?", mid)
+            mime = data["mime"]
+            ext = mime.split("/")[1]
+            action = "attachment" if mime == "application/pdf" else "inline"
+            return Response(
+                data["content"],
+                media_type=mime,
+                headers={
+                    "Content-Disposition": f'{action}; filename="work-{mid}.{ext}"',
+                    "Content-Security-Policy": "default-src 'none'; sandbox",
+                },
+            )
+
+    @app.post("/api/chats/{cid}/groups")
+    def group(req: Request, cid: Id, data: Bundle):
+        with connection(path, True) as db:
+            me, group_id = user(db, req), uid()
+            chat = conversation(db, me, cid)
+            if not data.refs:
+                raise HTTPException(422, "Select messages first.")
+            db.execute(
+                "INSERT INTO bundles VALUES(?,?,?,?,?,?)",
+                (group_id, cid, data.name, me, references(db, cid, data.refs), now()),
+            )
+            record(db, me, chat["line"], "Grouped messages", cid)
+            return {"id": group_id}
+
+    @app.post("/api/chats/{cid}/tasks")
+    def create_task(req: Request, cid: Id, data: Task):
+        with connection(path, True) as db:
+            me, tid = user(db, req), uid()
+            chat = conversation(db, me, cid)
+            access(db, data.assignee, chat["line"], "work")
+            db.execute(
+                "INSERT INTO tasks(id,chat,title,assignee,deadline,refs) VALUES(?,?,?,?,?,?)",
+                (
+                    tid,
+                    cid,
+                    data.title,
+                    data.assignee,
+                    data.deadline,
+                    references(db, cid, data.refs),
+                ),
+            )
+            record(db, me, chat["line"], "Assigned a follow-up", cid)
+            return {"id": tid}
+
+    @app.post("/api/tasks/{tid}")
+    def complete(req: Request, tid: Id, data: Completion):
+        with connection(path, True) as db:
+            me = user(db, req)
+            task = row(db, "SELECT * FROM tasks WHERE id=?", tid)
+            chat = conversation(db, me, task["chat"])
+            if me != task["assignee"] and access(db, me, chat["line"]) != "owner":
+                raise HTTPException(
+                    403, "Only the assignee or account owner can update this task."
+                )
+            assignee = task["assignee"]
+            if not data.done and assignee != me:
+                # Reopen on the owner if the previous assignee has since lost work access.
+                can_work = db.execute(
+                    """SELECT 1 FROM grants WHERE line=? AND employee=?
+                    AND permission IN ('work','draft')""",
+                    (chat["line"], assignee),
+                ).fetchone()
+                if not can_work:
+                    assignee = me
+            result = db.execute(
+                "UPDATE tasks SET done=?,assignee=?,version=version+1 WHERE id=? AND version=?",
+                (data.done, assignee, tid, data.version),
+            )
+            if not result.rowcount:
+                raise HTTPException(409, "The task changed. Review it again.")
+            record(
+                db,
+                me,
+                chat["line"],
+                "Completed a task" if data.done else "Reopened a task",
+                chat["id"],
+            )
+            return {"ok": True}
+
+    @app.post("/api/chats/{cid}/transfers")
+    def request_transfer(req: Request, cid: Id, data: Transfer):
+        with connection(path, True) as db:
+            me, xid = user(db, req), uid()
+            chat = conversation(db, me, cid)
+            if me != chat["owner"] or data.recipient == me:
+                raise HTTPException(
+                    403, "The current assignee must choose another employee."
+                )
+            access(db, data.recipient, chat["line"], "work")
+            try:
+                db.execute(
+                    "INSERT INTO transfers(id,chat,sender,recipient,note) VALUES(?,?,?,?,?)",
+                    (xid, cid, me, data.recipient, data.note),
+                )
+            except sqlite3.IntegrityError:
+                raise HTTPException(409, "A handover is already pending.") from None
+            record(db, me, chat["line"], "Requested handover", cid)
+            return {"id": xid}
+
+    @app.post("/api/transfers/{xid}")
+    def decide(req: Request, xid: Id, data: Decision):
+        with connection(path, True) as db:
+            me = user(db, req)
+            ticket = row(db, "SELECT * FROM transfers WHERE id=?", xid)
+            cid = ticket["chat"]
+            chat = conversation(db, me, cid)
+            required = (
+                ticket["sender"] if data.outcome == "cancelled" else ticket["recipient"]
+            )
+            if me != required:
+                raise HTTPException(403, "Only the named employee can do that.")
+            if ticket["status"] != "pending" or ticket["sender"] != chat["owner"]:
+                raise HTTPException(409, "This request is no longer pending.")
+            if data.outcome == "accepted":
+                db.execute(
+                    "UPDATE chats SET owner=?,version=version+1 WHERE id=?", (me, cid)
+                )
+                db.execute(
+                    "UPDATE tasks SET assignee=?,version=version+1 WHERE chat=? AND assignee=? AND done=0",
+                    (me, cid, ticket["sender"]),
+                )
+            db.execute("UPDATE transfers SET status=? WHERE id=?", (data.outcome, xid))
+            record(db, me, chat["line"], "Handover " + data.outcome, cid)
+            return {"ok": True}
+
+    @app.post("/api/drafts/{mid}/confirm")
+    def confirm(req: Request, mid: Id, data: Confirmation):
+        # A self-report, never a WhatsApp delivery receipt.
+        with connection(path, True) as db:
+            me = user(db, req)
+            draft = row(
+                db, "SELECT chat,receipt FROM messages WHERE id=? AND kind='draft'", mid
+            )
+            chat = conversation(db, me, draft["chat"], "owner")
+            if draft["receipt"] != data.previous or data.previous == data.result:
+                raise HTTPException(409, "Review the latest reply status first.")
+            db.execute("UPDATE messages SET receipt=? WHERE id=?", (data.result, mid))
+            record(
+                db, me, chat["line"], "Owner reported reply " + data.result, chat["id"]
+            )
+            return {"ok": True}
+
+    return app

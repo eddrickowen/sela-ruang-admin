@@ -1,0 +1,797 @@
+'use strict';
+const $ = (selector) => document.querySelector(selector);
+const esc = (value) =>
+  String(value ?? '').replace(
+    /[&<>"']/g,
+    (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch],
+  );
+const when = (seconds) =>
+  new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Asia/Jakarta',
+  }).format(new Date(seconds * 1000)) + ' WIB';
+const button = (act, title, id = '', cls = '') =>
+  `<button type="button" class="${cls}" data-act="${act}" data-id="${esc(id)}">${esc(title)}</button>`;
+const option = (id, name, current) =>
+  `<option value="${esc(id)}" ${current === id ? 'selected' : ''}>${esc(name)}</option>`;
+const empty = (title, copy, actions = '') =>
+  `<div class="empty"><img alt="" src="/sela.svg"><h2>${title}</h2><p>${copy}</p>${actions}</div>`;
+const roles = {
+  none: 'No access',
+  read: 'View only',
+  work: 'Coordinate',
+  draft: 'Prepare replies',
+  owner: 'Account owner',
+};
+const kinds = { shared: 'Shared from WhatsApp', note: 'Internal note', draft: 'Reply draft' };
+const nonce = () => crypto.randomUUID().replaceAll('-', '');
+let data,
+  chat,
+  screen = 'work',
+  filter = 'all',
+  scope = '',
+  selection = new Set(),
+  groupRefs = [],
+  refreshId = 0;
+// Unsaved text never leaves this tab. Keep private notes separate from outgoing replies.
+const buffers = new Map();
+const bufferKey = (kind) => chat.id + '/' + kind;
+let activityFilter = '',
+  searchTimer,
+  searchRevision = 0;
+const person = (id) => data.people.find((p) => p.id === id);
+const nameOf = (id) => person(id)?.name || 'Former employee';
+const lineOf = (id) => data.lines.find((l) => l.id === id);
+const role = (line, id) =>
+  line.owner === id ? 'owner' : line.grants.find((g) => g.employee === id)?.permission || 'none';
+const team = (line) => data.people.filter((p) => p.enabled && role(line, p.id) !== 'none');
+const editors = (line) => team(line).filter((p) => role(line, p.id) !== 'read');
+const writable = (line) => line && line.role !== 'read';
+const chatUrl = () => '/api/chats/' + chat.id;
+const currentLine = () => chat && lineOf(chat.line);
+const selected = (id) => (selection.has(id) ? 'checked' : '');
+function notice(text) {
+  const el = $('#notice');
+  el.textContent = text;
+  el.hidden = false;
+  clearTimeout(notice.timer);
+  notice.timer = setTimeout(() => (el.hidden = true), 4200);
+}
+function reset() {
+  refreshId++;
+  searchRevision++;
+  clearTimeout(searchTimer);
+  data = chat = null;
+  buffers.clear();
+  activityFilter = accountId = draftId = '';
+  $('#app').classList.remove('panel', 'thread');
+  selection.clear();
+  groupRefs = [];
+  filter = 'all';
+  scope = '';
+  screen = 'work';
+  $('#app').hidden = true;
+  $('#login').hidden = false;
+  $('#credentials').reset();
+  $('#search').value = '';
+  for (const id of [
+    'chats',
+    'headline',
+    'timeline',
+    'panel',
+    'write',
+    'profile',
+    'accounts',
+    'panel-title',
+  ])
+    $('#' + id).replaceChildren();
+}
+async function api(path, payload) {
+  const opts = payload
+    ? {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Sela-Employee': data?.me || '' },
+        body: JSON.stringify(payload),
+      }
+    : {};
+  const response = await fetch(path, opts);
+  if (response.status === 401) reset();
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok)
+    throw new Error(result.detail || 'Unable to complete that action. Refresh and try again.');
+  return result;
+}
+function route(id = '', task = '') {
+  history.replaceState(
+    null,
+    '',
+    id ? '#chat/' + id + (task ? '/task/' + task : '') : location.pathname,
+  );
+}
+async function refresh(background = false) {
+  const token = ++refreshId;
+  const [, id, , tid] = location.hash.slice(1).split('/');
+  const next = await api('/api/workspace');
+  if (token !== refreshId) return;
+  if (data && next.me !== data.me) {
+    reset();
+    notice('The signed-in employee changed. Sign in again.');
+    return;
+  }
+  const previous = data;
+  const available = next.chats.some((c) => c.id === id);
+  if (background && JSON.stringify(next) === JSON.stringify(data)) return;
+  let detail = null;
+  if (available) detail = await api('/api/chats/' + id);
+  if (token !== refreshId) return;
+  const same = detail && chat?.id === detail.id;
+  const accessChanged = JSON.stringify(previous?.lines) !== JSON.stringify(next.lines);
+  if (!same || accessChanged) {
+    selection.clear();
+    groupRefs = [];
+    if (accessChanged && ['task', 'bundle', 'handover', 'review'].includes(screen)) screen = 'work';
+  }
+  data = next;
+  chat = detail;
+  if (accessChanged) {
+    for (const key of buffers.keys()) {
+      const [cid, kind] = key.split('/');
+      const l = lineOf(data.chats.find((c) => c.id === cid)?.line);
+      if (!writable(l) || (kind === 'draft' && !['owner', 'draft'].includes(l.role)))
+        buffers.delete(key);
+    }
+  }
+  if (id && !available) {
+    screen = 'work';
+    $('#app').classList.remove('panel');
+  }
+  if (scope && !lineOf(scope)) scope = '';
+  if (!chat && screen !== 'accounts' && screen !== 'new-chat') screen = 'work';
+  $('#login').hidden = true;
+  $('#app').hidden = false;
+  $('#app').classList.toggle('thread', !!id);
+  $('#profile').textContent = nameOf(data.me) + ' · ' + person(data.me).login;
+  $('#accounts').innerHTML =
+    option('', 'All accounts', scope) + data.lines.map((l) => option(l.id, l.name, scope)).join('');
+  sidebar();
+  const keep = background && same && !accessChanged;
+  thread(keep);
+  if (!keep || !$('#panel form') || ['work', 'activity'].includes(screen)) panel();
+  if (tid && !background && chat) {
+    if (!chat.tasks.some((t) => t.id === tid)) notice('This task is unavailable.');
+    else {
+      $('#app').classList.add('panel');
+      focusItem('t-' + tid);
+    }
+  }
+}
+function sidebar() {
+  const term = $('#search').value.trim().toLowerCase();
+  const inbox = data.chats.filter((c) => !scope || c.line === scope);
+  const chats = inbox
+    .filter((c) =>
+      filter === 'mine'
+        ? c.owner === data.me || c.my_tasks
+        : filter !== 'incoming' || c.pending === data.me,
+    )
+    .filter((c) => [c.phone, c.name, lineOf(c.line).name].join(' ').toLowerCase().includes(term))
+    .sort((a, b) => b.latest - a.latest);
+  for (const b of document.querySelectorAll('.tabs button'))
+    b.setAttribute('aria-pressed', b.dataset.act === filter);
+  const count = inbox.filter((c) => c.pending === data.me).length;
+  $('[data-act=incoming]').textContent = 'Incoming' + (count ? ' ' + count : '');
+  $('#chats').innerHTML =
+    chats
+      .map(
+        (
+          c,
+        ) => `<button type="button" data-act="chat" data-id="${c.id}" class="chat ${chat?.id === c.id ? 'selected' : ''}">
+    <i class="avatar">${esc(c.name.slice(0, 1).toUpperCase())}</i><span><b>${esc(c.name)}</b>
+    <small>${esc(lineOf(c.line).name)} · ${esc(nameOf(c.owner))}</small>
+    ${c.preview ? '<small class="preview">' + esc(c.preview) + '</small>' : ''}
+    ${c.pending ? '<small class="warn">' + (c.pending === data.me ? 'Review handover' : 'Handover pending') + '</small>' : ''}
+    ${c.open_tasks ? '<small class="good">' + c.open_tasks + ' open task' + (c.open_tasks === 1 ? '' : 's') + (c.my_tasks ? ' · ' + c.my_tasks + ' for you' : '') + '</small>' : ''}</span></button>`,
+      )
+      .join('') ||
+    '<div class="empty"><p>' +
+      (data.lines.length
+        ? 'No conversations in this view.'
+        : 'Create a private account space or ask a colleague to share access.') +
+      '</p></div>';
+  $('[data-act=new-chat]').disabled = !data.lines.some(writable);
+  const revision = ++searchRevision;
+  clearTimeout(searchTimer);
+  if (!term) return;
+  if (!chats.length) $('#chats').replaceChildren();
+  $('#chats').insertAdjacentHTML(
+    'beforeend',
+    '<div id="results" aria-live="polite">Searching shared work…</div>',
+  );
+  searchTimer = setTimeout(async () => {
+    try {
+      const results = await api('/api/search', { query: term, line: scope || null, view: filter });
+      if (revision !== searchRevision) return;
+      const labels = { message: 'Message', task: 'Task', group: 'Group', handover: 'Handover' };
+      const hits = results.items
+        .map((hit) => {
+          const c = data.chats.find((c) => c.id === hit.chat);
+          if (!c) return '';
+          return `<button class="hit" data-act="match" data-id="${c.id}/${hit.kind}/${hit.id}">
+        <small>${labels[hit.kind]} · ${esc(c.name)} · ${esc(lineOf(c.line).name)}</small>
+        ${esc(hit.label)}${hit.filename ? '<small>' + esc(hit.filename) + '</small>' : ''}</button>`;
+        })
+        .join('');
+      $('#results').innerHTML =
+        hits + (results.more ? '<p>Showing 50 matches. Try a more specific term.</p>' : '') ||
+        '<p>No matching work in this view.</p>';
+    } catch (e) {
+      if (revision === searchRevision) $('#results').textContent = e.message;
+    }
+  }, 240);
+}
+function message(m) {
+  const owner = currentLine().role === 'owner',
+    draft = m.kind === 'draft';
+  const file = m.filename
+    ? `<a href="/api/files/${m.id}" target="_blank" rel="noopener">${m.mime.startsWith('image/') ? `<img loading="lazy" alt="" src="/api/files/${m.id}">` : ''}${esc(m.filename)}</a>`
+    : '';
+  const status = draft
+    ? `<small>${m.receipt ? 'Owner reported · ' + esc(m.receipt) : 'Waiting for ' + esc(nameOf(currentLine().owner))}</small>`
+    : '';
+  return `<article id="m-${m.id}" class="entry ${m.kind}">${writable(currentLine()) ? `<input type="checkbox" aria-label="Select message from ${esc(nameOf(m.author))} at ${when(m.created)}" data-message="${m.id}" ${selected(m.id)}>` : ''}
+    <div class="bubble"><small>${kinds[m.kind]} · ${esc(nameOf(m.author))}</small><p>${esc(m.body)}</p>${file}
+    <time>${when(m.created)}</time>${status}
+    ${owner && draft && m.receipt !== 'sent manually' ? button('review-draft', 'Review reply', m.id) : ''}</div></article>`;
+}
+function thread(keep) {
+  const timeline = $('#timeline');
+  if (!chat) {
+    $('#headline').innerHTML = button('back', 'Inbox', '', 'back-chat') + '<h2>Shared work</h2>';
+    timeline.innerHTML = location.hash
+      ? empty(
+          'Chat unavailable',
+          'Check the link or ask the account owner for access.',
+          button('back', 'Return to inbox'),
+        )
+      : empty(
+          'Only share what the team needs',
+          'Start with a work conversation. Your personal WhatsApp history stays on your phone.',
+          data.lines.some(writable)
+            ? button('new-chat', 'New chat', '', 'primary')
+            : button('accounts', 'Manage accounts', '', 'primary'),
+        );
+    $('#write').replaceChildren();
+    return;
+  }
+  const l = currentLine();
+  $('#headline').innerHTML =
+    `<button id="back" data-act="back" aria-label="Back to inbox">←</button>
+    <div><h2>${esc(chat.name)}</h2><small>${esc(l.name)} · +${chat.phone}</small></div>
+    ${button('copy', 'Copy link', chat.id, 'wide')}${button('work', 'Work' + (chat.transfers.some((t) => t.status === 'pending') ? ' •' : ''), '', 'work-toggle')}`;
+  const follow = !keep || timeline.scrollHeight - timeline.clientHeight - timeline.scrollTop < 50;
+  const top = timeline.scrollTop;
+  timeline.innerHTML =
+    chat.messages.map(message).join('') ||
+    empty(
+      'Share the first work message',
+      'Paste only the relevant text or attach a work file. Your colleagues see what you share here.',
+    );
+  timeline.scrollTop = follow ? timeline.scrollHeight : top;
+  if (follow)
+    for (const img of timeline.querySelectorAll('img')) {
+      img.onload = () => {
+        if (
+          !timeline.querySelector('.highlight') &&
+          timeline.scrollHeight - timeline.scrollTop - timeline.clientHeight <=
+            img.offsetHeight + 60
+        )
+          timeline.scrollTop = timeline.scrollHeight;
+      };
+    }
+  if (keep) return;
+  $('#write').innerHTML = writable(l)
+    ? `<form id="compose">
+    <div class="row"><select name="kind" aria-label="Message type">
+      ${Object.entries(kinds)
+        .filter(([k]) => k !== 'draft' || ['draft', 'owner'].includes(l.role))
+        .map(([k, title]) => option(k, title, 'note'))
+        .join('')}
+    </select><button class="primary">Add note</button></div>
+    <textarea name="body" required maxlength="5000" aria-label="Message"></textarea>
+    <input type="file" name="file" aria-label="Work attachment" accept="image/png,image/jpeg,image/webp,application/pdf" hidden disabled>
+    <small id="audience"></small></form>`
+    : '<p>View only · Ask the account owner for permission to coordinate work.</p>';
+  if (writable(l)) mode();
+  timeline.scrollTop = timeline.scrollHeight;
+}
+function mode() {
+  const form = $('#compose'),
+    kind = form.elements.kind.value;
+  form.elements.body.value = buffers.get(bufferKey(kind)) || '';
+  if (kind !== 'shared') form.elements.file.value = '';
+  form.elements.file.hidden = form.elements.file.disabled = kind !== 'shared';
+  form.querySelector('button').textContent = {
+    note: 'Add note',
+    draft: 'Save draft',
+    shared: 'Share with team',
+  }[kind];
+  form.elements.body.placeholder = {
+    note: 'Leave context for your colleagues…',
+    draft: 'Prepare a reply for the account owner…',
+    shared: 'Paste the selected work message or add a caption…',
+  }[kind];
+  $('#audience').textContent =
+    'Visible to ' +
+    team(currentLine())
+      .map((p) => p.name)
+      .join(', ') +
+    '. ' +
+    (kind === 'draft' ? 'The owner sends manually in WhatsApp.' : 'Stays in Sela.');
+}
+function focusItem(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.scrollIntoView({ block: 'center' });
+  el.classList.add('highlight');
+  setTimeout(() => el.classList.remove('highlight'), 2200);
+}
+function pickPeople(l, current, exclude = '') {
+  return editors(l)
+    .filter((p) => p.id !== exclude)
+    .map((p) => option(p.id, p.name + ' · ' + p.login, current))
+    .join('');
+}
+function refsHtml(ids, preview = false) {
+  return ids
+    .map((id) => {
+      const m = chat.messages.find((item) => item.id === id);
+      if (!m) return '<small>Source unavailable</small>';
+      const title = (m.filename || m.body).slice(0, 66);
+      if (preview)
+        return `<details class="source"><summary>${esc(title)}</summary>
+        <small>${esc(nameOf(m.author))} · ${when(m.created)}</small>
+        <p>${esc(m.body)}</p>${m.filename ? `<a href="/api/files/${m.id}" target="_blank" rel="noopener">Open file</a>` : ''}</details>`;
+      return button('source', title, id, 'source');
+    })
+    .join('');
+}
+function handover(t) {
+  const mine = t.recipient === data.me;
+  const affected = chat.tasks.filter((k) => !k.done && k.assignee === t.sender);
+  return `<section class="card" id="h-${t.id}"><b class="warn">Handover · ${esc(t.status)}</b><small>${esc(nameOf(t.sender))} → ${esc(nameOf(t.recipient))}</small>
+    <p>${esc(t.note)}</p>${
+      t.status === 'pending'
+        ? `<small>${affected.length} open task${affected.length === 1 ? '' : 's'} will move. ${esc(nameOf(currentLine().owner))} keeps control of WhatsApp.</small>
+      ${affected.map((k) => '<p>' + esc(k.title) + ' · ' + when(k.deadline) + '</p>').join('')}
+      <div class="row wrap">${
+        mine
+          ? button('accepted', 'Accept', t.id, 'primary') + button('declined', 'Decline', t.id)
+          : t.sender === data.me
+            ? button('cancelled', 'Cancel request', t.id)
+            : ''
+      }</div>`
+        : ''
+    }</section>`;
+}
+function workPanel() {
+  const l = currentLine();
+  const pending = chat.transfers.find((t) => t.status === 'pending');
+  const sorted = [...chat.tasks].sort((a, b) => a.done - b.done || a.deadline - b.deadline);
+  return `<div class="stack">
+    <div><small>Responsible for follow-up</small><h2>${esc(nameOf(chat.owner))}</h2>
+      <small>${esc(l.name)} · WhatsApp owner ${esc(nameOf(l.owner))}</small></div>
+    <div class="row wrap">${button('activity', 'Activity')}${button('copy', 'Copy chat link', chat.id, 'compact-copy')}
+      ${!pending && chat.owner === data.me ? button('handover', 'Hand over') : ''}</div>
+    ${pending ? handover(pending) : ''}
+    ${writable(l) ? `<div class="row wrap">${button('task', '+ Task', '', 'primary')}${button('bundle', 'Group messages')}<small id="count">${selection.size} selected</small></div>` : ''}
+    <h3>Tasks · ${sorted.filter((t) => !t.done).length} open</h3>
+    ${
+      sorted
+        .map(
+          (
+            t,
+          ) => `<article class="card" id="t-${t.id}"><b>${esc(t.title)}</b><small>${esc(nameOf(t.assignee))}</small>
+      <small class="${!t.done && t.deadline < Date.now() / 1000 ? 'warn' : ''}">${t.done ? 'Done · due' : t.deadline < Date.now() / 1000 ? 'Overdue' : 'Due'} · ${when(t.deadline)}</small>
+      ${refsHtml(t.refs)}<div class="row wrap">
+      ${(t.assignee === data.me || l.owner === data.me) && writable(l) ? button('complete', t.done ? 'Reopen' : 'Mark done', t.id) : ''}
+      ${button('copy-task', 'Copy link', t.id)}</div></article>`,
+        )
+        .join('') || '<small>No tasks yet.</small>'
+    }
+    <h3>Message groups</h3>
+    ${chat.bundles.map((g) => `<article class="card" id="g-${g.id}"><b>${esc(g.name)}</b>${refsHtml(g.refs)}${writable(l) ? button('from-group', 'Create linked task', g.id) : ''}</article>`).join('') || '<small>Select messages to keep related evidence together.</small>'}
+    ${chat.transfers
+      .filter((t) => t.status !== 'pending')
+      .map(handover)
+      .join('')}
+    </div>`;
+}
+let accountId = '',
+  draftId = '';
+function accounts() {
+  const l = lineOf(accountId) || currentLine() || data.lines[0];
+  accountId = l?.id || '';
+  const header = l
+    ? `<div class="stack"><label>Account<select id="manage">${data.lines.map((a) => option(a.id, a.name, l.id)).join('')}</select></label>
+    <p>Owner · ${esc(nameOf(l.owner))}. Members can see all shared work on this account, including earlier items.</p>
+    ${team(l)
+      .map(
+        (p) =>
+          `<div class="row"><div><b>${esc(p.name)}</b><small>${esc(p.login)}</small></div><small>${roles[role(l, p.id)]}</small></div>`,
+      )
+      .join('')}
+    ${
+      l.owner === data.me
+        ? `<form id="grant" class="card"><h3>Manage access</h3>
+       <select name="employee" aria-label="Employee" required><option value="">Choose an employee</option>${data.people
+         .filter((p) => p.id !== data.me)
+         .map((p) => option(p.id, p.name + ' · ' + p.login))
+         .join('')}</select>
+       <select name="permission" aria-label="Permission" required>${Object.entries(roles)
+         .filter(([k]) => k !== 'owner')
+         .map(([k, v]) => option(k, v))
+         .join('')}</select>
+       <small>Coordinate allows sharing, notes and tasks. Prepare replies also allows drafts. Removing work access returns open work to you.</small>
+       <button>Update access</button></form>`
+        : ''
+    }</div>`
+    : '';
+  return (
+    header +
+    `<form id="line" class="card"><h3>New private account space</h3>
+    <p>Give your personal number a label. Only you can see this space until you add colleagues. No WhatsApp login or chat import.</p>
+    <label>Account label<input name="name" required maxlength="100" placeholder="Sales · Jakarta"></label><button class="primary">Create space</button></form>`
+  );
+}
+function draftReview() {
+  const m = chat.messages.find((m) => m.id === draftId && m.kind === 'draft');
+  if (!m || m.receipt === 'sent manually' || currentLine().owner !== data.me) return workPanel();
+  return `<div class="stack"><h2>${esc(chat.name)} · +${chat.phone}</h2>
+    <p>Use your own WhatsApp for ${esc(currentLine().name)}. Check your active number and the recipient before sending.</p>
+    <div class="card"><small>Prepared by ${esc(nameOf(m.author))}</small><p>${esc(m.body)}</p>
+    ${button('copy-draft', 'Copy reply', m.id)}</div>
+    <a href="https://wa.me/${chat.phone}" target="_blank" rel="noopener noreferrer">Open WhatsApp <svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.6" fill="none"><path d="M3 13 13 3M4 3h9v9"/></svg></a>
+    <p>Paste and send there. Opening this link shares the recipient number with WhatsApp. The draft stays out of the link.</p>
+    <h3>Record the result in Sela</h3><small>Only confirm after sending. Sela cannot verify delivery.</small>
+    ${button('sent', 'I sent this manually', m.id, 'primary')}${m.receipt ? '' : button('failed', 'Could not send', m.id)}</div>`;
+}
+function panel() {
+  $('#app').classList.toggle('in-work', screen === 'work');
+  const title = {
+    work: 'Chat work',
+    accounts: 'Accounts & access',
+    'new-chat': 'New work chat',
+    handover: 'Hand over work',
+    bundle: 'Group messages',
+    task: 'Create task',
+    activity: 'Activity',
+    review: 'Review reply',
+  };
+  $('#panel-title').innerHTML =
+    '<h2>' +
+    title[screen] +
+    '</h2>' +
+    button('close', screen === 'work' ? 'Back' : 'Done', '', screen === 'work' ? 'back-chat' : '');
+  let body = '';
+  if (screen === 'accounts') body = accounts();
+  else if (screen === 'new-chat') {
+    body = `<form id="new"><label>Account<select name="line" required>${data.lines
+      .filter(writable)
+      .map((l) => option(l.id, l.name, scope || chat?.line))
+      .join('')}</select></label>
+     <label>Contact name<input name="name" maxlength="100" required></label>
+     <label>WhatsApp number with country code<input name="phone" type="tel" pattern="[1-9][0-9]{6,14}" placeholder="6281200000000" required></label>
+     <p id="new-info"></p><button class="primary">Create work chat</button></form>`;
+  } else if (!chat)
+    body = empty(
+      'Team workspace',
+      'Open a shared chat to review grouped messages, tasks and handovers.',
+      button('accounts', 'Manage accounts'),
+    );
+  else if (screen === 'review') body = draftReview();
+  else if (screen === 'work') body = workPanel();
+  else if (screen === 'activity') {
+    body = `<div class="stack"><label>Employee<select id="activity"><option value="">Everyone</option>${data.people.map((p) => option(p.id, p.name)).join('')}</select></label>
+      <small>Recent activity on ${esc(currentLine().name)}</small>
+      ${data.activity
+        .filter((e) => e.line === chat.line)
+        .map(
+          (e) =>
+            `<div class="summary" data-actor="${e.actor}"><b>${esc(nameOf(e.actor))}</b><p>${esc(e.action)}</p><small>${when(e.created)}</small></div>`,
+        )
+        .join('')}</div>`;
+  } else if (screen === 'handover') {
+    const choices = pickPeople(currentLine(), '', data.me);
+    body = choices
+      ? `<form id="transfer"><label>Next teammate<select name="recipient" required><option value="">Choose a teammate</option>${choices}</select></label>
+      <label>What needs to happen next?<textarea name="note" required maxlength="5000"></textarea></label>
+      <p>You remain responsible until acceptance. Your open tasks in this chat will move with it.</p>
+      <button class="primary">Request handover</button></form>`
+      : empty(
+          'No eligible teammates',
+          'Ask the account owner to give a teammate permission to coordinate work.',
+        );
+  } else if (screen === 'bundle') {
+    body = `<form id="group"><label>Group name<input name="name" required maxlength="100"></label><small>${groupRefs.length} messages</small>${refsHtml(groupRefs, true)}
+      <button class="primary">Save group</button></form>`;
+  } else if (screen === 'task') {
+    const due = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 16);
+    body = `<form id="follow"><label>Task<input name="title" required maxlength="100"></label><label>Assignee<select name="assignee" required>${pickPeople(currentLine(), chat.owner)}</select></label>
+      <label>Due · WIB<input type="datetime-local" name="deadline" value="${due}" required></label>
+      <small>Linked messages · ${groupRefs.length}</small>${refsHtml(groupRefs, true)}
+      <button class="primary">Create task</button></form>`;
+  }
+  $('#panel').innerHTML = body;
+  if ($('#new')) newInfo();
+  if ($('#activity')) {
+    $('#activity').value = activityFilter;
+    filterActivity();
+  }
+}
+function filterActivity() {
+  activityFilter = $('#activity').value;
+  for (const row of document.querySelectorAll('[data-actor]'))
+    row.hidden = !!activityFilter && row.dataset.actor !== activityFilter;
+}
+function newInfo() {
+  const l = lineOf($('#new').elements.line.value);
+  $('#new-info').textContent = l
+    ? 'This contact and shared work will be visible to ' +
+      team(l)
+        .map((p) => p.name)
+        .join(', ') +
+      '.'
+    : 'Choose an account first.';
+}
+function show(screenName) {
+  screen = screenName;
+  $('#app').classList.add('panel');
+  panel();
+  $('#panel').scrollTop = 0;
+  ($('#panel form :is(input,select,textarea)') || $('#panel-title button'))?.focus({
+    preventScroll: true,
+  });
+}
+function closePanel() {
+  screen = 'work';
+  $('#app').classList.remove('panel');
+  panel();
+}
+async function submit(form) {
+  const body = Object.fromEntries(new FormData(form));
+  let result;
+  switch (form.id) {
+    case 'credentials':
+      await api('/api/login', body);
+      form.reset();
+      break;
+    case 'line':
+      result = await api('/api/lines', body);
+      scope = accountId = result.id;
+      route();
+      screen = 'accounts';
+      break;
+    case 'grant':
+      await api('/api/lines/' + accountId + '/access', body);
+      break;
+    case 'new':
+      result = await api('/api/lines/' + body.line + '/chats', {
+        name: body.name,
+        phone: body.phone,
+      });
+      route(result.id);
+      filter = 'all';
+      scope = '';
+      $('#search').value = '';
+      closePanel();
+      break;
+    case 'compose': {
+      const cid = chat.id;
+      const file = body.file;
+      delete body.file;
+      if (file?.size) {
+        if (file.size > 3 * 1024 ** 2) throw new Error('Choose a file up to 3 MB.');
+        body.filename = file.name;
+        body.file = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error('Could not read this file.'));
+          reader.onload = () => resolve(reader.result.split(',')[1]);
+          reader.readAsDataURL(file);
+        });
+      }
+      if (!form.isConnected || chat?.id !== cid)
+        throw new Error('Reopen the original chat before sharing.');
+      form.dataset.nonce ||= nonce();
+      const key = bufferKey(body.kind);
+      await api(chatUrl() + '/messages', { ...body, nonce: form.dataset.nonce });
+      if (buffers.get(key) === body.body) buffers.delete(key);
+      break;
+    }
+    case 'follow':
+      body.deadline = Date.parse(body.deadline + ':00+07:00') / 1000;
+      await api(chatUrl() + '/tasks', { ...body, refs: groupRefs });
+      selection.clear();
+      screen = 'work';
+      break;
+    case 'group':
+      await api(chatUrl() + '/groups', { ...body, refs: groupRefs });
+      selection.clear();
+      screen = 'work';
+      break;
+    case 'transfer':
+      await api(chatUrl() + '/transfers', body);
+      screen = 'work';
+      break;
+    default:
+      return;
+  }
+  await refresh();
+}
+async function act(key, id) {
+  if (key === 'logout') {
+    await api('/api/logout', {});
+    route();
+    reset();
+    return;
+  }
+  if (['all', 'mine', 'incoming'].includes(key)) {
+    filter = key;
+    sidebar();
+    return;
+  }
+  if (key === 'match') {
+    const [cid, kind, target] = id.split('/');
+    route(cid, kind === 'task' ? target : '');
+    closePanel();
+    await refresh();
+    if (chat?.id !== cid || kind === 'task') return;
+    if (kind !== 'message') show('work');
+    focusItem(kind[0] + '-' + target);
+    return;
+  }
+  if (key === 'chat' || key === 'back') {
+    activityFilter = '';
+    route(key === 'chat' ? id : '');
+    closePanel();
+    return refresh();
+  }
+  if (key === 'close') {
+    if (screen === 'work' && chat) route(chat.id);
+    closePanel();
+    return;
+  }
+  if (['accounts', 'new-chat', 'work', 'activity', 'handover'].includes(key)) {
+    if (key === 'accounts') accountId = scope || chat?.line || '';
+    show(key);
+    return;
+  }
+  if (['task', 'bundle', 'from-group'].includes(key)) {
+    groupRefs = key === 'from-group' ? chat.bundles.find((g) => g.id === id).refs : [...selection];
+    if (groupRefs.length > 60) {
+      notice('Select at most 60 messages at a time.');
+      return;
+    }
+    if (key === 'bundle' && !groupRefs.length) {
+      closePanel();
+      notice('Select the messages to group first.');
+      return;
+    }
+    show(key === 'bundle' ? 'bundle' : 'task');
+    return;
+  }
+  if (key === 'source') {
+    route(chat.id);
+    closePanel();
+    focusItem('m-' + id);
+    return;
+  }
+  if (key === 'review-draft') {
+    draftId = id;
+    show('review');
+    return;
+  }
+  if (key.startsWith('copy')) {
+    const draft = key === 'copy-draft';
+    const value = draft
+      ? chat.messages.find((m) => m.id === id).body
+      : location.origin + '/#chat/' + chat.id + (key === 'copy-task' ? '/task/' + id : '');
+    await navigator.clipboard.writeText(value);
+    notice(
+      draft
+        ? 'Reply copied. Check the active number in WhatsApp.'
+        : 'Link copied. Access is required.',
+    );
+    return;
+  }
+  if (key === 'complete') {
+    const t = chat.tasks.find((t) => t.id === id);
+    await api('/api/tasks/' + id, { version: t.version, done: !t.done });
+  } else if (['accepted', 'declined', 'cancelled'].includes(key)) {
+    await api('/api/transfers/' + id, { outcome: key });
+  } else if (['sent', 'failed'].includes(key)) {
+    await api('/api/drafts/' + id + '/confirm', {
+      result: key === 'sent' ? 'sent manually' : 'failed',
+      previous: chat.messages.find((m) => m.id === id).receipt,
+    });
+    closePanel();
+  } else return;
+  await refresh();
+}
+let busy = false;
+async function run(fn) {
+  if (busy) return;
+  busy = true;
+  try {
+    await fn();
+  } catch (e) {
+    notice(e.message);
+    if (data) await refresh(true).catch(() => reset());
+  } finally {
+    busy = false;
+  }
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act]');
+  if (b) run(() => act(b.dataset.act, b.dataset.id));
+});
+document.addEventListener('submit', (e) => {
+  e.preventDefault();
+  run(() => submit(e.target));
+});
+document.addEventListener('input', (e) => {
+  if (e.target.id === 'search') sidebar();
+  if (e.target.form?.id === 'compose') {
+    const { form } = e.target;
+    delete form.dataset.nonce;
+    if (e.target.name === 'body') buffers.set(bufferKey(form.elements.kind.value), e.target.value);
+  }
+});
+document.addEventListener('change', (e) => {
+  const el = e.target;
+  if (el.id === 'accounts') {
+    scope = el.value;
+    sidebar();
+  }
+  if (el.id === 'manage') {
+    accountId = el.value;
+    panel();
+  }
+  if (el.id === 'activity') filterActivity();
+  if (el.name === 'kind') mode();
+  if (el.name === 'line') newInfo();
+  if (el.name === 'employee') el.form.elements.permission.value = role(lineOf(accountId), el.value);
+  if (el.dataset.message) {
+    if (el.checked) selection.add(el.dataset.message);
+    else selection.delete(el.dataset.message);
+    if ($('#count')) $('#count').textContent = selection.size + ' selected';
+    if (!$('#count') && screen === 'work') panel();
+  }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && data) closePanel();
+});
+window.addEventListener('hashchange', () =>
+  run(() => {
+    screen = 'work';
+    return refresh();
+  }),
+);
+async function poll() {
+  if (!busy && data && !document.hidden) {
+    try {
+      await refresh(true);
+    } catch (e) {
+      reset();
+      notice('Workspace unavailable. Sign in again to reconnect.');
+    }
+  }
+}
+setInterval(poll, 5000);
+window.addEventListener('focus', poll);
+refresh().catch((e) => {
+  reset();
+  if (!e.message.startsWith('Sign in')) notice(e.message);
+});

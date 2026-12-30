@@ -2,9 +2,16 @@
 
 All notable changes to **Sela Ruang Admin** are documented in this file.
 
-This project follows [Semantic Versioning](https://semver.org/) (`v0.x.y` during frontend prototype development prior to backend integration).
+This project follows [Semantic Versioning](https://semver.org/) (`v0.x.y` during frontend prototype development and early team testing).
 
 ## [Unreleased]
+
+## [v0.7.0] — Team workspace review
+
+- Add an independent sign-in service, shared SQLite storage and account permissions in [team/](team/README.md).
+- Share selected messages and files. Search work, create linked tasks and hand over open responsibilities.
+- Keep control of personal WhatsApp accounts with their owners. Record manual outcomes separately from message drafts.
+- Test simultaneous employee activity, permission changes, task conflicts, link access and responsive layouts.
 
 ## [v0.6.4] — Sender and task clarity
 
