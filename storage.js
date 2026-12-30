@@ -51,7 +51,7 @@ function validBackup(data){
     (!f.blobKey||(string(f.blobKey)&&Object.hasOwn(data._attachments??{},f.blobKey))));
   const validMessage=m=>fields(m,'kind','time','text')&&['in','out'].includes(m.kind)&&
     (m.sentAt==null||(Number.isFinite(m.sentAt)&&Number.isFinite(new Date(m.sentAt).getTime())))&&
-    (m.removed||isExpired(m)||validFile(m.file))&&
+    strings(m.hiddenFor??[])&&(m.removed||isExpired(m)||validFile(m.file))&&
     (!m.share||(fields(m.share,'kind','label')&&(m.share.kind!=='poll'||strings(m.share.items))));
   const validJob=j=>fields(j,'account','state','text')&&['queued','paused','sent'].includes(j.state)&&
     Number.isFinite(j.due)&&Number.isFinite(new Date(j.due).getTime())&&validFile(j.file);
@@ -62,12 +62,14 @@ function validBackup(data){
     identified(c.messages,validMessage)&&list(c.notes,n=>fields(n,'text','who'))&&
     list(c.pins,p=>fields(p,'mid','text'))&&list(c.log,l=>fields(l,'text'))&&
     identified(c.outbox??[],validJob)&&identified(c.messageSets??[],validSet)&&
-    list(c.members??[],record)&&validFile(c.pendingFile);
+    list(c.members??[],record)&&validFile(c.pendingFile)&&
+    list(c.operatorDrafts??[],d=>fields(d,'operator')&&validFile(d.pendingFile)&&
+      ['draft','noteDraft','delivery','replyAcc','replyTo'].every(k=>d[k]===undefined||string(d[k])));
   if(!record(data)||data.ver!==3||!fields(data.prefs,'name','workspace'))return false;
   if(!identified(data.accounts,a=>fields(a,'name')&&typeof a.online==='boolean'&&
     strings(a.allowedStaff??[]))||!data.accounts.length||!identified(data.chats,validChat))return false;
   if(!strings(data.staff??[])||!list(data.team??[],m=>fields(m,'name','role')&&
-    Object.hasOwn(ROLE_META,m.role)&&(m.id===undefined||string(m.id)))||
+    Object.hasOwn(ROLE_META,m.role)&&strings(m.seenNotices??[])&&(m.id===undefined||string(m.id)))||
     !unique((data.team??[]).filter(m=>m.id)))return false;
   if(!identified(data.tasks,t=>fields(t,'text','owner','due')&&strings(t.messageIds??[]))||
     !identified(data.handovers,h=>fields(h,'from','to','text','chat'))||

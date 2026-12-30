@@ -27,7 +27,11 @@ function setListMembers(list,ids){
   list.updatedAt=now;
 }
 function listChats(list){return list.members.map(chat).filter(Boolean)}
-function listCounts(list){const rows=listChats(list);const groups=rows.filter(c=>c.group).length;return (rows.length-groups)+' kontak · '+groups+' grup'}
+function listCounts(list){
+  const sources=list.members.length, saved=list.saved?.length||0;
+  return uiT(`${sources} automatic ${sources===1?'source':'sources'} · ${saved} saved ${saved===1?'message':'messages'}`,
+    `${sources} sumber otomatis · ${saved} pesan tersimpan`);
+}
 function listColor(list){return (LIST_COLORS[list.color]||LIST_COLORS.green)[1]}
 function listDot(list){return '<i class="collection-dot" style="--collection-color:'+listColor(list)+'"></i>'}
 function selectedChats(){return [...collectionState.ids].map(chat).filter(Boolean)}

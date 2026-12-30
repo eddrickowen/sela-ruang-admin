@@ -78,7 +78,8 @@ function matchesInboxTab(c,tab) {
   return true;
 }
 const isExpired = m => Boolean(m.expiresAt && m.expiresAt<=Date.now());
-const visibleMessages = c => c.messages.filter(m=>!m.removed&&!isExpired(m));
+const hiddenForMe=m=>m.hiddenFor?.includes(D.team?.find(person=>person.name===D.prefs.activeAdmin)?.id);
+const visibleMessages = c => c.messages.filter(m=>!m.removed&&!isExpired(m)&&!hiddenForMe(m));
 const expiryForChat = c => c.disappearSeconds ? {expiresAt:Date.now()+c.disappearSeconds*1000} : {};
 const TEMPORARY_TIMERS = [['0','Mati'],['86400','24 jam'],['604800','7 hari'],['7776000','90 hari']];
 function pruneExpired() {
@@ -94,7 +95,7 @@ function pruneExpired() {
   if(changed)save();
   return changed;
 }
-const quotedText = m => m.removed||isExpired(m)?'Pesan tidak tersedia':m.revoked?'Pesan telah dihapus':m.text||m.file?.name||m.share?.label||'Lampiran';
+const quotedText = m => m.removed||isExpired(m)||hiddenForMe(m)?uiT('Message unavailable','Pesan tidak tersedia'):m.revoked?'Pesan telah dihapus':m.text||m.file?.name||m.share?.label||'Lampiran';
 const ownerLabel = (c,m) => m.kind==='out'?'Anda':c.name;
 function pushDemoMessage(c,fields) {
   const record={id:makeId(),kind:'out',by:currentAdmin(),time:clockNow(),sentAt:Date.now(),text:'',...expiryForChat(c),...fields};

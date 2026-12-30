@@ -22,38 +22,56 @@ function replyState(c){
   return last.kind==='in'?'reply':'waiting';
 }
 
-function openNotices(){
+// Each operator acknowledges a snapshot of active work. Changes in deadline,
+// ownership or state bring the item back even if the total hasn't changed.
+function noticeKeys(){
+  return [
+    ...D.tasks.filter(t=>!t.done).map(t=>['task',t.id,t.owner,t.text,t.due,taskIsOverdue(t)]),
+    ...D.handovers.filter(h=>!h.done).map(h=>['handover',h.id,h.to]),
+    ...D.chats.flatMap(c=>(c.outbox||[]).filter(j=>j.state==='paused').map(j=>['paused',j.id,j.due,j.reason]))
+  ].map(k=>JSON.stringify(k));
+}
+function unreadNoticeCount(){
+  const seen=new Set(currentMember().seenNotices||[]);
+  return noticeKeys().filter(k=>!seen.has(k)).length;
+}
+function openNotices(mine=false){
   closePopup();
   const label=uiT('Notifications','Notifikasi');
+  const member=currentMember();
   const now=Date.now();
-  const tasks=D.tasks.filter(t=>!t.done).sort((a,b)=>a.due.localeCompare(b.due));
+  const tasks=D.tasks.filter(t=>!t.done&&(!mine||t.owner===member.name)).sort((a,b)=>a.due.localeCompare(b.due));
   const row=(icon,title,detail,act,id)=>`<button type="button" class="notice-row" ${action(act,id)}>
     ${I(icon,18)}<span><strong>${E(title)}</strong><small>${E(detail)}</small></span>${I('chevron-right',15)}
   </button>`;
   const overdue=[],upcoming=[];
   for(const task of tasks){
     const rows=taskIsOverdue(task,now)?overdue:upcoming;
+    const source=chat(task.chat);
     rows.push(row('calendar-check-2',task.text,
-      [formatDate(task.due)+' WIB',task.owner,chat(task.chat)?.name].filter(Boolean).join(' · '),'taskView',task.id));
+      [formatDate(task.due)+' WIB',task.owner,source?.name,source&&account(source.acc).name].filter(Boolean).join(' · '),'taskView',task.id));
   }
-  const handovers=D.handovers.filter(h=>!h.done).map(h=>
+  const handovers=D.handovers.filter(h=>!h.done&&(!mine||handoverRecipient(h)?.id===member.id)).map(h=>
     row('repeat-2',chat(h.chat)?.name||uiT('Handover','Serah terima'),
-      h.from+' → '+h.to+(h.text?' · '+h.text:''),'nav','shift'));
-  const paused=D.chats.flatMap(c=>(c.outbox||[]).filter(j=>j.state==='paused').map(j=>
-    row('clock-3',c.name,[j.reason||uiT('Scheduled message paused','Pesan terjadwal dijeda'),
+      h.from+' → '+h.to+(h.text?' · '+h.text:''),'showShift',h.id));
+  const paused=D.chats.flatMap(c=>(c.outbox||[]).filter(j=>j.state==='paused'&&(!mine||j.operatorId===member.id||c.owner===member.name)).map(j=>
+    row('clock-3',c.name,[j.reason||uiT('Scheduled message paused','Pesan dijeda'),
       j.text||j.file?.name].filter(Boolean).join(' · '),'linkedChat',c.id)));
   const sections=[
     [workLabel('overdue'),overdue],[uiT('Paused messages','Pesan dijeda'),paused],
     [uiT('Pending handovers','Serah terima menunggu'),handovers],[uiT('Upcoming tasks','Tugas mendatang'),upcoming]
   ];
   const count=sections.reduce((sum,[,rows])=>sum+rows.length,0);
-  const body=count?`<p class="notice-count">${uiT(`${count} open`,`${count} terbuka`)}</p>`+
-    sections.filter(([,rows])=>rows.length).map(([name,rows])=>
+  const body=`<div class="notice-scope"><div class="seg">
+    <button type="button" class="${mine?'':'on'}" aria-pressed="${!mine}" ${action('noticeScope','team')}>${uiT('Team','Tim')}</button>
+    <button type="button" class="${mine?'on':''}" aria-pressed="${mine}" ${action('noticeScope','mine')}>${uiT('For me','Untuk saya')}</button>
+    </div><span>${count} ${uiT('open','terbuka')}</span></div>`+
+    (count?sections.filter(([,rows])=>rows.length).map(([name,rows])=>
       `<section class="notice-section ${rows===overdue?'is-overdue':''}"><h3>${E(name)} <small>${rows.length}</small></h3>${rows.join('')}</section>`).join('')
-    : `<div class="notice-empty">${I('bell',22)}<p>${uiT('No open notifications','Tidak ada notifikasi terbuka')}</p></div>`;
+    : `<div class="notice-empty">${I('bell',22)}<p>${uiT('No open notifications','Tidak ada notifikasi terbuka')}</p></div>`);
   showModal(label,body,'notifications-dialog');
-  if(!isViewer()&&!D.noticesRead){
-    D.noticesRead=true;
+  if(!mine&&!isViewer()&&unreadNoticeCount()){
+    member.seenNotices=noticeKeys();
     save();
     for(const button of document.querySelectorAll('[data-act="notices"]')){
       button.querySelector('i')?.remove();
@@ -138,15 +156,17 @@ function nextTaskButton(task){
   if(!task)return '';
   const late=taskIsOverdue(task);
   const label=late?uiT('Task overdue','Tugas terlambat'):uiT('Next task','Tugas berikutnya');
-  const description=`${label} · ${task.text}`;
+  const count=D.tasks.filter(t=>t.chat===task.chat&&!t.done).length;
+  const description=`${label} · ${task.text}`+(count>1?uiT(` · ${count} open tasks`,` · ${count} tugas terbuka`):'');
   return `<button type="button" class="thread-task ${late?'is-overdue':''}" ${wbAct('taskPreview',task.id)}
-    title="${E(description)}" aria-label="${E(description)}" aria-haspopup="menu" aria-expanded="false">${I(late?'clock-3':'calendar-check-2',16)}</button>`;
+    title="${E(description)}" aria-label="${E(description)}" aria-haspopup="menu" aria-expanded="false">${I(late?'clock-3':'calendar-check-2',16)}${count>1?`<b class="open-task-count">${count}</b>`:''}</button>`;
 }
 
 function openTaskPreview(anchor,id){
   const task=D.tasks.find(t=>t.id===id);
   if(!task)return;
   const title=taskIsOverdue(task)?uiT('Task overdue','Tugas terlambat'):uiT('Upcoming task','Tugas berikutnya');
+  const others=D.tasks.filter(t=>!t.done&&t.chat===task.chat&&t.id!==id).sort((a,b)=>a.due.localeCompare(b.due));
   const summary=`<div class="task-preview-copy">
     <small>${E(title)}</small>
     <strong>${E(task.text)}</strong>
@@ -154,7 +174,10 @@ function openTaskPreview(anchor,id){
   </div>`;
   actionMenu(anchor,'taskPreview',title,[['',[
     ['open-task','',uiT('Open task details','Buka rincian tugas'),()=>openTaskInspector(id),I('chevron-right',16)]
-  ]]],'task-preview',summary);
+  ]], [uiT('Other open tasks','Tugas terbuka lainnya'),others.map(t=>[
+    'task-'+t.id,'calendar-check-2',t.text,()=>openTaskInspector(t.id),
+    `<small class="${taskIsOverdue(t)?'late':''}">${E(formatDate(t.due))}</small>`
+  ])]],'task-preview',summary);
 }
 
 function selectWorkView(key){
@@ -213,27 +236,109 @@ function eligibleRecipients(){
 function handoverRecipient(h){
   return eligibleRecipients().find(m=>h.toId?m.id===h.toId:m.name===h.to);
 }
+// A transfer keeps the customer's original number. Alternatives are a
+// separate, explicit decision when composing a reply.
+function canTakeOver(c,name){
+  return !!c&&canSendAs(D.accounts.find(a=>a.id===c.acc),c,name).ok;
+}
+function transferJobs(c){
+  return queuedJobs(c).filter(j=>j.state==='queued').sort((a,b)=>a.due-b.due);
+}
+function scheduledBy(j){
+  return D.team.find(m=>m.id===j.operatorId)?.name||uiT('Former teammate','Mantan anggota');
+}
+function transferSummary(c){
+  const count=D.tasks.filter(t=>t.chat===c.id&&!t.done&&t.owner===c.owner).length;
+  const jobs=transferJobs(c);
+  const tasks=uiT(`${count} open ${count===1?'task':'tasks'} will transfer`,
+    `${count} tugas terbuka akan dialihkan`);
+  return `<div class="transfer-summary"><strong>${E(c.owner)} · ${E(account(c.acc).name)}</strong>
+    <span>${I('calendar-check-2',15)}${tasks}</span>
+    ${jobs.length?`<span>${I('clock-3',15)}${uiT(`Scheduled replies to review (${jobs.length})`,`Pesan terjadwal untuk ditinjau (${jobs.length})`)}</span>`:''}</div>`;
+}
+function updateTransferOptions(f){
+  const c=chat(f.elements.chat.value);
+  if(!c)return;
+  const field=f.elements.to;
+  const choices=eligibleRecipients().map(m=>{
+    const owner=c.owner===m.name;
+    const blocked=!canTakeOver(c,m.name);
+    const why=owner?uiT('Current owner','Pemilik saat ini'):blocked?uiT('Cannot reply','Tidak bisa membalas'):'';
+    return `<option value="${E(m.name)}" ${why?'disabled':''}>${E(m.name)}${why?' · '+why:''}</option>`;
+  });
+  const previous=field.value;
+  field.innerHTML=`<option value="">${uiT('Select a teammate','Pilih anggota tim')}</option>`+choices.join('');
+  const enabled=[...field.options].filter(o=>o.value&&!o.disabled);
+  field.required=true;
+  field.value=enabled.some(o=>o.value===previous)?previous:'';
+  const help=enabled.length
+    ?uiT('Only teammates who can reply from this number can take over.','Hanya rekan yang bisa membalas dari nomor ini yang dapat menerima.')
+    :uiT('No other teammate can reply from this number. Check account access or assign a task instead.','Tidak ada rekan lain yang bisa membalas dari nomor ini. Periksa akses akun atau buat tugas.');
+  f.querySelector('.handover-impact').innerHTML=transferSummary(c)+`<small>${help}</small>`;
+  f.querySelector('[type=submit]').disabled=!enabled.length;
+}
+document.addEventListener('change',e=>{
+  if(e.target.matches('[data-kind="shift"] select[name="chat"]'))updateTransferOptions(e.target.form);
+});
 function canAcceptHandover(h){
   const recipient=handoverRecipient(h);
-  return !h.done&&recipient&&recipient.name===currentAdmin()&&chat(h.chat)?.owner===h.from;
+  return !h.done&&recipient&&recipient.name===currentAdmin()&&chat(h.chat)?.owner===h.from&&canTakeOver(chat(h.chat),recipient.name);
 }
 function handoverButtons(h){
   const open=btn('message-circle','Buka chat','linkedChat',h.chat);
   if(h.done)return open;
-  const accept=canAcceptHandover(h)?btn('check','Terima kasus','acceptShift',h.id,'primary'):'';
+  const scheduled=chat(h.chat)&&transferJobs(chat(h.chat)).length;
+  const accept=canAcceptHandover(h)?btn('check',scheduled?uiT('Review handover','Tinjau serah terima'):'Terima kasus','acceptShift',h.id,'primary'):'';
   const cancel=canManageWorkspace()||(!isViewer()&&h.from===currentAdmin())?
     btn('x',uiT('Cancel request','Batalkan permintaan'),'cancelShift',h.id):'';
   const stale=!handoverRecipient(h)||chat(h.chat)?.owner!==h.from;
-  return `<div class="tools-line wrap">${stale?pill(uiT('Request needs review','Permintaan perlu ditinjau'),'amber'):''}${open}${cancel}${accept}</div>`;
+  const denied=!stale&&!canTakeOver(chat(h.chat),h.to);
+  return `<div class="tools-line wrap">${denied?pill(uiT('Recipient needs sending access','Penerima perlu akses kirim'),'amber'):''}${stale?pill(uiT('Request needs review','Permintaan perlu ditinjau'),'amber'):''}${open}${cancel}${accept}</div>`;
 }
 
-function acceptHandover(id){
+function reviewTransfer(h,c,jobs){
+  const choices=jobs.map((j,i)=>`<div class="transfer-job">
+    <strong>${E(whenText(j.due))} · ${E(account(j.account).name)}</strong>
+    <small>${uiT('Scheduled by','Dijadwalkan oleh')} ${E(scheduledBy(j))}</small>
+    <p>${E(j.text)}${j.file?`<span>${I('paperclip',14)} ${E(j.file.name)}</span>`:''}</p>
+    ${selField(uiT('On acceptance','Saat diterima'),'decision'+i,[
+      ['',uiT('Choose an action','Pilih tindakan')],
+      ['pause',uiT('Pause for review','Jeda untuk ditinjau')],
+      ['keep',uiT('Keep original sender and time','Pertahankan pengirim dan waktu')]
+    ],'')}
+  </div>`).join('');
+  showModal(uiT('Review handover','Tinjau serah terima'),form('transferReview',
+    `<h3>${E(c.name)}</h3>`+transferSummary(c)+choices,uiT('Accept handover','Terima serah terima'),h.id));
+  const f=$('#workspace-form');
+  f.reviewed=jobs.map(j=>JSON.stringify(j));
+  for(const select of f.querySelectorAll('select'))select.required=true;
+}
+function acceptHandover(id,review=null){
   const h=D.handovers.find(item=>item.id===id);
   if(!h||!canAcceptHandover(h)){
-    notify(uiT('Only the current recipient can accept a valid request','Hanya penerima yang dapat menerima permintaan yang masih berlaku'));
+    const error=uiT('Check the owner, recipient and sending access before accepting.','Periksa pemilik, penerima, dan akses kirim sebelum menerima.');
+    if(review)modalError(error);else notify(error);
     return;
   }
   const c=chat(h.chat);
+  const jobs=transferJobs(c);
+  if(!review&&jobs.length){reviewTransfer(h,c,jobs);return}
+  if(review){
+    const choices=jobs.map((_,i)=>review.elements.namedItem('decision'+i)?.value);
+    if(review.reviewed?.length!==jobs.length||jobs.some((j,i)=>review.reviewed[i]!==JSON.stringify(j))||
+       choices.some(v=>!['pause','keep'].includes(v))){
+      modalError(uiT('Review each scheduled reply again before accepting.','Tinjau ulang semua pesan terjadwal sebelum menerima.'));
+      return;
+    }
+    jobs.forEach((j,i)=>{
+      if(choices[i]==='pause'){
+        j.state='paused';
+        j.reason=uiT('Paused during handover','Dijeda saat serah terima');
+      }
+      log(c,uiT('Handover','Serah terima')+' · '+j.state+' · '+scheduledBy(j)+' · '+whenText(j.due));
+    });
+    closeModal();
+  }
   h.done=true;
   h.acceptedAt=Date.now();
   c.owner=currentAdmin();

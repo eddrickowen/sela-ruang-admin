@@ -53,6 +53,123 @@ class WorkspaceTests(unittest.TestCase):
     def tearDown(self):
         self.assertEqual(self.errors, [])
 
+    def test_private_composers_and_notice_badges(self):
+        p = self.page
+        p.click('.reply-identity')
+        p.click('[data-desk=senderAcc][data-id=pj]')
+        p.fill('#composer','Alya draft')
+        p.evaluate("active().replyTo='m1';active().pendingFile={type:'text/plain',name:'memo.txt'}")
+        p.click('[data-id=Catatan][data-act=composeTab]')
+        p.fill('#composer','Private note draft')
+        p.click('.rail-notices')
+        p.click('[data-act=noticeScope][data-id=mine]')
+        expect(p.locator('.notice-row[data-id=t2]')).to_have_count(0)
+        p.keyboard.press('Escape')
+        p.evaluate("runAction('switchAdmin','Rani Wulandari')")
+        expect(p.locator('.rail-notices .rail-badge')).to_be_visible()
+        expect(p.locator('#composer')).to_have_value('')
+        self.assertEqual(p.evaluate('[active().noteDraft,active().replyTo,active().pendingFile,replyAccount(active()).id]'),
+                         ['',None,None,'cs'])
+        p.fill('#composer','Rani draft')
+        p.reload()
+        p.evaluate("runAction('switchAdmin','Alya Ramadhan')")
+        expect(p.locator('.rail-notices .rail-badge')).to_have_count(0)
+        expect(p.locator('#composer')).to_have_value('Private note draft')
+        p.click('[data-id=Balasan][data-act=composeTab]')
+        expect(p.locator('#composer')).to_have_value('Alya draft')
+        self.assertEqual(p.evaluate('[active().replyTo,active().pendingFile.name,replyAccount(active()).id]'),
+                         ['m1','memo.txt','pj'])
+        p.evaluate("runAction('switchAdmin','Rani Wulandari')")
+        expect(p.locator('#composer')).to_have_value('Rani draft')
+
+    def test_transfer_permissions_and_scheduled_replies(self):
+        p = self.page
+        p.evaluate("runAction('newShift','c11')")
+        expect(p.locator('[name=to] option[value="Dimas Prasetyo"]')).to_have_js_property("disabled", True)
+        p.select_option('#workspace-form [name=chat]', 'c0')
+        expect(p.locator('[name=to] option[value="Dimas Prasetyo"]')).to_have_js_property("disabled", False)
+        for msg in ['Keep this','Pause this']:
+            p.evaluate("closeModal();scheduleEditor(active())")
+            p.fill('#schedule-form [name=body]',msg)
+            p.click('#schedule-form .primary')
+        p.evaluate("runAction('newShift','c0')")
+        p.select_option('#workspace-form [name=to]', 'Rani Wulandari')
+        p.fill('#workspace-form [name=text]','Check with courier')
+        p.click('#workspace-form .primary')
+        p.evaluate("runAction('switchAdmin','Rani Wulandari');go('shift')")
+        self.assertFalse(p.evaluate("""()=>{const a=account('cs'),allowed=a.allowedStaff;
+            a.allowedStaff=[];const ok=canAcceptHandover(D.handovers[0]);a.allowedStaff=allowed;return ok}"""))
+        p.click('[data-act=acceptShift]')
+        expect(p.locator('.transfer-job')).to_have_count(2)
+        p.click('#workspace-form .primary')
+        self.assertFalse(p.evaluate('D.handovers[0].done'))
+        p.select_option('[name=decision0]', 'keep')
+        p.select_option('[name=decision1]', 'pause')
+        p.click('#workspace-form .primary')
+        self.assertEqual(p.evaluate('active().owner'), 'Rani Wulandari')
+        self.assertEqual(p.evaluate('active().outbox.map(j=>j.state)'), ['queued','paused'])
+        p.evaluate('processQueue(active().outbox[0].due+1)')
+        self.assertEqual(p.evaluate('active().messages.at(-1).by'),'Alya Ramadhan')
+        self.assertEqual(p.evaluate('active().outbox[1].state'),'paused')
+
+    def test_hidden_message_and_missing_task_source(self):
+        p = self.page
+        p.evaluate("""D.tasks[0].messageIds=['parcel-followup'];
+            whatsCommand('removeMessage','parcel-followup',active());openTaskInspector('t1')""")
+        expect(p.locator('.missing-source')).to_be_visible()
+        p.click('[data-act=editTask]')
+        p.fill('#workspace-form [name=text]', 'Review file')
+        p.click('#workspace-form .primary')
+        p.evaluate("runAction('switchAdmin','Rani Wulandari');openTaskInspector('t1')")
+        expect(p.locator('[data-desk=taskMsg] .source-thumb')).to_be_visible()
+        p.evaluate("active().messages.at(-1).revoked=true;render()")
+        expect(p.locator('.missing-source')).to_be_visible()
+        expect(p.locator('[data-desk=taskMsg]')).to_have_count(0)
+
+    def test_link_safety_and_switching_in_small_tool_view(self):
+        p = self.page
+        p.fill('#composer','Keep this unsent')
+        p.evaluate("openNotices()")
+        p.click('.notice-row[data-id=t2]')
+        expect(p.locator('.task-destination')).to_contain_text('Tim Gudang')
+        expect(p.locator('#composer')).to_have_count(0)
+        p.keyboard.press('Escape')
+        expect(p.locator('#composer')).to_have_value('Keep this unsent')
+        p.set_viewport_size({'width':662,'height':541})
+        p.evaluate("go('tasks')")
+        p.click('.tool-split-btn')
+        p.click('.switch-name')
+        p.click('[data-desk=chooseChat][data-id=c2]')
+        expect(p.locator('.thread-title')).to_contain_text('Bima')
+        expect(p.locator('#composer')).to_be_visible()
+        p.click('.return-tool')
+        expect(p.locator('.toolpane')).to_be_visible()
+        p.evaluate("location.hash='#chat/not-available'")
+        expect(p.locator('.missing-link')).to_be_in_viewport()
+        expect(p.locator('#composer')).to_have_count(0)
+
+    def test_task_and_group_retrieval(self):
+        p = self.page
+        p.evaluate("addTask('c0')")
+        p.fill('.source-filter input','dispatch')
+        p.click('.source-filter button')
+        expect(p.locator('.task-msg-opt:visible')).to_have_count(1)
+        p.locator('.task-msg-opt:visible input').check()
+        p.fill('.source-filter input','no matches')
+        p.fill('#workspace-form [name=text]','Verify photo')
+        p.click('#workspace-form .primary')
+        self.assertEqual(p.evaluate("D.tasks[0].messageIds"),['parcel-followup'])
+        p.click('.thread-task')
+        expect(p.locator('#desk-popup')).to_contain_text('Other open tasks')
+        p.keyboard.press('Escape')
+        p.evaluate("go('tasks')")
+        p.click('.task-views [data-id=mine]')
+        expect(p.locator('#task-results')).to_contain_text('Verify photo')
+        p.evaluate("""active().messageSets=[{id:'example',name:'Shipping receipts',ids:['parcel-followup']}];
+                      openJump('Semua','Shipping receipts')""")
+        p.click('[data-w=openSet]')
+        expect(p.locator('.saved-set details[open] img')).to_be_visible()
+
     def test_inbox_menus_and_editor(self):
         p = self.page
         p.click(".work-owner")
@@ -295,7 +412,7 @@ class WorkspaceTests(unittest.TestCase):
     def test_overdue_task_and_notification_panel(self):
         p = self.page
         p.evaluate("""D.tasks[0].chat=U.chat;D.tasks[0].text='Check dispatch deadline';
-            D.tasks[0].due='2020-01-01T10:00';D.noticesRead=false;render()""")
+            D.tasks[0].due='2020-01-01T10:00';render()""")
         reminder = p.locator(".thread-task.is-overdue")
         expect(reminder).to_have_attribute("aria-label", "Task overdue · Check dispatch deadline")
         expect(reminder.locator("+ [data-act=addTask]")).to_have_count(1)

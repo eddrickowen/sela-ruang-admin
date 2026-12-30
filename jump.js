@@ -40,7 +40,10 @@ function jumpRecords(){
       const type=attachmentType(m.file);
       return {...base,mid:m.id,type,title:m.file.name,description:c.name+' · '+account(c.acc).name+' · '+sourceTime(m),icon:type==='Gambar'?'image':'file-text',search:[m.text,c.order]};
     }):[];
-    return [row,...media];
+    const groups=(c.messageSets||[]).map(g=>({...base,setId:g.id,
+      type:uiT('Message group','Kelompok pesan'),title:g.name,description:c.name+' · '+account(c.acc).name,
+      icon:'folder',search:setMembers(c,g).flatMap(m=>[m.text,m.file?.name])}));
+    return [row,...media,...groups];
   });
 }
 function jumpAnchor(c,m){
@@ -96,10 +99,15 @@ function followJumpHash(){
   if(!['chat','group','media'].includes(parts[0]))return;
   try{
     const cid=decodeURIComponent(parts[1]||''),mid=parts[0]==='media'?decodeURIComponent(parts[2]||''):'';
-    if((parts[0]==='media'&&!mid)||!navigateToChat(cid,mid,Boolean(mid)))notify('Tujuan tidak tersedia di prototipe ini');
-  }catch{
-    notify('Tautan tidak valid');
-  }
+    if((parts[0]!=='media'||mid)&&navigateToChat(cid,mid,Boolean(mid)))return;
+  }catch{/* Invalid encoding is handled like a missing conversation. */}
+  closePopup();closeModal();
+  desk.missingLink=true;
+  desk.focus=false;
+  desk.singleChat=false;
+  U.chat='';
+  U.mobile='thread';
+  go('inbox');
 }
 async function copyJumpLink(c,m){
   if(!c||!window.location)return;
@@ -107,7 +115,7 @@ async function copyJumpLink(c,m){
   try{
     if(!window.navigator?.clipboard?.writeText)throw new Error('Clipboard unavailable');
     await window.navigator.clipboard.writeText(link);
-    notify('Tautan disalin');
+    notify(uiT('Link copied · Requires this browser’s workspace','Tautan disalin · Memerlukan ruang kerja di peramban ini'));
   }catch{
     showModal('Salin tautan',`<label class="field">Tautan langsung<input readonly value="${E(link)}"></label><small>Tautan membuka data demo dan data yang tersedia di browser ini.</small>`);
     const input=modal.querySelector('input');
@@ -118,6 +126,13 @@ function jumpResult(record){
   const mode=D.prefs.mediaView||'row';
   const c=chat(record.cid),m=record.mid?selectedMessage(c,record.mid):null;
   const src=m?.file&&record.type==='Gambar'?attachmentSource(m.file)?.src:'';
+  if(record.setId){
+    const attrs=wbAct('openSet',record.cid+'|'+record.setId);
+    const text=`<span class="jump-text"><b>${E(record.title)}</b><small>${E(record.description)}</small></span>`;
+    const badge=pill(record.type,'neutral');
+    if(mode==='grid')return `<div class="jump-card"><button type="button" ${attrs} class="jump-card-btn"><span class="jump-card-thumb">${I('folder',22)}</span>${text}${badge}</button></div>`;
+    return `<div class="jump-row"><button type="button" ${attrs} class="jump-result"><span class="result-icon">${I('folder',18)}</span>${text}${badge}${I('chevron-right',14)}</button></div>`;
+  }
   const payload=record.cid+(record.mid?'|'+record.mid:'');
   if(mode==='grid'){
     const preview=src?`<img src="${E(src)}" alt="" loading="lazy">`:record.mid?I(record.icon,22):who(c,36);
@@ -139,6 +154,9 @@ function jumpResults(rows=filteredJumps()){
     (rows.length>jumpState.showLimit?btn('plus','Tampilkan lebih banyak','jumpMore'):''):
     empty('search-x','Tujuan tidak ditemukan','Coba nama kontak, nama berkas, atau nomor pesanan.');
 }
+function jumpCount(n){
+  return uiT(n+(n===1?' result':' results'),n+' hasil');
+}
 function jumpPage(){
   const tabs=['Semua','Chat','Grup','Gambar','PDF','Video','Berkas'];
   const mode=D.prefs.mediaView||'row';
@@ -148,7 +166,7 @@ function jumpPage(){
     <label class="searchfield">${I('search',17)}<input id="jump-search" aria-label="Cari tujuan" placeholder="Cari nama, berkas atau nomor pesanan…" value="${E(jumpState.query)}"></label>
     ${accountSelect(jumpState.account,'jumpAccount')}</div>
     <div class="jump-toolbar"><div class="seg jump-tabs" aria-label="Jenis hasil">${tabs.map(t=>`<button type="button" class="${t===jumpState.type?'on':''}" aria-pressed="${t===jumpState.type}" ${wbAct('jumpType',t)}>${t}</button>`).join('')}</div><button type="button" class="wb-icon shelf-more" aria-haspopup="menu" aria-expanded="false" title="Display layout" aria-label="Display layout" ${wbAct('mediaViewMenu')}>${I('ellipsis',16)}</button></div>
-    <p class="jump-count" aria-live="polite">${rows.length} hasil</p>
+    <p class="jump-count" aria-live="polite">${jumpCount(rows.length)}</p>
     <div id="jump-results" class="jump-results mode-${E(mode)}">${jumpResults(rows)}</div></section>`);
 }
 function openJump(type,query){
@@ -161,7 +179,7 @@ function refreshJumps(){
   const list=$('#jump-results'),count=$('.jump-count');
   const rows=filteredJumps();
   if(list)list.innerHTML=jumpResults(rows);
-  if(count)count.textContent=rows.length+' hasil';
+  if(count)count.textContent=jumpCount(rows.length);
 }
 function jumpFromPayload(id,mode){
   const [cid,mid='']=id.split('|');

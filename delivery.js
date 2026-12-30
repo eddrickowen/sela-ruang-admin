@@ -37,7 +37,7 @@ function scheduleEditor(c,quoteId='',job=null){
 function scheduleCards(c){
   return queuedJobs(c).filter(j=>j.state!=='sent').sort((a,b)=>a.due-b.due).map(j=>
     '<article class="scheduled-card"><header>'+I('clock-3',15)+'<b>'+E(j.state==='paused'?uiT('Paused','Dijeda'):uiT('Scheduled','Terjadwal'))+'</b><time>'+E(whenText(j.due))+'</time></header>'+
-    '<small>'+E(account(j.account).name)+' · '+E(c.name)+'</small>'+
+    '<small>'+E(account(j.account).name)+' · '+E(c.name)+' · '+E(scheduledBy(j))+'</small>'+
     (j.quoteId?'<blockquote>'+E(quotedText(selectedMessage(c,j.quoteId)||{text:'Original message unavailable'}))+'</blockquote>':'')+
     '<p>'+E(j.text||j.file?.name||'Attachment')+'</p>'+(j.reason?'<small>'+E(j.reason)+'</small>':'')+
     '<footer>'+deskButton('editSchedule',j.state==='paused'?uiT('Review & reschedule','Tinjau & jadwalkan ulang'):uiT('Edit','Ubah'),c.id+'|'+j.id)+deskButton('cancelSchedule',uiT('Cancel schedule','Batalkan jadwal'),c.id+'|'+j.id)+'</footer></article>').join('');
@@ -63,7 +63,8 @@ function processQueue(now){
     for(const j of list){
       if(j.state!=='queued')continue;
       const received=c.messages.slice(j.startIndex).some(m=>m.kind==='in');
-      const quote=j.quoteId?selectedMessage(c,j.quoteId):null;
+      // Delivery belongs to the scheduling operator, independent of the open tab.
+      const quote=j.quoteId?c.messages.find(m=>m.id===j.quoteId&&!m.removed&&!m.revoked&&!isExpired(m)&&!m.hiddenFor?.includes(j.operatorId)):null;
       const operator=j.operatorId&&D.team.find(member=>member.id===j.operatorId);
       const sender=D.accounts.find(a=>a.id===j.account);
       const access=operator?canSendAs(sender,c,operator.name):null;
@@ -71,7 +72,7 @@ function processQueue(now){
         !access.ok?access.reason:j.pauseInbound&&received?'New inbound message':j.quoteId&&(!quote||!can(c,'quotes'))?'Original reply unavailable':
         j.file&&!can(c,'media')?'Media disabled':
         now-j.due>300000?'Missed delivery window':'';
-      if(reason){j.state='paused';j.reason=reason;D.noticesRead=false;changed=true;continue}
+      if(reason){j.state='paused';j.reason=reason;changed=true;continue}
       if(j.due>now)continue;
       const id='scheduled-'+j.id;
       if(!c.messages.some(m=>m.id===id)){
@@ -139,8 +140,8 @@ document.addEventListener('click',e=>{
     refresh('Schedule canceled',()=>{c.outbox||=[];c.outbox.splice(Math.min(idx,c.outbox.length),0,job)});
   }
 });
-function datedButton(action,title,id,meta){
-  return '<button type="button" class="shelf-button dated-row" data-desk="'+E(action)+'" data-id="'+E(id)+'"><span>'+E(title)+'</span><small>'+E(meta)+'</small></button>';
+function datedButton(action,title,id,meta,thumb=''){
+  return '<button type="button" class="shelf-button dated-row" data-desk="'+E(action)+'" data-id="'+E(id)+'">'+thumb+'<span>'+E(title)+'</span><small>'+E(meta)+'</small></button>';
 }
 function savedChatTimes(c){
   return [['Favorite chat',c.favorite??c.star,c.favoriteAt],['Pinned chat',c.chatPinned,c.chatPinnedAt],['Group created',c.group,c.createdAt]].filter(([,show])=>show).map(([label,,time])=>'<p class="saved-time">'+E(label)+' · '+E(whenText(time))+'</p>').join('');

@@ -125,6 +125,10 @@ function feedResults(list){
 }
 function listTimeline(list){
   if(timeline.list!==list.id)resetTimeline(list.id);
+  const missing=(list.saved||[]).filter(ref=>{
+    const source=chat(ref.chat);
+    return !source||!selectedMessage(source,ref.mid);
+  }).length;
   const search=uiT('Search messages, files, tasks…','Cari pesan, berkas, tugas…');
   const kinds=[['all',uiT('All items','Semua item')],['saved',uiT('Saved manually','Disimpan manual')],['images',uiT('Images','Gambar')],['files',uiT('Attachments','Lampiran')],['tasks',uiT('Tasks','Tugas')]];
   return `<section class="feed"><div class="feed-bar">
@@ -132,6 +136,7 @@ function listTimeline(list){
     <select class="select" id="feed-kind" aria-label="${uiT('Item type','Jenis item')}">${kinds.map(([key,label])=>opt(key,label,timeline.kind)).join('')}</select>
     <input class="select" type="date" id="feed-day" value="${E(timeline.day)}" aria-label="${uiT('Day in WIB','Tanggal WIB')}">
     <button class="smalllink" data-feed="clear">${uiT('Reset','Atur ulang')}</button></div>
+    ${missing?`<p class="missing-source">${I('circle-alert',16)} ${uiT(`Unavailable or hidden saved messages (${missing})`,`Pesan tersimpan yang tidak tersedia atau tersembunyi (${missing})`)}</p>`:''}
     <div id="feed-results">${feedResults(list)}</div></section>`;
 }
 function updateFeed(){

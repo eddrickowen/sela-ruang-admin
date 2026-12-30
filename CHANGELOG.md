@@ -6,6 +6,16 @@ This project follows [Semantic Versioning](https://semver.org/) (`v0.x.y` during
 
 ## [Unreleased]
 
+## [v0.6.1] — Team handovers and linked work
+
+- Keep each simulated operator’s reply draft, note draft, pending attachment, quote, sender and notification history separate.
+- Check access to the original account before requesting or accepting a handover. Review scheduled replies individually before transfer.
+- Hide a message only for the current operator. Keep unavailable references visible in tasks and saved lists.
+- Pause the composer when viewing another conversation’s task. Show an unavailable state when a chat or file link cannot resolve.
+- Find message groups in Jump to, preview linked photos, search recent messages and filter the task list by Mine, Today or Overdue.
+- Keep the chosen conversation visible on compact screens and wrap long Operations labels.
+- Start with a separate browser-local workspace. No live messaging or authenticated multi-user access.
+
 ## [v0.6.0] — Responsive workspace and draft recovery
 
 - Restore interrupted task, handover and schedule drafts for the current operator within the session. Cancel discards a draft.

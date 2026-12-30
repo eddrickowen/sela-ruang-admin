@@ -39,6 +39,6 @@ function baseData(){
  {id:'r3',name:'Tugas cek stok dari Gudang',account:'gd',scope:'Grup',keyword:'cek stok',action:'Buat tugas',on:true}],
  handovers:[{id:'h1',from:chats[4].owner,to:STAFF[0],chat:'c4',text:'Label sudah dicetak. Pastikan pickup sore terkonfirmasi.',done:false}],
  snippets:[{key:'/resi',text:'Halo, Kak {nama}. Saya cek pengiriman untuk pesanan {pesanan} dan akan mengabari Kakak setelah ada konfirmasi.'},{key:'/alamat',text:'Kak {nama}, boleh konfirmasi alamat lengkap beserta kode pos pengiriman?'},{key:'/followup',text:'Halo, Kak {nama}. Saya ingin menindaklanjuti percakapan kita sebelumnya.'}],
- tools:[{key:'cari_pesan',on:true},{key:'buat_draf',on:true},{key:'lihat_tugas',on:true}],noticesRead:false,aiHistory:{},prefs:{name:STAFF[0],workspace:'Nusa Studio'},seen:[]};
+ tools:[{key:'cari_pesan',on:true},{key:'buat_draf',on:true},{key:'lihat_tugas',on:true}],aiHistory:{},prefs:{name:STAFF[0],workspace:'Nusa Studio'},seen:[]};
 }
 

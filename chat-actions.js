@@ -6,19 +6,20 @@ const groupMembers=c=>c.members ?? (c.id==='c1'?[{name:'Raka',phone:'62812000011
 const safePhone=s=>String(s).replace(/[\s()+.-]/g,'');
 const validPhone=s=>/^\d{7,15}$/.test(s);
 const groupAccounts=()=>D.accounts.filter(a=>hasFeature('groups',a.id));
-async function attachFileToChat(c,file,sticker=false){
+async function attachFileToChat(c,file,sticker=false,operator=currentMember().id){
+  const stillActive=()=>chat(c.id)===c&&currentMember().id===operator&&can(c,'media')&&requireEditor();
   if(!c||!file||!can(c,'media')||!requireEditor())return;
   const types=['image/png','image/jpeg','image/webp','application/pdf','text/plain','video/mp4','video/webm','audio/mpeg','audio/mp4','audio/ogg','audio/wav','audio/webm'];
   const accepted=sticker?['image/webp']:types;
   if(!accepted.includes(file.type)||file.size>(window.indexedDB?16000000:350000)){notify('Unsupported file type or file too large');return}
   if(window.indexedDB){
-    try{const key=await storeMedia(file);if(!requireEditor())return;c.pendingFile={blobKey:key,name:file.name||'image.'+(file.type.split('/')[1]||'png'),type:file.type,sticker};if(active()?.id===c.id)U.compose=c.delivery='Balasan';refresh('Attachment ready');}
+    try{const key=await storeMedia(file);if(!stillActive())return;c.pendingFile={blobKey:key,name:file.name||'image.'+(file.type.split('/')[1]||'png'),type:file.type,sticker};if(active()?.id===c.id)U.compose=c.delivery='Balasan';refresh('Attachment ready');}
     catch{notify('Attachment could not be saved. Check browser storage.')}
     return;
   }
   const reader=new FileReader();
   reader.onload=()=>{
-    if(!can(c,'media')||!requireEditor())return;
+    if(!stillActive())return;
     c.pendingFile={name:file.name||'image.png',data:reader.result,type:file.type,sticker};
     if(active()?.id===c.id)U.compose=c.delivery='Balasan';
     refresh('Lampiran siap dikirim');
@@ -27,13 +28,14 @@ async function attachFileToChat(c,file,sticker=false){
   reader.readAsDataURL(file);
 }
 function pickMedia(c, sticker) {
+  const operator=currentMember().id;
   closeModal();
   const picker=document.createElement('input');
   picker.type='file';
   const types=['image/png','image/jpeg','image/webp','application/pdf','text/plain','video/mp4','video/webm','audio/mpeg','audio/mp4','audio/ogg','audio/wav','audio/webm'];
   const accepted=sticker?['image/webp']:types;
   picker.accept=accepted.join(',');
-  picker.onchange=()=>{if(picker.files[0])attachFileToChat(c,picker.files[0],sticker)};
+  picker.onchange=()=>{if(picker.files[0])attachFileToChat(c,picker.files[0],sticker,operator)};
   picker.click();
 }
 function openMedia(c,m){
@@ -176,15 +178,18 @@ function whatsCommand(key,id='',c=active()) {
       break;
     case 'deleteMessage':
       showModal('Hapus pesan','<div class="quote-box">'+E(quotedText(m))+'</div>'+
-        chatChoice('trash-2','Hapus untuk saya','removeMessage',id,'Hanya menyembunyikan pesan di ruang kerja ini')+
+        chatChoice('trash-2','Hapus untuk saya','removeMessage',id,uiT('Hidden only for you. Teammates keep their linked copies.','Hanya disembunyikan untuk Anda. Pesan terkait tetap tersedia bagi rekan tim.'))+
         (m.kind==='out'&&m.sentAt&&Date.now()-m.sentAt<=48*3600000
           ?chatChoice('trash-2','Hapus untuk semua orang','revokeMessage',id,'Menghapus pesan di sisi pelanggan juga (perlu konfirmasi)','danger-choice'):''));
       break;
     case 'removeMessage':{
-      const oldPins=[...c.pins];
-      m.removed=true;c.pins=c.pins.filter(p=>p.mid!==id);
-      closeModal();save();updateMessage(c,m.id);
-      notify('Pesan dihapus untuk saya',()=>{delete m.removed;c.pins=oldPins});
+      const member=currentMember().id;
+      m.hiddenFor=[...new Set([...(m.hiddenFor||[]),member])];
+      if(c.replyTo===id)delete c.replyTo;
+      closeModal();
+      refresh(uiT('Message hidden for you','Pesan disembunyikan untuk Anda'),()=>{
+        m.hiddenFor=m.hiddenFor.filter(uid=>uid!==member);
+      });
       break;
     }
     case 'revokeMessage':

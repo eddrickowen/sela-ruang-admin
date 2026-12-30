@@ -37,7 +37,17 @@ function taskDetails(t){
       ${who(linked,34)}<span><b>${E(linked.name)}</b><small>${E(account(linked.acc).name)}</small></span>${I('chevron-right',16)}
     </button>
   </section>`:'';
-  const msgBlock=linkedMsgs.length?`<div class="task-linked-msgs"><div class="task-msg-head"><span>${I('message-square-text',13)}${uiT(`Linked messages (${linkedMsgs.length})`,`Pesan terkait (${linkedMsgs.length})`)}</span></div><div class="shelf-list">${linkedMsgs.map(m=>`<button type="button" class="shelf-item-card is-compact" data-desk="taskMsg" data-id="${E(linked.id+'|'+m.id)}"><span class="shelf-ic">${I('message-circle',14)}</span><span class="shelf-copy"><b>${E(m.text||m.file?.name||uiT('Attachment','Lampiran'))}</b><small>${E((m.kind==='out'?(m.by||uiT('Team','Tim')):(m.sender||linked.name))+' · '+(m.time||''))}</small></span>${I('chevron-right',14)}</button>`).join('')}</div></div>`:'';
+  const missing=(t.messageIds?.length||0)-linkedMsgs.length;
+  const missingRow=missing>0?`<p class="missing-source">${I('circle-alert',16)}<span>${E(uiT(
+    `${missing} linked ${missing===1?'message is':'messages are'} hidden, expired or unavailable.`,
+    `${missing} pesan terkait disembunyikan, kedaluwarsa, atau tidak tersedia.`))}</span></p>`:'';
+  const msgBlock=t.messageIds?.length?`<div class="task-linked-msgs">
+    <div class="task-msg-head">${I('message-square-text',13)}${uiT('Linked messages','Pesan terkait')} (${t.messageIds.length})</div>
+    <div class="shelf-list">${linkedMsgs.map(m=>`<button type="button" class="shelf-item-card is-compact" data-desk="taskMsg" data-id="${E(linked.id+'|'+m.id)}">
+      ${sourceThumbnail(linked,m)||I('message-circle',16)}
+      <span class="shelf-copy"><b>${E(m.text||m.file?.name||uiT('Attachment','Lampiran'))}</b>
+      <small>${E((m.kind==='out'?(m.by||uiT('Team','Tim')):(m.sender||linked.name))+' · '+(m.time||''))}</small></span>
+      ${I('chevron-right',14)}</button>`).join('')}</div>${missingRow}</div>`:'';
   return `<div class="task-inspector-body">
     ${status}<h3 class="task-detail-title">${E(t.text)}</h3>
     ${taskProperties(t,srcSet)}${source}${msgBlock}
@@ -97,11 +107,32 @@ function applySlashSelection(idx=slashIndex){
   closeSlashMenu();
   input.focus({preventScroll:true});
 }
+// Only the active operator's composer is mounted on a chat. Store the
+// others by stable member ID, including the file, quote and chosen line.
+function switchComposers(previous,next){
+  const keys=['draft','noteDraft','delivery','pendingFile','replyTo','replyAcc'];
+  for(const c of D.chats){
+    const saved=c.operatorDrafts||[];
+    const incoming=saved.find(d=>d.operator===next);
+    const outgoing={operator:previous};
+    c.operatorDrafts=saved.filter(d=>d.operator!==next&&d.operator!==previous);
+    for(const k of keys){
+      if(c[k])outgoing[k]=c[k];
+      if(incoming?.[k])c[k]=incoming[k];else delete c[k];
+    }
+    if(keys.some(k=>outgoing[k] && (k!=='delivery'||outgoing[k]==='Catatan')))c.operatorDrafts.push(outgoing);
+    c.draft??='';
+    c.noteDraft??='';
+    if(c.replyAcc&&!D.accounts.some(a=>a.id===c.replyAcc&&isStaffAuthorizedOnAccount(a)))delete c.replyAcc;
+    if(c.replyTo&&!selectedMessage(c,c.replyTo))delete c.replyTo;
+  }
+  U.compose=active()?.delivery||'Balasan';
+}
 const viewerActions = new Set([
  'clearSearch','moreChats','toggleIncludeArchived','switchAdmin','resetInboxFilters',
  'menu','close','nav','chat','linkedChat','backList','openDetails','hideDetails',
  'detailTab','listTab','filterAccount','accountsFilter','orderFiles','jumpMore',
- 'search','notices','chatMenu','order','composeTab','newNote','send','file',
+ 'search','notices','noticeScope','showShift','chatMenu','order','composeTab','newNote','send','file',
  'messageMenu','askSelected','taskView','boardTab','boardCard','contactCard',
  'contactTab','taskTab','aiTab','testTool','settingsTab',
  'exportContactsCSV','exportReportsCSV','exportWorkspace'
@@ -117,14 +148,18 @@ function runAction(a,id,trigger){
  case 'toggleIncludeArchived':{U.includeArchived=!U.includeArchived;render();break}
  case 'switchAdmin':{
    ensureGovernance();
-   if(!D.team.some(m=>m.name===id))return;
+   const next=D.team.find(m=>m.name===id);
+   const previous=currentMember().id;
+   if(!next||next.id===previous)return;
    closeModal();
-   D.prefs.activeAdmin=id;
+   closePopup();
+   closeSlashMenu();
    desk.messageEdit=null;
-   // Reset chat replyAcc if new admin isn't authorized on that alternate sender
-   for(const ch of D.chats){
-     if(ch.replyAcc&&!isStaffAuthorizedOnAccount(account(ch.replyAcc),id))delete ch.replyAcc;
-   }
+   desk.creation=null;
+   picking=null;
+   U.selectedText='';
+   D.prefs.activeAdmin=id;
+   switchComposers(previous,next.id);
    refresh(uiT(`Now acting as ${id} (${roleLabel(currentRole())})`,`Sekarang bertindak sebagai ${id} (${roleLabel(currentRole())})`));
    break;
  }
@@ -218,7 +253,7 @@ function runAction(a,id,trigger){
  case 'nav':if(modal.classList.contains('notifications-dialog'))closeModal();U.pageAcc='all';if(id==='inbox'){U.mobile='list';desk.focus=false;}go(id);break;
  case 'chat':switchWithinWorkspace(id);break;
  case 'linkedChat':closeModal();navigateToChat(id);break;
- case 'backList':U.mobile='list';U.side=false;render();break;
+ case 'backList':if(desk.missingLink){desk.missingLink=false;updateJumpLocation(null)}U.mobile='list';U.side=false;render();break;
  case 'openDetails':openInspector('Detail');break;
  case 'hideDetails':toggleInspector(false);break;
  case 'detailTab':U.detail=id;render();break;
@@ -273,7 +308,12 @@ function runAction(a,id,trigger){
  case 'starContact':{const x=chat(id);if(!x)return;const next=!(x.favorite??x.star);x.star=next;x.favorite=next;x.favoriteAt=next?Date.now():null;done(next?'Ditambahkan ke Favorit':'Dihapus dari Favorit');break}
  case 'pinContactChat':{const x=chat(id);if(!x)return;x.chatPinned=!x.chatPinned;x.chatPinnedAt=x.chatPinned?Date.now():null;done(x.chatPinned?'Chat disematkan':'Pin chat dilepas');break}
  case 'changeStatus':showModal('Status kasus',UI.pickerList(STATUS.map(s=>choice('circle-dot',s,'setStatus',s,'',s===c.status)),{scroll:false}));break;
- case 'setStatus':c.status=id;log(c,'Status diubah ke '+id);done('Status kasus diperbarui');break;
+ case 'setStatus':{
+   c.status=id;log(c,'Status diubah ke '+id);
+   const open=D.tasks.filter(t=>t.chat===c.id&&!t.done).length;
+   done(id==='Selesai'&&open?uiT(`Resolved · ${open} ${open===1?'task remains':'tasks remain'} open`,`Selesai · ${open} tugas masih terbuka`):'Status kasus diperbarui');
+   break;
+ }
  case 'assign':showModal('Penanggung jawab',UI.pickerList(staffList().map(s=>choice('user-round',s,'setOwner',s,'',s===c.owner)),{scroll:false}));break;
  case 'claimChat':{
    if(!c||c.id!==id||c.status==='Selesai'||c.owner!==UNASSIGNED)return;
@@ -411,13 +451,20 @@ function runAction(a,id,trigger){
    const targetChat=chat(id)||c||D.chats[0];
    const members=eligibleRecipients().map(m=>m.name);
    if(members.length<2){notify(uiT('Add at least two team members in Team & access to create a handover','Tambahkan minimal dua anggota tim di Tim & akses untuk membuat serah terima'));return}
-   const defaultTo=members.find(m=>m!==targetChat.owner)||members[0];
+   const defaultTo=members.find(m=>m!==targetChat.owner&&canTakeOver(targetChat,m))||'';
    showModal('Siapkan serah terima',form('shift',
      selField('Kasus','chat',chatChoices(),targetChat.id)+
      selField('Penerima tanggung jawab','to',members,defaultTo)+
+     '<div class="handover-impact" aria-live="polite"></div>'+
      field('Tindakan terakhir dan langkah berikutnya','text','','area'),
      'Ajukan serah terima'
-   ));break;
+   ));updateTransferOptions($('#workspace-form'));break;
+ }
+ case 'noticeScope':openNotices(id==='mine');modal.querySelector('.notice-scope .on')?.focus();break;
+ case 'showShift':{
+   closeModal();go('shift');
+   const row=[...document.querySelectorAll('[data-shift]')].find(el=>el.dataset.shift===id);
+   row?.scrollIntoView({block:'center'});row?.focus({preventScroll:true});break;
  }
  case 'acceptShift':acceptHandover(id);break;
  case 'cancelShift':cancelHandover(id);break;

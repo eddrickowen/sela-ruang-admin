@@ -285,6 +285,7 @@ function workspaceAction(el){const key=el.dataset.w,id=el.dataset.id;
  if(key==='toggleRail'){D.prefs.railExpanded=!railExpanded();save();render();return}
  if(key==='mediaViewMenu'){openMediaViewMenu(el);return}
  if(key==='setMediaView'){D.prefs.mediaView=id;save();closePopup(true);render();return}
+ if(key==='openSet'){const [cid,gid]=id.split('|');revealRecord(cid,gid);return}
  if(key==='jumpType'){jumpState.type=id;jumpState.showLimit=50;render();return}
  if(key==='jumpOpen'||key==='jumpMessage'||key==='jumpCopy'){jumpFromPayload(id,key==='jumpOpen'?'open':key==='jumpCopy'?'copy':'message');return}
  if(key.startsWith('wa:')){whatsCommand(key.slice(3),id);return}

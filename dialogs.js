@@ -106,7 +106,7 @@ function showModal(title,html,variant='',schedule=null){
   modal.classList.remove('media-dialog');
   delete modal.dataset.palette;
   modal.innerHTML=`<div class="modal-head"><h2 id="dialog-title">${E(title)}</h2>${iconBtn('x','Tutup dialog','close')}</div><div class="modal-body">${html}</div>`;
-  const editor=modal.querySelector('[data-kind="task"],[data-kind="taskEdit"],[data-kind="shift"],#schedule-form,[data-kind="collectionMessages"],#pick-name');
+  const editor=modal.querySelector('[data-kind="task"],[data-kind="taskEdit"],[data-kind="shift"],[data-kind="transferReview"],#schedule-form,[data-kind="collectionMessages"],#pick-name');
   modal.classList.toggle('notifications-dialog',variant==='notifications-dialog');
   if(modal.open && Boolean(editor)!==modal.classList.contains('work-editor')){
     modal.close();
@@ -178,18 +178,47 @@ function taskMessagePicker(cid,selectedIds=[],activeSetId=''){
   const picked=new Set(selectedIds||[]);
   const sets=(c.messageSets||[]).map(s=>({s,members:typeof setMembers==='function'?setMembers(c,s):[]})).filter(x=>x.members.length);
   const groupChips=sets.length?`<div class="task-group-bar"><span class="task-group-label">${I('folder',12)}${uiT('From group:','Dari kelompok:')}</span>${sets.map(({s,members})=>`<button type="button" class="task-group-chip ${activeSetId===s.id?'is-active':''}" data-task-group="${E(s.id)}" data-group-ids="${E(members.map(m=>m.id).join(','))}" data-group-name="${E(s.name)}">${I('folder',12)}<span>${E(s.name)}</span><em>${members.length}</em></button>`).join('')}</div>`:'';
-  const list=msgs.map(m=>{
+  const list=msgs.reverse().map(m=>{
     const sender=m.kind==='out'?(m.by||uiT('Team','Tim')):(m.sender||c.name);
     const body=(m.text||m.file?.name||uiT('Attachment','Lampiran')).slice(0,110);
-    return `<label class="task-msg-opt"><input type="checkbox" name="messageIds" value="${E(m.id)}" ${picked.has(m.id)?'checked':''}><span><b>${E(sender)} · ${E(m.time||'')}</b><small>${E(body)}</small></span></label>`;
+    const file=can(c,'media')&&m.file;
+    return `<label class="task-msg-opt" data-file="${E(file?.name||'')}" data-body="${E(m.text)}"><input type="checkbox" name="messageIds" value="${E(m.id)}" ${picked.has(m.id)?'checked':''}>${sourceThumbnail(c,m)}<span><b>${E(sender)} · ${E(m.time||'')}</b><small>${E(body)}</small></span></label>`;
   }).join('');
   return `<div id="task-msg-picker" class="task-msg-picker" data-cid="${E(c.id)}">
     <input type="hidden" name="setId" value="${E(activeSetId||'')}">
     <div class="task-msg-head"><span>${I('message-square-text',13)}${uiT('Linked messages (optional)','Pesan terkait (opsional)')}</span><span class="task-msg-count">${picked.size?uiT(`${picked.size} selected`,`${picked.size} dipilih`):uiT('None','Belum dipilih')}</span>${picked.size?`<button type="button" class="smalllink" data-task-clear-msgs="1">${uiT('Clear','Bersihkan')}</button>`:''}</div>
     ${groupChips}
+    <div class="source-filter">
+      <input type="search" aria-label="${uiT('Search messages and files','Cari pesan dan berkas')}" placeholder="${uiT('Search messages and files','Cari pesan dan berkas')}">
+      <button type="button" aria-pressed="false">${I('paperclip',14)}${uiT('Files','Berkas')}</button>
+    </div>
     <div class="casechecks task-msg-list">${list}</div>
+    <small class="source-none" hidden>${uiT('No matching messages','Tidak ada pesan yang cocok')}</small>
   </div>`;
 }
+function filterTaskSources(picker){
+  const q=picker.querySelector('input[type=search]').value.trim().toLowerCase();
+  const files=picker.querySelector('.source-filter button').getAttribute('aria-pressed')==='true';
+  let matches=0;
+  for(const row of picker.querySelectorAll('.task-msg-opt')){
+    row.hidden=(files&&!row.dataset.file)||![row.dataset.body,row.dataset.file,row.textContent].some(s=>s.toLowerCase().includes(q));
+    if(!row.hidden)matches++;
+  }
+  picker.querySelector('.task-msg-list').hidden=!matches;
+  picker.querySelector('.source-none').hidden=!!matches;
+}
+modal.addEventListener('input',e=>{
+  if(e.target.matches('.source-filter input'))filterTaskSources(e.target.closest('.task-msg-picker'));
+});
+modal.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&e.target.matches('.source-filter input'))e.preventDefault();
+});
+modal.addEventListener('click',e=>{
+  const b=e.target.closest('.source-filter button');
+  if(!b)return;
+  b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'));
+  filterTaskSources(b.closest('.task-msg-picker'));
+});
 function addTask(id,presetText='',opts={}){
   const members=staffList().filter(s=>s!=='Belum ditugaskan');
   const linkedId=id||'';

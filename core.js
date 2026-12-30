@@ -1,5 +1,5 @@
-const KEY='sela.demo.workspace.3.v060';
-const UI_KEY='sela.demo.ui.3.v060';
+const KEY='sela.demo.workspace.3.v061';
+const UI_KEY='sela.demo.ui.3.v061';
 let D, savedWorkspace, saveError='';
 let workspaceReady=false, stagingImport=false;
 try {
@@ -118,6 +118,7 @@ function openChat(id){
  desk.singleChat=false;
  const c=chat(id);
  if(!c)return;
+ desk.missingLink=false;
  const changed=U.chat!==id;
  if(changed&&modal.classList.contains('work-editor'))closeModal();
  const finishingCreation=desk.creation&&(changed||U.page!=='inbox');
@@ -137,9 +138,9 @@ function openChat(id){
 }
 function chatMatchesQuery(c,query){
   if(!query)return true;
-  if([c.name,c.tag,...c.tags,c.order].some(t=>t&&String(t).toLowerCase().includes(query)))return true;
+  if([c.name,c.tag,...c.tags,c.order,c.phone,...(c.messageSets||[]).map(s=>s.name)].some(t=>t&&String(t).toLowerCase().includes(query)))return true;
   for(const m of c.messages){
-    if(!m.removed&&!isExpired(m)&&quotedText(m).toLowerCase().includes(query))return true;
+    if(!m.removed&&!isExpired(m)&&!hiddenForMe(m)&&quotedText(m).toLowerCase().includes(query))return true;
   }
   return false;
 }

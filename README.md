@@ -1,4 +1,4 @@
-# Sela Ruang Admin · v0.5.3 review
+# Sela Ruang Admin · v0.6.1 review
 
 Sela brings work from several WhatsApp-style accounts into one inbox. Team members can group related messages and files, assign follow-ups and return to the original conversations.
 
@@ -33,21 +33,31 @@ Use **Unassigned → Take chat** to claim a conversation. Add a follow-up, then 
 
 **Needs reply** follows the direction of the last available message and the case status. Opening a chat or adding a team note leaves it in the queue. An outgoing reply moves it to **Waiting for customer**. **Resolve** closes the conversation. Simulated incoming messages reopen it. Follow-ups stay open until completed separately.
 
+### Review a transfer with pending replies
+
+Schedule a test reply in Nadia’s chat as Alya. Request a handover to Rani. Switch to Rani and open **Handover → Review handover**. Choose **Pause for review** or **Keep original sender and time** for each scheduled reply. The original owner stays responsible until acceptance. Queued replies can still run while the transfer is pending.
+
+New handovers require sending access to the original number. Assign an internal task when a teammate only needs to check information. Opening Team notifications acknowledges the current items for the acting operator. **For me** filters them by responsibility.
+
+Each demo operator has separate composer drafts and personal message visibility within this browser. Switching demo roles and exporting the workspace can expose local data. These controls are for testing the workflow only. Keep using sample data.
+
 ## Version plan
 
 | Version | Scope |
 | --- | --- |
+| v0.6.1 | Review account-safe handovers, queued replies and linked tasks in the local demo. |
+| v0.6.0 | Review responsive panels and recovery of interrupted editor drafts. |
 | v0.5.3 | Review the new chat, contact and group forms beside the conversation. |
 | v0.5.2 | Review the inbox categories, archive, notifications and chat spacing. |
 | v0.5.1 | Review the updated interface using separate demo data. |
 | v0.5.0 | Review the local inbox, lists, task and handover experience on a separate branch. |
-| v0.6.0 proposal | Add authenticated users, shared storage, per-account access and explicit sharing of work messages. Test concurrent edits, attachment access, audit history and recovery on two devices. |
+| Shared pilot proposal | Add authenticated users, shared storage, per-account access and explicit sharing of work messages. Test concurrent edits, attachment access, audit history and recovery on two devices. |
 | v0.7.0 proposal | Pilot a supported WhatsApp connection with consented test numbers. Verify which account types, group workflows and history are available, then test message delivery, retries and disconnects. |
 | v1.0 decision | Require successful daily use by a pilot team, confirmed privacy boundaries and tested backup and recovery before company rollout. |
 
 Verify personal-number and group support with the provider before committing to an integration. A WhatsApp Business API connection does not grant access to employees’ personal inboxes. The pilot must allow a colleague to work on shared evidence without exposing unrelated personal messages or requiring another employee’s password, phone or PC. AI and CSV improvements can follow the core workflow.
 
-The review branch leaves the main GitHub Pages site unchanged. Create the release tag after approval.
+Source stays on its review branch. GitHub Pages serves the standalone build under its version path.
 
 ## Development checks
 

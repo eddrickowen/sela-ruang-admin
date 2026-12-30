@@ -183,7 +183,7 @@ const mediaUrls=new Map();
 let dbPromise;
 function mediaDB(){
   if(!dbPromise)dbPromise=new Promise((resolve,reject)=>{
-    const open=window.indexedDB.open('sela.attachments.v060',1);
+    const open=window.indexedDB.open('sela.attachments.v061',1);
     open.onupgradeneeded=()=>open.result.createObjectStore('files');
     open.onsuccess=()=>resolve(open.result);open.onerror=()=>reject(open.error);
   });
@@ -196,9 +196,13 @@ async function storeMedia(file,expectedKey){
   await new Promise((resolve,reject)=>{const tx=db.transaction('files','readwrite');tx.objectStore('files').put(file,key);tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error)});
   if(!mediaUrls.has(key))mediaUrls.set(key,URL.createObjectURL(file));return key;
 }
+function workspaceFiles(c){
+  return [c.pendingFile,...(c.operatorDrafts||[]).map(d=>d.pendingFile),
+    ...queuedJobs(c).map(j=>j.file),...c.messages.filter(m=>!m.removed&&!isExpired(m)).map(m=>m.file)];
+}
 async function exportAllMedia(){
   if(!window.indexedDB)return {};
-  const keys=new Set(D.chats.flatMap(c=>[c.pendingFile,...queuedJobs(c).map(j=>j.file),...visibleMessages(c).map(m=>m.file)]).map(f=>f?.blobKey).filter(Boolean));
+  const keys=new Set(D.chats.flatMap(workspaceFiles).map(f=>f?.blobKey).filter(Boolean));
   if(!keys.size)return {};
   const out={};
   try{
@@ -229,7 +233,7 @@ async function importAllMedia(map={}){
 async function restoreMedia(){
   document.documentElement.lang=D.prefs.language||'en';U.compose=active()?.delivery||'Balasan';
   if(U.compose==='Catatan')render();
-  const keys=new Set(D.chats.flatMap(c=>[c.pendingFile,...queuedJobs(c).map(j=>j.file),...visibleMessages(c).map(m=>m.file)]).map(f=>f?.blobKey).filter(Boolean));
+  const keys=new Set(D.chats.flatMap(workspaceFiles).map(f=>f?.blobKey).filter(Boolean));
   if(!keys.size||!window.indexedDB)return;
   try{const db=await mediaDB();await Promise.all([...keys].map(key=>new Promise((resolve,reject)=>{
     const get=db.transaction('files').objectStore('files').get(key);
@@ -240,8 +244,7 @@ async function cleanupUnusedMedia(){
   if(saveError||!workspaceReady||stagingImport)return;
   const activeKeys=new Set();
   for(const c of D.chats){
-    if(c.pendingFile?.blobKey)activeKeys.add(c.pendingFile.blobKey);
-    for(const j of queuedJobs(c))if(j.file?.blobKey)activeKeys.add(j.file.blobKey);
+    for(const file of workspaceFiles(c))if(file?.blobKey)activeKeys.add(file.blobKey);
     for(const m of c.messages)if(m.file?.blobKey)activeKeys.add(m.file.blobKey);
   }
   for(const [key,url] of mediaUrls){

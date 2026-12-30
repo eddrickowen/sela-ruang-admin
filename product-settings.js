@@ -91,6 +91,11 @@ function saveProductSettings(kind,id,data,formEl){
     if(!data.text||!data.due){modalError(uiT('Fill in task title and due time','Isi pekerjaan dan tenggat waktu'));return;}
     const fd=formEl?new FormData(formEl):null;
     const msgIds=fd?[...new Set(fd.getAll('messageIds').map(v=>String(v).trim()).filter(Boolean))]:[];
+    // Editing an assignee must not drop references hidden for this operator.
+    const source=chat(t.chat);
+    if(source&&data.chat===t.chat){
+      for(const mid of t.messageIds||[])if(!selectedMessage(source,mid)&&!msgIds.includes(mid))msgIds.push(mid);
+    }
     Object.assign(t,{text:data.text,chat:data.chat,owner:data.owner,due:data.due});
     if(data.chat&&msgIds.length)t.messageIds=msgIds;else delete t.messageIds;
     if(data.chat&&data.setId)t.setId=data.setId;else delete t.setId;

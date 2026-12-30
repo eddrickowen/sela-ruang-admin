@@ -26,10 +26,14 @@ function prepareConversationData(){
 function deskButton(key,title,id='',cls=''){
   return '<button type="button" class="shelf-button '+cls+'" data-desk="'+E(key)+'" data-id="'+E(id)+'">'+E(title)+'</button>';
 }
+function sourceThumbnail(c,m){
+  const src=m.file&&can(c,'media')&&attachmentSource(m.file);
+  return src?.type?.startsWith('image/')?`<img class="source-thumb" alt="" loading="lazy" src="${E(src.src)}">`:'';
+}
 function itemCard(c,item,isSet,members=[]){
   return '<article class="thread-record '+(isSet?'saved-set':'team-note')+'" data-record="'+E(item.id)+'">'+
     (isSet?'<details><summary>'+I('folder',14)+' <b>'+E(item.name)+'</b><small>'+groupMeta(item,members)+'</small></summary>'+
-      members.map(m=>datedButton('source',m.text||m.file?.name||'Attachment',m.id,sourceTime(m))).join('')+
+      members.map(m=>datedButton('source',m.text||m.file?.name||'Attachment',m.id,sourceTime(m),sourceThumbnail(c,m))).join('')+
       '<div class="tools-line">'+deskButton('taskFromSet',uiT('Create task','Buat tugas'),item.id)+deskButton('editSet',uiT('Edit group','Ubah kelompok'),item.id)+deskButton('deleteSet',uiT('Delete group','Hapus kelompok'),item.id,'danger-link')+'</div></details>':
       '<small>'+I('lock-keyhole',12)+' Internal note · Team only</small><p>'+E(item.text)+'</p><small>'+E(item.who)+' · '+E(item.createdAt?whenText(item.createdAt):item.time)+'</small>')+'</article>';
 }
@@ -157,11 +161,17 @@ function addTimelineResults(add){
   }
 }
 function switchWithinWorkspace(id){
-  const page=U.page;
+  const page=U.page,keepChat=desk.singleChat;
   const target=chat(id);
   if(target&&archived(target))U.tab='Arsip';
   openChat(id);
-  if(page!=='inbox')go(page);
+  if(page!=='inbox'){
+    desk.singleChat=keepChat;
+    U.page=page;
+    updateJumpLocation(null);
+    saveUIState();
+    render();
+  }
 }
 function switchChatPicker(){
   const curId=active()?.id;
