@@ -1,4 +1,4 @@
-# Sela v0.9.0 · Team workspace
+# Sela v0.9.1 · Team workspace
 
 [Read the product plan](../PRODUCT_PLAN.md) · [Run the shared service](#run-a-local-review) · [Practice recovery](./RECOVERY.md)
 
@@ -19,6 +19,12 @@ Each account space is a label for work associated with a personal number. Sela d
 7. The owner can record a manual send or failure. A failed attempt can be reviewed again. These are self-reports. Sela cannot verify delivery or prevent duplicate manual sends on different devices.
 
 Search covers contacts, account names, messages, imported sender names, filenames, tasks, group titles and handover notes. Search respects the current account and inbox filters and returns up to 50 work matches. Chat and task links require sign-in and current access. Use **Activity** for the last 100 account events and filter by employee.
+
+## Manage employee access
+
+Grant the first administrator role from the server with `python -m team.store grant-admin alya` after creating the employee. In **Accounts → Manage employees**, issue invite codes, begin password resets, sign out employees across devices and review recent access changes. Codes expire after 24 hours. The employee enters the code at sign-in to set a passphrase. Issuing a new code invalidates the previous one. Resetting a passphrase revokes every session immediately.
+
+Administrators manage employee accounts. The owner of each space grants access to that space. Review how many spaces an employee owns before offboarding. Disabling an owner freezes those spaces and removes their grants.
 
 ## Work from the task queue
 
@@ -50,9 +56,9 @@ Run `python3 -m team.preview Sela-preview.html` from the repository root and ope
 
 ## Run a local review
 
-If upgrading from v0.7.0, stop the service and back up the SQLite database before starting this version. Initialization upgrades the chats table to allow group chats without phone numbers. Keep a copy of the old database for rollback.
+Before upgrading, make a backup with the version that is currently running. If upgrading from v0.7.0, stop the service and back up the SQLite database before starting this version. Initialization upgrades the chats table to allow group chats without phone numbers. Keep a copy of the old database for rollback.
 
-Use Python 3.12 with SQLite and OpenSSL scrypt support. From the repository root on `review/v0.9.0` run the following commands.
+Use Python 3.12 with SQLite and OpenSSL scrypt support. From the repository root on `review/v0.9.1` run the following commands.
 
 ```sh
 python3 -m venv .venv
@@ -60,10 +66,11 @@ python3 -m venv .venv
 python -m pip install -r team/requirements.txt
 python -m team.store add alya --name "Alya Ramadhan"
 python -m team.store add rani --name "Rani Wijaya"
-python -m uvicorn team.server:create_app --factory --host 127.0.0.1 --port 8000
+python -m team.store grant-admin alya
+SELA_ORIGIN=http://127.0.0.1:8109 python -m uvicorn team.server:create_app --factory --host 127.0.0.1 --port 8109
 ```
 
-Choose individual passphrases of 12–256 characters when prompted. Open [the team inbox](http://127.0.0.1:8000/) in two different browser profiles. Tabs in one profile share a session. Sign in as Alya in one and Rani in the other. Active tabs refresh every five seconds and when they regain focus.
+Choose individual passphrases of 12–256 characters when prompted. Open [the team inbox](http://127.0.0.1:8109/) in two different browser profiles. Tabs in one profile share a session. Sign in as Alya in one and Rani in the other. Active tabs refresh every five seconds and when they regain focus.
 
 ### Administration
 
@@ -78,9 +85,11 @@ Resetting a passphrase ends the employee's sessions. Disabling an employee also 
 
 ### Service health and recovery
 
-The readiness endpoint `GET /health/ready` returns 204 when the employee and task tables can be read, or 503 on a database error. This check does not measure write availability. Use the [backup, verification and restore commands](./RECOVERY.md) before upgrades. Set up encrypted storage and off-host backups separately.
+The readiness endpoint `GET /health/ready` returns 204 when the employee, task and access audit tables can be read, or 503 on a database error. This check does not measure write availability. Use the [backup, verification and restore commands](./RECOVERY.md) before upgrades. Set up encrypted storage and off-host backups separately.
 
 ## Deployment limits
+
+Use the [private staging instructions](./STAGING.md) for the TLS proxy, service and hourly backup timer.
 
 GitHub Pages serves static files only. A cross-device test needs a private server reachable by both devices. Set `SELA_ORIGIN` to the exact HTTPS origin without a trailing slash and use a TLS reverse proxy preserving the original Host header. Keep Uvicorn on loopback. The service uses hashed passphrases and session tokens, eight-hour HTTP-only cookies, secure cookies on HTTPS, same-origin checks and server-side membership checks.
 

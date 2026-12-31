@@ -7,6 +7,7 @@ import tempfile
 from contextlib import closing
 from pathlib import Path
 
+from .attachments import media_type
 from .store import BASE, DEFAULT_DB
 
 
@@ -45,6 +46,17 @@ def check(db):
         raise ValueError("SQLite integrity check failed")
     if db.execute("PRAGMA foreign_key_check").fetchone():
         raise ValueError("Workspace references are broken")
+    if db.execute("""SELECT 1 FROM message_sources s JOIN messages m ON m.id=s.message
+                     WHERE s.chat!=m.chat OR m.kind!='shared' LIMIT 1""").fetchone():
+        raise ValueError("A selected message has an invalid source")
+    for filename, mime, content in db.execute(
+        """SELECT filename,mime,content FROM messages
+           WHERE filename IS NOT NULL OR mime IS NOT NULL OR content IS NOT NULL"""
+    ):
+        if not filename or not mime or mime != media_type(content):
+            raise ValueError(
+                "An attachment is missing or has an invalid file type or size"
+            )
     for table in ("bundles", "tasks"):
         # These links live inside JSON, outside SQLite's foreign key checks.
         if db.execute(f"""SELECT 1 FROM {table} AS entry
@@ -84,6 +96,8 @@ def snapshot(source, destination):
             with copy:
                 copy.execute("DELETE FROM sessions")
                 copy.execute("DELETE FROM failures")
+                # Keep required resets and pending invites, but invalidate any issued code.
+                copy.execute("UPDATE enrollments SET digest=NULL,expires=0")
         verify(staging)
         # Atomic create, even if another operator started the same job concurrently.
         os.link(staging, target)
@@ -121,9 +135,7 @@ def main():
                 else args.source
             )
             snapshot(source, args.to)
-            print(
-                "Verified copy created without active sessions. The active database is unchanged."
-            )
+            print("Verified copy created with sessions and one-time codes invalidated.")
     except (OSError, ValueError, sqlite3.Error) as error:
         parser.error(str(error))
 

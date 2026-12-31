@@ -64,3 +64,21 @@ CREATE TABLE IF NOT EXISTS message_sources (
 CREATE INDEX IF NOT EXISTS task_owner_due ON tasks(assignee,done,deadline,id);
 CREATE INDEX IF NOT EXISTS task_due ON tasks(done,deadline,id);
 CREATE INDEX IF NOT EXISTS task_chat_due ON tasks(chat,done,deadline,assignee);
+
+CREATE TABLE IF NOT EXISTS administrators (
+    employee TEXT PRIMARY KEY REFERENCES employees
+);
+CREATE TABLE IF NOT EXISTS enrollments (
+    employee TEXT PRIMARY KEY REFERENCES employees,
+    purpose TEXT NOT NULL CHECK(purpose IN ('invite','reset')),
+    digest BLOB UNIQUE,
+    expires INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS access_events (
+    seq INTEGER PRIMARY KEY,
+    actor TEXT REFERENCES employees,
+    employee TEXT NOT NULL REFERENCES employees,
+    line TEXT REFERENCES lines,
+    action TEXT NOT NULL,
+    created INTEGER NOT NULL
+);

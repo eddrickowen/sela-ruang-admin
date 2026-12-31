@@ -67,6 +67,7 @@ function reset() {
   data = chat = null;
   buffers.clear();
   queue.reset();
+  employeeAdmin.clear();
   activityFilter = accountId = draftId = '';
   $('#app').classList.remove('panel', 'thread');
   selection.clear();
@@ -77,6 +78,9 @@ function reset() {
   $('#app').hidden = true;
   $('#login').hidden = false;
   $('#credentials').reset();
+  $('#credentials').hidden = false;
+  $('#activate-employee').reset();
+  $('#activate-employee').hidden = true;
   $('#search').value = '';
   for (const id of [
     'chats',
@@ -156,7 +160,11 @@ async function refresh(background = false) {
     $('#app').classList.remove('panel');
   }
   if (scope && !lineOf(scope)) scope = '';
-  if (!chat && screen !== 'accounts' && screen !== 'new-chat') screen = 'work';
+  if (screen === 'employees' && !data.admin) {
+    screen = 'work';
+    employeeAdmin.clear();
+  }
+  if (!chat && !['accounts', 'new-chat', 'employees'].includes(screen)) screen = 'work';
   $('#login').hidden = true;
   $('#app').hidden = false;
   $('#app').classList.toggle('thread', !!id);
@@ -340,7 +348,7 @@ function mode() {
     kind = form.elements.kind.value;
   form.elements.body.value = buffers.get(bufferKey(kind)) || '';
   if (kind !== 'shared') form.elements.file.value = '';
-  form.elements.file.hidden = form.elements.file.disabled = kind !== 'shared';
+  form.elements.file.hidden = form.elements.file.disabled = kind !== 'shared' || !data.uploads;
   form.querySelector('button').textContent = {
     note: 'Add note',
     draft: 'Save draft',
@@ -458,7 +466,7 @@ function accounts() {
       l.owner === data.me
         ? `<form id="grant" class="card"><h3>Manage access</h3>
        <select name="employee" aria-label="Employee" required><option value="">Choose an employee</option>${data.people
-         .filter((p) => p.id !== data.me)
+         .filter((p) => p.id !== data.me && p.enabled)
          .map((p) => option(p.id, p.name + ' · ' + p.login))
          .join('')}</select>
        <select name="permission" aria-label="Permission" required>${Object.entries(roles)
@@ -471,6 +479,7 @@ function accounts() {
     }</div>`
     : '';
   return (
+    (data.admin ? button('employees', 'Manage employees', '', 'employee-entry') : '') +
     header +
     `<form id="line" class="card"><h3>New private account space</h3>
     <p>Give your personal number a label. Only you can see this space until you add colleagues. No WhatsApp login or automatic sync.</p>
@@ -499,6 +508,7 @@ function panel() {
   const title = {
     work: 'Chat work',
     accounts: 'Accounts & access',
+    employees: 'Employees & access',
     'new-chat': 'New work chat',
     handover: 'Hand over work',
     bundle: 'Group messages',
@@ -530,6 +540,7 @@ function panel() {
   }
   let body = '';
   if (screen === 'accounts') body = accounts();
+  else if (screen === 'employees') body = employeeAdmin.render();
   else if (screen === 'new-chat') {
     body = `<form id="new"><label>Account<select name="line" required>${data.lines
       .filter(writable)
@@ -604,6 +615,7 @@ function importPanel(form) {
     account = currentLine(),
     people = team(account);
   SelaImport.mount(form, {
+    uploads: data.uploads,
     chatName: chat.name,
     account: account.name + ' · ' + (chat.phone ? '+' + chat.phone : 'WhatsApp group'),
     audience: people.map((p) => p.name + ' (' + p.login + ')'),
@@ -660,6 +672,7 @@ function newInfo() {
     : 'Choose an account first.';
 }
 function show(screenName) {
+  if (screen === 'employees' && screenName !== screen) employeeAdmin.clear();
   screen = screenName;
   $('#app').classList.add('panel');
   panel();
@@ -669,6 +682,7 @@ function show(screenName) {
   });
 }
 function closePanel() {
+  employeeAdmin.clear();
   screen = 'work';
   $('#app').classList.remove('panel');
   panel();
@@ -677,6 +691,27 @@ async function submit(form) {
   const body = Object.fromEntries(new FormData(form));
   let result;
   switch (form.id) {
+    case 'activate-employee':
+      if (body.password !== body.repeat) throw new Error('The passphrases do not match.');
+      await api('/api/activate', { code: body.code.trim(), password: body.password });
+      activationMode(false);
+      notice('Passphrase set. Sign in with your employee login.');
+      return;
+    case 'invite-employee':
+      await employeeAdmin.mutate('invite', body, body.name);
+      return;
+    case 'reset-employee': {
+      const target = employeeAdmin.resetTarget;
+      await employeeAdmin.mutate('employee', { employee: target.id, action: 'code' }, target.name);
+      return;
+    }
+    case 'offboard':
+      await employeeAdmin.mutate('employee', {
+        employee: employeeAdmin.confirmation.id,
+        action: 'disable',
+      });
+      notice('Employee offboarded.');
+      return;
     case 'credentials':
       await api('/api/login', body);
       form.reset();
@@ -755,6 +790,51 @@ async function submit(form) {
   await refresh();
 }
 async function act(key, id) {
+  if (key === 'show-activation' || key === 'hide-activation') {
+    activationMode(key === 'show-activation');
+    return;
+  }
+  if (key === 'employees') {
+    await employeeAdmin.open();
+    return;
+  }
+  if (key === 'copy-employee-code') {
+    await navigator.clipboard.writeText(employeeAdmin.code.code);
+    notice('One-time code copied.');
+    return;
+  }
+  if (key === 'hide-employee-code' || key === 'cancel-offboard') {
+    employeeAdmin.code = employeeAdmin.confirmation = employeeAdmin.resetTarget = null;
+    panel();
+    $('#invite-employee input').focus();
+    return;
+  }
+  if (key === 'employee-code' || key === 'review-offboard' || key === 'employee-sign-out') {
+    const employee = employeeAdmin.directory.employees.find((p) => p.id === id);
+    if (!employee) return;
+    if (key === 'employee-code' && employee.enabled) {
+      employeeAdmin.confirmation = employeeAdmin.code = null;
+      employeeAdmin.resetTarget = employee;
+      panel();
+      $('#reset-employee [data-act=cancel-offboard]').focus();
+    } else if (key === 'review-offboard') {
+      employeeAdmin.resetTarget = employeeAdmin.code = null;
+      employeeAdmin.confirmation = employee;
+      panel();
+      $('#offboard [data-act=cancel-offboard]').focus();
+    } else {
+      await employeeAdmin.mutate(
+        'employee',
+        {
+          employee: id,
+          action: key === 'employee-code' ? 'code' : 'sign-out',
+        },
+        employee.name,
+      );
+      if (key === 'employee-sign-out') notice('All sessions were signed out.');
+    }
+    return;
+  }
   if (key === 'logout') {
     await api('/api/logout', {});
     route();
@@ -819,6 +899,10 @@ async function act(key, id) {
     return refresh();
   }
   if (key === 'close') {
+    if (screen === 'employees') {
+      show('accounts');
+      return;
+    }
     if (screen === 'edit-task') {
       show('work');
       focusItem('t-' + editTaskId);

@@ -1,0 +1,14 @@
+{
+	admin off
+	auto_https disable_redirects
+	skip_install_trust
+}
+
+{$SELA_ORIGIN} {
+	bind {$SELA_BIND:127.0.0.1}
+	tls internal
+	request_body {
+		max_size 5300000
+	}
+	reverse_proxy {$SELA_UPSTREAM:127.0.0.1:8109}
+}

@@ -16,9 +16,12 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
+from .attachments import MAX_ATTACHMENT, media_type
+from .employee_admin import is_admin, register_employee_routes
 from .store import (
     BASE,
     DEFAULT_DB,
+    audit_access,
     connection,
     initialize,
     now,
@@ -187,9 +190,11 @@ def references(db, cid, refs):
     return json.dumps(unique)
 
 
-def upload(data):
+def upload(data, allowed):
     if not data.file and not data.filename:
         return None, None
+    if not allowed:
+        raise HTTPException(403, "New attachments are disabled for this workspace.")
     if (
         (isinstance(data, Message) and data.kind != "shared")
         or not data.file
@@ -202,19 +207,13 @@ def upload(data):
         binary = base64.b64decode(data.file, validate=True)
     except ValueError:
         raise HTTPException(422, "Invalid file") from None
-    for prefix, mime in [
-        (b"\x89PNG\r\n\x1a\n", "image/png"),
-        (b"\xff\xd8\xff", "image/jpeg"),
-        (b"%PDF-", "application/pdf"),
-    ]:
-        if binary.startswith(prefix):
-            return binary, mime
-    if binary.startswith(b"RIFF") and binary[8:12] == b"WEBP":
-        return binary, "image/webp"
-    raise HTTPException(422, "Choose a JPEG, PNG, WebP or PDF of up to 3 MB.")
+    mime = media_type(binary)
+    if mime is None:
+        raise HTTPException(422, "Choose a JPEG, PNG, WebP or PDF of up to 3 MB.")
+    return binary, mime
 
 
-def save_selection(db, me, chat, selection):
+def save_selection(db, me, chat, selection, uploads):
     """Commit only reviewed entries, including any linked group, in one transaction."""
     cid, line = chat["id"], chat["line"]
     members = db.execute(
@@ -230,9 +229,9 @@ def save_selection(db, me, chat, selection):
     ids = []
     added = total = 0
     for item in selection.items:
-        binary, mime = upload(item)
+        binary, mime = upload(item, uploads)
         total += len(binary or b"")
-        if total > 3 * 1024**2:
+        if total > MAX_ATTACHMENT:
             raise HTTPException(413, "Choose up to 3 MB of attachments in total.")
         # Fingerprint selected content only, never an employee's original export.
         identity = json.dumps(
@@ -312,6 +311,10 @@ def create_app(db_path=None, origin=None):
         raise ValueError(
             "Set SELA_ORIGIN to the exact HTTPS site origin or local loopback origin"
         )
+    upload_setting = os.environ.get("SELA_UPLOADS", "on")
+    if upload_setting not in ("on", "off"):
+        raise ValueError("SELA_UPLOADS must be on or off")
+    uploads = upload_setting == "on"
     cookie = "__Host-sela" if secure else "sela_local"
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -333,6 +336,7 @@ def create_app(db_path=None, origin=None):
         response.headers.update(
             {
                 "Cache-Control": "no-store",
+                **({"Strict-Transport-Security": "max-age=86400"} if secure else {}),
                 "X-Content-Type-Options": "nosniff",
                 "Referrer-Policy": "no-referrer",
                 "Content-Security-Policy": response.headers.get(
@@ -357,6 +361,7 @@ def create_app(db_path=None, origin=None):
             ) as db:
                 db.execute("SELECT id FROM employees LIMIT 1").fetchone()
                 db.execute("SELECT id FROM tasks LIMIT 1").fetchone()
+                db.execute("SELECT seq FROM access_events LIMIT 1").fetchone()
         except sqlite3.Error:
             return Response(status_code=503)
         return Response(status_code=204)
@@ -372,6 +377,10 @@ def create_app(db_path=None, origin=None):
     @app.get("/queue.js")
     def queue_script():
         return FileResponse(WEB / "queue.js", media_type="text/javascript")
+
+    @app.get("/employees.js")
+    def employee_script():
+        return FileResponse(WEB / "employees.js", media_type="text/javascript")
 
     @app.get("/app.js")
     def script():
@@ -404,6 +413,8 @@ def create_app(db_path=None, origin=None):
             raise HTTPException(409, "Your session changed. Reload the workspace.")
         return person["id"]
 
+    register_employee_routes(app, path, user)
+
     @app.post("/api/login")
     def login(req: Request, data: Login, response: Response):
         login_name = data.login.lower()
@@ -419,7 +430,9 @@ def create_app(db_path=None, origin=None):
             ):
                 raise HTTPException(429, "Wait five minutes before trying again.")
             person = db.execute(
-                "SELECT * FROM employees WHERE login=? AND enabled", (login_name,)
+                """SELECT * FROM employees e WHERE login=? AND enabled AND NOT EXISTS (
+                    SELECT 1 FROM enrollments WHERE employee=e.id)""",
+                (login_name,),
             ).fetchone()
             candidate = password_hash(
                 data.password, person["salt"] if person else bytes(16)
@@ -477,6 +490,8 @@ def create_app(db_path=None, origin=None):
             result = {
                 "workday": day_start(at),
                 "me": me,
+                "admin": is_admin(db, me),
+                "uploads": uploads,
                 "people": people,
                 "lines": lines,
                 "chats": [],
@@ -586,6 +601,7 @@ def create_app(db_path=None, origin=None):
             if data.permission in ("none", "read"):
                 return_work(db, lid, me, target)
             record(db, me, lid, f"Changed {member['name']} access to {data.permission}")
+            audit_access(db, f"Set space access to {data.permission}", me, target, lid)
             return {"ok": True}
 
     @app.post("/api/lines/{lid}/chats")
@@ -632,7 +648,7 @@ def create_app(db_path=None, origin=None):
         with connection(path, True) as db:
             me = user(db, req)
             chat = conversation(db, me, cid, "work")
-            return save_selection(db, me, chat, data)
+            return save_selection(db, me, chat, data, uploads)
 
     @app.post("/api/chats/{cid}/messages")
     def message(req: Request, cid: Id, data: Message):
@@ -641,7 +657,7 @@ def create_app(db_path=None, origin=None):
             chat = conversation(
                 db, me, cid, "draft" if data.kind == "draft" else "work"
             )
-            binary, mime = upload(data)
+            binary, mime = upload(data, uploads)
             old = db.execute(
                 "SELECT * FROM messages WHERE author=? AND nonce=?", (me, data.nonce)
             ).fetchone()

@@ -6,6 +6,13 @@ This project follows [Semantic Versioning](https://semver.org/) (`v0.x.y` during
 
 ## [Unreleased]
 
+## [v0.9.1] — Employee administration and private staging
+
+- Add administrator-only employee invitations, passphrase resets, session revocation, offboarding and access activity.
+- Keep employee administration independent of chat, search, task and attachment permissions.
+- Add private HTTPS staging, a switch for new uploads and an hourly verified snapshot timer.
+- Invalidate one-time codes in backups and verify attachment envelopes alongside linked work.
+
 ## [v0.9.0] — Shared task queue and recovery review
 
 - Document the [path to a company pilot](./PRODUCT_PLAN.md), feature gaps and release checks.

@@ -1,0 +1,18 @@
+[Unit]
+Description=Verify and snapshot Sela staging
+
+[Service]
+Type=oneshot
+User=sela
+Group=sela
+WorkingDirectory=/opt/sela-staging
+EnvironmentFile=/etc/sela/staging.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/bin/sh /opt/sela-staging/team/deploy/backup.sh /opt/sela-staging/.venv/bin/python
+StateDirectory=sela-staging
+StateDirectoryMode=0700
+UMask=0077
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true

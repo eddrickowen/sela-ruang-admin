@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="/team.css" />
     <script src="/import.js" defer></script>
     <script src="/queue.js" defer></script>
+    <script src="/employees.js" defer></script>
     <script src="/app.js" defer></script>
   </head>
   <body>
@@ -30,7 +31,42 @@
             maxlength="256"
         /></label>
         <button class="primary">Sign in</button>
+        <button type="button" data-act="show-activation">Use an invite or reset code</button>
         <small>Sela never asks for your WhatsApp code or password.</small>
+      </form>
+      <form id="activate-employee" class="signin-card" hidden>
+        <img width="44" height="44" src="/sela.svg" alt="Sela" />
+        <h1>Set your passphrase</h1>
+        <p>Enter the one-time code from your administrator.</p>
+        <label
+          >One-time code<input
+            name="code"
+            autocomplete="off"
+            autocapitalize="none"
+            spellcheck="false"
+            required
+            maxlength="43"
+        /></label>
+        <label
+          >New passphrase<input
+            name="password"
+            type="password"
+            autocomplete="new-password"
+            required
+            minlength="12"
+            maxlength="256"
+        /></label>
+        <label
+          >Repeat passphrase<input
+            name="repeat"
+            type="password"
+            autocomplete="new-password"
+            required
+            minlength="12"
+            maxlength="256"
+        /></label>
+        <button class="primary">Set passphrase</button>
+        <button type="button" data-act="hide-activation">Back to sign in</button>
       </form>
     </main>
     <main id="app" hidden>

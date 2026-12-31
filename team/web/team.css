@@ -181,7 +181,7 @@ form,
   min-width: 0;
   align-content: start;
 }
-#credentials {
+:is(#credentials, .signin-card) {
   width: min(370px, 100%);
   padding: 30px;
   background: var(--surface);
@@ -189,10 +189,10 @@ form,
   border-radius: 20px;
   gap: 18px;
 }
-#credentials h1 {
+:is(#credentials, .signin-card) h1 {
   font-size: 23px;
 }
-#credentials p {
+:is(#credentials, .signin-card) p {
   margin-top: -10px;
 }
 #app {
@@ -942,4 +942,18 @@ details.source[open] > * + * {
   #chats {
     min-height: 130px;
   }
+}
+
+.employee-entry {
+  width: 100%;
+  margin-bottom: 14px;
+}
+.enrollment-code {
+  border-color: var(--accent);
+}
+#issued-code {
+  font-family: ui-monospace, monospace;
+}
+.danger {
+  color: var(--danger, #ff999d);
 }

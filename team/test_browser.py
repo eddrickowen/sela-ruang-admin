@@ -15,7 +15,7 @@ import uvicorn
 from playwright.sync_api import expect, sync_playwright
 
 from team.server import create_app
-from team.store import provision
+from team.store import connection, provision
 
 
 def walkthrough(browser, url, users, pictures):
@@ -426,6 +426,75 @@ def queue_walkthrough(browser, url, users, pictures):
         b.close()
 
 
+def employee_walkthrough(browser, url, pictures):
+    admin = browser.new_page(viewport={"width": 1158, "height": 900})
+    worker = browser.new_page(viewport={"width": 320, "height": 700}, has_touch=True)
+    errors = []
+    for page in (admin, worker):
+        page.set_default_timeout(8000)
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(url)
+
+    def sign_in(page, login, password):
+        page.fill("#credentials [name=login]", login)
+        page.fill("#credentials [name=password]", password)
+        page.click("#credentials button.primary")
+        expect(page.locator("#app")).to_be_visible(timeout=8000)
+
+    def enter_code(code, password):
+        worker.click("[data-act=show-activation]")
+        worker.fill("#activate-employee [name=code]", code)
+        worker.fill("#activate-employee [name=password]", password)
+        worker.fill("#activate-employee [name=repeat]", password)
+        worker.click("#activate-employee button.primary")
+        expect(worker.locator("#credentials")).to_be_visible()
+        expect(worker.locator("#notice")).to_contain_text("Passphrase set")
+
+    try:
+        sign_in(admin, "dimas", "test-only credential")
+        admin.locator("nav footer [data-act=accounts]").click()
+        admin.click("[data-act=employees]")
+        admin.fill("#invite-employee [name=name]", "Nina Administrasi")
+        admin.fill("#invite-employee [name=login]", "nina")
+        admin.click("#invite-employee button")
+        code = admin.locator("#issued-code").input_value()
+        admin.click("[data-act=hide-employee-code]")
+        enter_code(code, "test passphrase for Nina")
+        sign_in(worker, "nina", "test passphrase for Nina")
+        expect(worker.locator("#chats")).to_contain_text(
+            "Create a private account space"
+        )
+        worker.locator("nav footer [data-act=accounts]").click()
+        expect(worker.locator("[data-act=employees]")).to_have_count(0)
+        admin.click("#panel-title [data-act=close]")
+        admin.click("[data-act=employees]")
+        row = admin.locator(".employee").filter(has_text="Nina Administrasi")
+        expect(row).to_contain_text("1 active session")
+        admin.set_viewport_size({"width": 320, "height": 700})
+        for node in admin.locator("#panel, #panel-title, .employee, body").all():
+            assert node.evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+        if pictures:
+            admin.screenshot(path=pictures / "employee-admin-phone.png")
+        admin.set_viewport_size({"width": 1158, "height": 900})
+        if pictures:
+            admin.screenshot(path=pictures / "employee-admin-desktop.png")
+        row.locator("[data-act=employee-code]").click()
+        admin.locator("#reset-employee button.danger").click()
+        reset = admin.locator("#issued-code").input_value()
+        admin.click("[data-act=hide-employee-code]")
+        expect(worker.locator("#credentials")).to_be_visible(timeout=11500)
+        enter_code(reset, "replacement passphrase for Nina")
+        sign_in(worker, "nina", "replacement passphrase for Nina")
+        row.locator("[data-act=review-offboard]").click()
+        admin.locator("#offboard button.danger").click()
+        expect(row).to_contain_text("Offboarded")
+        expect(worker.locator("#credentials")).to_be_visible(timeout=11500)
+        assert not errors, errors
+    finally:
+        admin.close()
+        worker.close()
+
+
 def zoom_checks(pw, url, pictures):
     """Exercise seeded work at the actual browser zoom, including the pane breakpoints."""
     for percent in (80, 90, 100, 110, 125, 150, 175, 200):
@@ -558,8 +627,10 @@ def main():
         app = create_app(path, url)
         users = {
             k: provision(path, k, k.title(), "test-only credential")
-            for k in ("alya", "rani")
+            for k in ("alya", "rani", "dimas")
         }
+        with connection(path, True) as db:
+            db.execute("INSERT INTO administrators VALUES(?)", (users["dimas"],))
         server = uvicorn.Server(uvicorn.Config(app, log_level="error"))
         thread = threading.Thread(
             target=server.run, kwargs={"sockets": [sock]}, daemon=True
@@ -575,6 +646,7 @@ def main():
                 walkthrough(browser, url, users, pictures)
                 import_walkthrough(browser, url, users, pictures)
                 queue_walkthrough(browser, url, users, pictures)
+                employee_walkthrough(browser, url, pictures)
                 browser.close()
                 if args.zoom:
                     zoom_checks(pw, url, pictures)

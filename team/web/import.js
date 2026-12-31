@@ -97,7 +97,7 @@ const SelaImport = (() => {
     });
   }
 
-  function mount(root, { chatName, account, audience, onShare, example = '' }) {
+  function mount(root, { chatName, account, audience, onShare, uploads = true, example = '' }) {
     const $ = (q) => root.querySelector(q);
     const size = 18;
     let items = [],
@@ -234,11 +234,11 @@ const SelaImport = (() => {
       <div class="choices">${rows()
         .map(
           (i) => `<div class="review-row">${describe(items[i])}
-        <div class="attach-slot" data-file="${i}"></div></div>`,
+        ${uploads ? `<div class="attach-slot" data-file="${i}"></div>` : ''}</div>`,
         )
         .join('')}</div>
       <div class="import-end">${alertBox}<div class="row">${option('edit', 'Back')}${option('share', 'Share ' + countText(selected.size), true)}</div></div>`);
-      rows().forEach(attachment);
+      if (uploads) rows().forEach(attachment);
     }
     function attachment(i) {
       const file = files.get(i);

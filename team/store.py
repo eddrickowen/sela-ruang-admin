@@ -15,6 +15,9 @@ BASE = Path(__file__).resolve().parent
 DEFAULT_DB = Path.home() / ".local" / "share" / "sela" / "workspace.sqlite3"
 
 
+LOGIN_PATTERN = r"^[a-zA-Z0-9_.@-]{2,100}$"
+
+
 def uid():
     return secrets.token_hex(16)
 
@@ -83,10 +86,7 @@ def initialize(path):
 
 def provision(path, login, name, password):
     login = login.lower()
-    if (
-        not re.fullmatch(r"[a-z0-9_.@-]{2,100}", login)
-        or not 1 <= len(name.strip()) <= 80
-    ):
+    if not re.fullmatch(LOGIN_PATTERN, login) or not 1 <= len(name.strip()) <= 80:
         raise ValueError("Check login and display name")
     if not 12 <= len(password) <= 256:
         raise ValueError("Use a unique passphrase of 12 to 256 characters")
@@ -119,7 +119,14 @@ def return_work(db, line, owner, employee):
     )
 
 
-def disable(db, employee):
+def audit_access(db, action, actor, employee, line=None):
+    db.execute(
+        "INSERT INTO access_events(actor,employee,line,action,created) VALUES(?,?,?,?,?)",
+        (actor, employee, line, action, now()),
+    )
+
+
+def disable(db, employee, actor=None):
     # Freeze spaces owned by departing employees. A personal number cannot be transferred.
     for grant in db.execute(
         """SELECT line,owner FROM grants JOIN lines ON line=lines.id
@@ -132,17 +139,20 @@ def disable(db, employee):
         (employee, employee),
     )
     db.execute("UPDATE employees SET enabled=0 WHERE id=?", (employee,))
+    db.execute("DELETE FROM enrollments WHERE employee=?", (employee,))
+    db.execute("DELETE FROM administrators WHERE employee=?", (employee,))
+    audit_access(db, "Offboarded employee", actor, employee)
     db.execute("DELETE FROM sessions WHERE employee=?", (employee,))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Manage Sela employees on the server")
-    parser.add_argument("operation", choices=["add", "disable", "reset"])
+    parser.add_argument("operation", choices=["add", "disable", "reset", "grant-admin"])
     parser.add_argument("login", type=str.lower)
     parser.add_argument("--name")
     args = parser.parse_args()
     path = initialize(os.environ.get("SELA_DB", DEFAULT_DB))
-    if args.operation != "disable":
+    if args.operation in ("add", "reset"):
         secret = getpass.getpass("Employee passphrase: ")
         if not 12 <= len(secret) <= 256 or secret != getpass.getpass(
             "Repeat passphrase: "
@@ -155,17 +165,33 @@ if __name__ == "__main__":
     else:
         with connection(path, True) as db:
             person = db.execute(
-                "SELECT id FROM employees WHERE login=?", (args.login,)
+                "SELECT id,enabled FROM employees WHERE login=?", (args.login,)
             ).fetchone()
             if not person:
                 parser.error("Unknown employee")
             if args.operation == "disable":
                 disable(db, person["id"])
+            elif args.operation == "grant-admin":
+                if (
+                    not person["enabled"]
+                    or db.execute(
+                        "SELECT 1 FROM enrollments WHERE employee=?", (person["id"],)
+                    ).fetchone()
+                ):
+                    parser.error("An administrator must have an active employee login")
+                db.execute(
+                    "INSERT OR IGNORE INTO administrators VALUES(?)", (person["id"],)
+                )
+                audit_access(db, "Granted administrator access", None, person["id"])
             else:
+                if not person["enabled"]:
+                    parser.error("Use an active employee login")
                 salt = secrets.token_bytes(16)
                 db.execute(
                     "UPDATE employees SET salt=?,verifier=? WHERE login=?",
                     (salt, password_hash(secret, salt), args.login),
                 )
+                db.execute("DELETE FROM enrollments WHERE employee=?", (person["id"],))
+                audit_access(db, "Reset passphrase from server", None, person["id"])
             db.execute("DELETE FROM sessions WHERE employee=?", (person["id"],))
             db.execute("DELETE FROM failures WHERE login=?", (args.login,))

@@ -250,6 +250,227 @@ class SharedWorkspace(unittest.TestCase):
             snapshot(damaged, destination)
         self.assertFalse(destination.exists())
 
+    def test_employee_administration_and_recovery(self):
+        path = "/api/admin"
+        update = path + "/employee"
+        with connection(self.path, True) as db:
+            db.execute("INSERT INTO administrators VALUES(?)", (self.third,))
+        self.assertEqual(self.a.get(path).status_code, 403)
+        self.assertEqual(self.c.get(self.url).status_code, 404)
+        self.assertEqual(
+            self.c.post(
+                f"/api/lines/{self.line}/access",
+                json={"employee": self.third, "permission": "draft"},
+            ).status_code,
+            404,
+        )
+        self.assertEqual(
+            self.a.post(
+                path + "/invite",
+                json={"name": "Nina", "login": "Nina"},
+            ).status_code,
+            403,
+        )
+        invite = {"name": "Nina", "login": "Nina"}
+        code = self.c.post(path + "/invite", json=invite).json()["code"]
+        self.assertEqual(self.c.post(path + "/invite", json=invite).status_code, 409)
+        directory = self.c.get(path).json()
+        nina = next(e["id"] for e in directory["employees"] if e["login"] == "nina")
+        self.assertNotIn(code, str(directory))
+        origin = "https://team.test"
+        with TestClient(
+            self.app, base_url=origin, headers={"Origin": origin}
+        ) as recruit:
+            fields = {"code": code, "password": "fictional credential for Nina"}
+            with patch("team.employee_admin.now", return_value=now() + 86401):
+                self.assertEqual(
+                    recruit.post("/api/activate", json=fields).status_code, 400
+                )
+            replacement = self.c.post(
+                update, json={"employee": nina, "action": "code"}
+            ).json()["code"]
+            self.assertEqual(
+                recruit.post("/api/activate", json=fields).status_code, 400
+            )
+            self.post(recruit, "/api/activate", **{**fields, "code": replacement})
+            self.assertEqual(
+                recruit.post(
+                    "/api/activate", json={**fields, "code": replacement}
+                ).status_code,
+                400,
+            )
+            login = {"login": "nina", "password": fields["password"]}
+            self.post(recruit, "/api/login", **login)
+            self.assertEqual(recruit.get(self.url).status_code, 404)
+            self.assertEqual(recruit.get(path).status_code, 403)
+            with TestClient(
+                self.app, base_url=origin, headers={"Origin": origin}
+            ) as device:
+                self.post(device, "/api/login", **login)
+                self.post(self.c, update, employee=nina, action="sign-out")
+                for client in (recruit, device):
+                    self.assertEqual(client.get("/api/workspace").status_code, 401)
+            self.post(recruit, "/api/login", **login)
+            reset = self.c.post(
+                update, json={"employee": nina, "action": "code"}
+            ).json()["code"]
+            self.assertEqual(recruit.get("/api/workspace").status_code, 401)
+            self.assertEqual(recruit.post("/api/login", json=login).status_code, 401)
+            self.grant("work")
+            attach = self.post(
+                self.a,
+                self.url + "/messages",
+                kind="shared",
+                body="Package ready",
+                nonce=uid(),
+                filename="label.pdf",
+                file=base64.b64encode(b"%PDF-test").decode(),
+            )
+            backup = self.path.with_name("access-backup.sqlite3")
+            snapshot(self.path, backup)
+            self.post(self.c, update, employee=self.other, action="disable")
+            self.assertEqual(self.b.get("/api/files/" + attach).status_code, 401)
+            restored = self.path.with_name("access-restored.sqlite3")
+            snapshot(backup, restored)
+            restored_app = create_app(restored, origin)
+            with TestClient(
+                restored_app, base_url=origin, headers={"Origin": origin}
+            ) as cold:
+                self.assertEqual(
+                    cold.post(
+                        "/api/activate", json={**fields, "code": reset}
+                    ).status_code,
+                    400,
+                )
+                self.assertEqual(cold.post("/api/login", json=login).status_code, 401)
+                # Reapply the known offboarding before allowing anyone onto the restored service.
+                with connection(restored, True) as db:
+                    disable(db, self.other)
+                self.assertEqual(
+                    cold.post(
+                        "/api/login",
+                        json={"login": "rani", "password": "test-only credential"},
+                    ).status_code,
+                    401,
+                )
+                self.post(
+                    cold, "/api/login", login="alya", password="test-only credential"
+                )
+                self.assertEqual(cold.get("/api/files/" + attach).content, b"%PDF-test")
+                self.assertEqual(cold.get(self.url).json()["messages"][0]["id"], attach)
+            self.post(
+                recruit,
+                "/api/activate",
+                code=reset,
+                password="replacement passphrase for Nina",
+            )
+            self.assertEqual(recruit.post("/api/login", json=login).status_code, 401)
+            self.post(
+                recruit,
+                "/api/login",
+                login="nina",
+                password="replacement passphrase for Nina",
+            )
+            self.post(self.c, update, employee=nina, action="disable")
+            self.assertEqual(recruit.get("/api/workspace").status_code, 401)
+        event_actions = {e["action"] for e in self.c.get(path).json()["events"]}
+        self.assertTrue(
+            {
+                "Issued invite code",
+                "Set passphrase",
+                "Required passphrase reset",
+                "Signed out all sessions",
+                "Offboarded employee",
+                "Set space access to work",
+            }
+            <= event_actions
+        )
+        self.assertEqual(
+            self.c.post(
+                update, json={"employee": self.third, "action": "disable"}
+            ).status_code,
+            403,
+        )
+
+    def test_space_roles_and_upload_switch(self):
+        payload = {"body": "Ready", "kind": "draft", "nonce": uid()}
+        file = {
+            "kind": "shared",
+            "body": "Label",
+            "nonce": uid(),
+            "filename": "label.pdf",
+            "file": base64.b64encode(b"%PDF-test").decode(),
+        }
+        self.grant("read")
+        self.assertEqual(self.b.get(self.url).status_code, 200)
+        self.assertEqual(
+            self.b.post(
+                self.url + "/messages", json={**payload, "kind": "note"}
+            ).status_code,
+            403,
+        )
+        self.grant("work")
+        self.assertEqual(
+            self.b.post(self.url + "/messages", json=payload).status_code, 403
+        )
+        self.post(
+            self.b,
+            self.url + "/messages",
+            **{**payload, "kind": "note", "nonce": uid()},
+        )
+        self.grant("draft")
+        draft = self.post(self.b, self.url + "/messages", **payload)
+        self.assertEqual(
+            self.b.post(
+                f"/api/drafts/{draft}/confirm", json={"result": "sent manually"}
+            ).status_code,
+            403,
+        )
+        self.post(self.a, f"/api/drafts/{draft}/confirm", result="sent manually")
+        accepted = self.post(self.a, self.url + "/messages", **file)
+        origin = "https://team.test"
+        with patch.dict("os.environ", {"SELA_UPLOADS": "off"}):
+            paused_app = create_app(self.path, origin)
+        with TestClient(
+            paused_app,
+            base_url=origin,
+            headers={"Origin": origin, "X-Sela-Employee": self.me},
+            cookies=self.a.cookies,
+        ) as paused:
+            self.assertFalse(paused.get("/api/workspace").json()["uploads"])
+            self.assertEqual(
+                paused.post(
+                    self.url + "/messages", json={**file, "nonce": uid()}
+                ).status_code,
+                403,
+            )
+            self.assertEqual(
+                paused.post(
+                    self.url + "/imports",
+                    json={
+                        "items": [
+                            self.sample(filename=file["filename"], file=file["file"])
+                        ],
+                        "audience": [self.me, self.other],
+                    },
+                ).status_code,
+                403,
+            )
+            self.assertEqual(paused.get("/api/files/" + accepted).content, b"%PDF-test")
+            self.post(
+                paused,
+                self.url + "/messages",
+                kind="shared",
+                body="Text still works",
+                nonce=uid(),
+            )
+        self.grant("none")
+        self.assertEqual(self.b.get("/api/files/" + accepted).status_code, 404)
+        with connection(self.path, True) as db:
+            db.execute("UPDATE messages SET content=NULL WHERE id=?", (accepted,))
+        with self.assertRaisesRegex(ValueError, "attachment"):
+            verify(self.path)
+
     def test_selection_is_atomic_and_scoped(self):
         url = self.url + "/imports"
         item = self.sample()
