@@ -17,6 +17,18 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 from .attachments import MAX_ATTACHMENT, media_type
+from .daily_work import (
+    INBOX_FILTERS,
+    INBOX_JOIN,
+    VISIBLE,
+    InboxView,
+    close_request_update,
+    draft_for,
+    notify,
+    register_daily_routes,
+    save_draft,
+    update_count,
+)
 from .employee_admin import is_admin, register_employee_routes
 from .store import (
     BASE,
@@ -60,7 +72,7 @@ class Line(Input):
 class Search(Input):
     query: Label
     line: Id | None = None
-    view: Literal["all", "mine", "incoming"] = "all"
+    view: InboxView = "all"
 
 
 class Grant(Input):
@@ -79,6 +91,7 @@ class Message(Input):
     nonce: Id
     filename: Label | None = None
     file: str | None = Field(default=None, max_length=4 * 1024 * 1024)
+    buffer_version: int | None = Field(default=None, ge=0)
 
 
 class SelectedMessage(Input):
@@ -146,8 +159,10 @@ def row(db, query, *args):
     return dict(item)
 
 
-def rows(db, query, *args):
-    return [dict(item) for item in db.execute(query, args)]
+def rows(db, query, *args, params=None):
+    return [
+        dict(item) for item in db.execute(query, args if params is None else params)
+    ]
 
 
 def access(db, me, line, need="read"):
@@ -382,6 +397,10 @@ def create_app(db_path=None, origin=None):
     def employee_script():
         return FileResponse(WEB / "employees.js", media_type="text/javascript")
 
+    @app.get("/daily.js")
+    def daily_script():
+        return FileResponse(WEB / "daily.js", media_type="text/javascript")
+
     @app.get("/app.js")
     def script():
         return FileResponse(WEB / "app.js", media_type="text/javascript")
@@ -409,11 +428,13 @@ def create_app(db_path=None, origin=None):
         ).fetchone()
         if person is None:
             raise HTTPException(401, "Sign in to your team workspace.")
-        if req.method == "POST" and req.headers.get("X-Sela-Employee") != person["id"]:
+        expected = req.headers.get("X-Sela-Employee")
+        if (req.method == "POST" or expected is not None) and expected != person["id"]:
             raise HTTPException(409, "Your session changed. Reload the workspace.")
         return person["id"]
 
     register_employee_routes(app, path, user)
+    register_daily_routes(app, path, user, conversation)
 
     @app.post("/api/login")
     def login(req: Request, data: Login, response: Response):
@@ -496,6 +517,7 @@ def create_app(db_path=None, origin=None):
                 "lines": lines,
                 "chats": [],
                 "activity": [],
+                "updates": update_count(db, me),
             }
             for line in lines:
                 lid = line["id"]
@@ -505,20 +527,20 @@ def create_app(db_path=None, origin=None):
                 result["chats"].extend(
                     rows(
                         db,
-                        """SELECT c.*,
+                        f"""SELECT c.*,
+                    coalesce(p.favorite,0) AS favorite,coalesce(p.pinned,0) AS pinned,
+                    coalesce(p.archived,0) AS archived,
+                    (SELECT count(*) FROM messages m WHERE m.chat=c.id AND m.author!=:me
+                       AND m.rowid>coalesce(seen.rowid,0)) AS unread,
                     (SELECT count(*) FROM tasks WHERE chat=c.id AND done=0) AS open_tasks,
-                    (SELECT count(*) FROM tasks WHERE chat=c.id AND done=0 AND assignee=?) AS my_tasks,
-                    (SELECT count(*) FROM tasks WHERE chat=c.id AND done=0 AND deadline<?) AS overdue,
-                    (SELECT count(*) FROM tasks WHERE chat=c.id AND done=0 AND deadline<? AND assignee=?) AS my_overdue,
+                    (SELECT count(*) FROM tasks WHERE chat=c.id AND done=0 AND assignee=:me) AS my_tasks,
+                    (SELECT count(*) FROM tasks WHERE chat=c.id AND done=0 AND deadline<:at) AS overdue,
+                    (SELECT count(*) FROM tasks WHERE chat=c.id AND done=0 AND deadline<:at AND assignee=:me) AS my_overdue,
                     (SELECT substr(body,1,100) FROM messages WHERE chat=c.id ORDER BY rowid DESC LIMIT 1) AS preview,
                     (SELECT recipient FROM transfers WHERE chat=c.id AND status='pending') AS pending,
                     (SELECT max(seq) FROM events WHERE chat=c.id) AS latest
-                    FROM chats c WHERE line=?""",
-                        me,
-                        at,
-                        at,
-                        me,
-                        lid,
+                    FROM chats c {INBOX_JOIN} WHERE line=:line""",
+                        params={"me": me, "at": at, "line": lid},
                     )
                 )
                 result["activity"].extend(
@@ -541,14 +563,9 @@ def create_app(db_path=None, origin=None):
             )
             hits = rows(
                 db,
-                """WITH visible AS (
-                SELECT c.id FROM chats c JOIN lines l ON c.line=l.id
-                WHERE (l.owner=? OR EXISTS(SELECT 1 FROM grants g WHERE g.line=l.id AND g.employee=?))
-                AND (? IS NULL OR l.id=?)
-                AND (?='all' OR (?='mine' AND (c.owner=? OR EXISTS(
-                    SELECT 1 FROM tasks WHERE chat=c.id AND done=0 AND assignee=?)))
-                OR (?='incoming' AND EXISTS(
-                    SELECT 1 FROM transfers WHERE chat=c.id AND recipient=? AND status='pending')))
+                f"""WITH visible AS (
+                SELECT c.id FROM chats c JOIN lines l ON c.line=l.id {INBOX_JOIN}
+                WHERE {VISIBLE} AND (:line IS NULL OR l.id=:line) AND ({INBOX_FILTERS[data.view]})
             ), candidates AS (
                 SELECT 'message' kind,m.chat,m.id,coalesce(s.sender||' · ','')||m.body label,m.filename
                 FROM messages m JOIN visible v ON m.chat=v.id LEFT JOIN message_sources s ON s.message=m.id
@@ -557,20 +574,9 @@ def create_app(db_path=None, origin=None):
                 UNION ALL SELECT 'handover',h.chat,h.id,h.note,NULL FROM transfers h JOIN visible v ON h.chat=v.id
             )
             SELECT kind,chat,id,substr(label,1,150) label,filename FROM candidates
-            WHERE instr(fold(label),?) OR instr(fold(filename),?)
+            WHERE instr(fold(label),:query) OR instr(fold(filename),:query)
             ORDER BY kind,chat,id LIMIT 51""",
-                me,
-                me,
-                data.line,
-                data.line,
-                data.view,
-                data.view,
-                me,
-                me,
-                data.view,
-                me,
-                data.query.casefold(),
-                data.query.casefold(),
+                params={"me": me, "line": data.line, "query": data.query.casefold()},
             )
             return {"items": hits[:50], "more": len(hits) > 50}
 
@@ -597,6 +603,14 @@ def create_app(db_path=None, origin=None):
             if data.permission != "none":
                 db.execute(
                     "INSERT INTO grants VALUES(?,?,?)", (lid, target, data.permission)
+                )
+            if data.permission != "draft":
+                # Retain a version tombstone so an old browser can't restore removed text
+                # if the employee later gets reply access again.
+                db.execute(
+                    """UPDATE reply_buffers SET body='',version=version+1
+                    WHERE employee=? AND chat IN (SELECT id FROM chats WHERE line=?)""",
+                    (target, lid),
                 )
             if data.permission in ("none", "read"):
                 return_work(db, lid, me, target)
@@ -634,6 +648,9 @@ def create_app(db_path=None, origin=None):
                     WHERE m.chat=? ORDER BY m.rowid""",
                 cid,
             )
+            role = access(db, me, chat["line"])
+            if role in ("owner", "draft"):
+                chat["reply_buffer"] = draft_for(db, me, cid)
             for key in ("tasks", "bundles", "transfers"):
                 chat[key] = rows(
                     db, f"SELECT * FROM {key} WHERE chat=? ORDER BY rowid DESC", cid
@@ -671,6 +688,13 @@ def create_app(db_path=None, origin=None):
                 ) != (cid, data.body, data.kind, data.filename, binary):
                     raise HTTPException(409, "This request has already been used.")
                 return {"id": old["id"]}
+            if data.buffer_version is not None:
+                if data.kind != "draft":
+                    raise HTTPException(422, "Only replies use a saved reply buffer.")
+                draft = draft_for(db, me, cid)
+                if draft["version"] != data.buffer_version:
+                    raise HTTPException(409, "Your reply changed on another device.")
+                save_draft(db, me, cid, "", data.buffer_version)
             db.execute(
                 """INSERT INTO messages(id,chat,author,body,kind,created,filename,mime,content,nonce)
                 VALUES(?,?,?,?,?,?,?,?,?,?)""",
@@ -693,6 +717,11 @@ def create_app(db_path=None, origin=None):
                 "draft": "Prepared a reply",
             }
             record(db, me, chat["line"], action[data.kind], cid)
+            if data.kind == "draft":
+                owner = row(db, "SELECT owner FROM lines WHERE id=?", chat["line"])[
+                    "owner"
+                ]
+                notify(db, owner, me, cid, "reply ready", mid)
             return {"id": mid}
 
     @app.get("/api/files/{mid}")
@@ -748,6 +777,7 @@ def create_app(db_path=None, origin=None):
                 ),
             )
             record(db, me, chat["line"], "Assigned a follow-up", cid)
+            notify(db, data.assignee, me, cid, "task assigned", tid)
             return {"id": tid}
 
     @app.post("/api/tasks/query")
@@ -785,6 +815,8 @@ def create_app(db_path=None, origin=None):
                 else "Edited a task"
             )
             record(db, me, chat["line"], action, chat["id"])
+            if data.assignee != task["assignee"]:
+                notify(db, data.assignee, me, chat["id"], "task assigned", tid)
             return {"ok": True}
 
     @app.post("/api/tasks/{tid}")
@@ -835,6 +867,7 @@ def create_app(db_path=None, origin=None):
             except sqlite3.IntegrityError:
                 raise HTTPException(409, "A handover is already pending.") from None
             record(db, me, chat["line"], "Requested handover", cid)
+            notify(db, data.recipient, me, cid, "handover requested", xid)
             return {"id": xid}
 
     @app.post("/api/transfers/{xid}")
@@ -861,6 +894,11 @@ def create_app(db_path=None, origin=None):
                 )
             db.execute("UPDATE transfers SET status=? WHERE id=?", (data.outcome, xid))
             record(db, me, chat["line"], "Handover " + data.outcome, cid)
+            close_request_update(db, xid)
+            recipient = (
+                ticket["recipient"] if data.outcome == "cancelled" else ticket["sender"]
+            )
+            notify(db, recipient, me, cid, "handover " + data.outcome, xid)
             return {"ok": True}
 
     @app.post("/api/drafts/{mid}/confirm")
@@ -869,7 +907,9 @@ def create_app(db_path=None, origin=None):
         with connection(path, True) as db:
             me = user(db, req)
             draft = row(
-                db, "SELECT chat,receipt FROM messages WHERE id=? AND kind='draft'", mid
+                db,
+                "SELECT chat,receipt,author FROM messages WHERE id=? AND kind='draft'",
+                mid,
             )
             chat = conversation(db, me, draft["chat"], "owner")
             if draft["receipt"] != data.previous or data.previous == data.result:
@@ -878,6 +918,8 @@ def create_app(db_path=None, origin=None):
             record(
                 db, me, chat["line"], "Owner reported reply " + data.result, chat["id"]
             )
+            if data.result == "failed":
+                notify(db, draft["author"], me, chat["id"], "reply failed", mid)
             return {"ok": True}
 
     return app

@@ -82,3 +82,32 @@ CREATE TABLE IF NOT EXISTS access_events (
     action TEXT NOT NULL,
     created INTEGER NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS inbox_preferences (
+    employee TEXT NOT NULL REFERENCES employees,
+    chat TEXT NOT NULL REFERENCES chats,
+    seen TEXT REFERENCES messages,
+    favorite INTEGER NOT NULL DEFAULT 0,
+    pinned INTEGER NOT NULL DEFAULT 0,
+    archived INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY(employee,chat)
+);
+CREATE TABLE IF NOT EXISTS reply_buffers (
+    employee TEXT NOT NULL REFERENCES employees,
+    chat TEXT NOT NULL REFERENCES chats,
+    body TEXT NOT NULL,
+    version INTEGER NOT NULL,
+    PRIMARY KEY(employee,chat)
+);
+CREATE TABLE IF NOT EXISTS employee_updates (
+    id INTEGER PRIMARY KEY,
+    recipient TEXT NOT NULL REFERENCES employees,
+    actor TEXT NOT NULL REFERENCES employees,
+    chat TEXT NOT NULL REFERENCES chats,
+    kind TEXT NOT NULL,
+    target TEXT NOT NULL,
+    created INTEGER NOT NULL,
+    seen INTEGER NOT NULL DEFAULT 0,
+    dismissed INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS updates_recipient ON employee_updates(recipient,dismissed,seen,id);

@@ -32,7 +32,8 @@ const queue = {
     $('#queue-count').classList.toggle('due', overdue > 0);
     $('#queue-count').title = 'Your tasks in the selected accounts';
     $('#task-filters').hidden = !this.active;
-    $('.tabs').hidden = this.active;
+    $('.inbox-shortcuts').hidden = this.active;
+    $('#inbox-views').hidden = this.active;
     const search = $('#search');
     search.placeholder = this.active
       ? 'Search tasks, people or files'

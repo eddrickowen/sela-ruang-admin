@@ -6,6 +6,13 @@ This project follows [Semantic Versioning](https://semver.org/) (`v0.x.y` during
 
 ## [Unreleased]
 
+## [v0.9.2] — Daily inbox and handover
+
+- Persist unread positions, favorites, pins and archived chats for each employee.
+- Save private reply drafts across devices with conflict review and retry after connection loss.
+- Add personal updates for assignments, replies and handover decisions, plus incoming, sent and history queues.
+- Preserve personal inbox state and draft data in verified backups.
+
 ## [v0.9.1] — Employee administration and private staging
 
 - Add administrator-only employee invitations, passphrase resets, session revocation, offboarding and access activity.

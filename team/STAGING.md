@@ -1,6 +1,6 @@
 # Private staging
 
-Use the v0.9.1 review branch and sample records for the pilot rehearsal. The service uses one SQLite database on one host. Deploy the [systemd units and Caddy config](deploy/) on a Linux staging machine reachable through the company VPN or private network.
+Use the v0.9.2 review branch and sample records for the pilot rehearsal. The service uses one SQLite database on one host. Deploy the [systemd units and Caddy config](deploy/) on a Linux staging machine reachable through the company VPN or private network.
 
 ## Prepare the service
 

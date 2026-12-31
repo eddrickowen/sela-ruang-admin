@@ -10,6 +10,7 @@
     <script src="/import.js" defer></script>
     <script src="/queue.js" defer></script>
     <script src="/employees.js" defer></script>
+    <script src="/daily.js" defer></script>
     <script src="/app.js" defer></script>
   </head>
   <body>
@@ -77,6 +78,11 @@
           <button type="button" data-act="logout">Sign out</button>
         </header>
         <section id="profile"></section>
+        <div class="daily-actions">
+          <button data-act="updates">Updates <span id="updates-count"></span></button>
+          <button data-act="handovers">Handovers</button>
+        </div>
+        <p id="connection" role="status" hidden>Connection lost. Keep this tab open to retry.</p>
         <div class="filters">
           <div class="workspace-switch" role="group" aria-label="Workspace view">
             <button data-act="show-chats" aria-pressed="true">Chats</button>
@@ -104,9 +110,18 @@
               <option value="done">Completed</option>
             </select>
           </div>
-          <div class="tabs">
+          <div class="tabs inbox-shortcuts">
             <button data-act="all">All</button><button data-act="mine">My work</button
             ><button data-act="incoming">Incoming</button>
+          </div>
+          <div id="inbox-views">
+            <label class="visually-hidden" for="chat-view">Chat view</label>
+            <select id="chat-view">
+              <option value="" disabled>More views</option>
+              <option value="unread">Unread</option>
+              <option value="favorites">Favorites</option>
+              <option value="archived">Archived</option>
+            </select>
           </div>
         </div>
         <div id="chats" class="scroll"></div>

@@ -471,6 +471,136 @@ class SharedWorkspace(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "attachment"):
             verify(self.path)
 
+    def test_daily_inbox_and_updates_are_private_and_permission_checked(self):
+        self.grant("draft")
+        messages = self.url + "/messages"
+        first = self.post(
+            self.a, messages, kind="shared", body="Delivery label", nonce=uid()
+        )
+        second = self.post(
+            self.a, messages, kind="shared", body="Delivery confirmation", nonce=uid()
+        )
+        self.assertEqual(self.b.get("/api/workspace").json()["chats"][0]["unread"], 2)
+        self.assertEqual(self.a.get("/api/workspace").json()["chats"][0]["unread"], 0)
+        self.post(self.b, self.url + "/seen", message=second)
+        self.post(self.b, self.url + "/seen", message=first)
+        self.assertEqual(self.b.get("/api/workspace").json()["chats"][0]["unread"], 0)
+        self.post(self.b, self.url + "/preferences", setting="favorite", enabled=True)
+        self.post(self.b, self.url + "/preferences", setting="pinned", enabled=True)
+        self.post(self.b, self.url + "/preferences", setting="archived", enabled=True)
+        self.assertEqual(self.a.get("/api/workspace").json()["chats"][0]["archived"], 0)
+        self.assertEqual(self.b.get("/api/workspace").json()["chats"][0]["pinned"], 1)
+        for view, count in [("archived", 2), ("all", 0), ("favorites", 0)]:
+            hits = self.b.post(
+                "/api/search", json={"query": "Delivery", "view": view}
+            ).json()["items"]
+            self.assertEqual(len(hits), count)
+
+        task = self.post(
+            self.a,
+            self.url + "/tasks",
+            title="Verify label",
+            deadline=now() + 3600,
+            assignee=self.other,
+            refs=[first],
+        )
+        transfer = self.request()
+        self.assertEqual(self.b.get("/api/workspace").json()["updates"], 2)
+        self.assertEqual(self.a.get("/api/workspace").json()["updates"], 0)
+        notices = self.b.get("/api/updates").json()
+        self.assertEqual({n["target"] for n in notices}, {task, transfer})
+        ticket = next(n for n in notices if n["target"] == transfer)
+        self.assertEqual(
+            self.a.post(
+                "/api/updates/state", json={"action": "dismiss", "id": ticket["id"]}
+            ).status_code,
+            404,
+        )
+        self.assertEqual(self.a.get("/api/handovers").json()[0]["id"], transfer)
+        self.assertEqual(self.b.get("/api/handovers").json()[0]["status"], "pending")
+        self.assertEqual(self.c.get("/api/handovers").json(), [])
+        self.post(self.b, f"/api/transfers/{transfer}", outcome="accepted")
+        self.assertEqual(
+            self.a.get("/api/updates").json()[0]["kind"], "handover accepted"
+        )
+        self.assertEqual(self.b.get("/api/workspace").json()["updates"], 1)
+        self.post(self.b, "/api/updates/state", action="dismiss", id=ticket["id"])
+        self.post(self.b, "/api/updates/state", action="read-all")
+        self.assertEqual(len(self.b.get("/api/updates").json()), 1)
+        self.assertEqual(self.b.get("/api/workspace").json()["updates"], 0)
+        self.grant("none")
+        self.assertEqual(self.b.get("/api/updates").json(), [])
+        self.assertEqual(self.b.get("/api/handovers").json(), [])
+        self.assertEqual(
+            self.b.post(self.url + "/seen", json={"message": second}).status_code, 404
+        )
+
+    def test_reply_buffer_survives_another_session_and_rejects_stale_publication(self):
+        self.grant("draft")
+        path = self.url + "/reply-buffer"
+        initial = {"body": "Private work in progress", "version": 0}
+        self.assertEqual(self.b.post(path, json=initial).json()["version"], 1)
+        self.assertEqual(self.a.get(self.url).json()["reply_buffer"]["body"], "")
+        self.assertEqual(self.c.get(self.url).status_code, 404)
+        restored = self.path.with_name("draft-snapshot.sqlite3")
+        snapshot(self.path, restored)
+        verify(restored)
+        origin = "https://team.test"
+        with TestClient(
+            create_app(restored, origin),
+            base_url=origin,
+            headers={"Origin": origin, "X-Sela-Employee": self.other},
+        ) as other_device:
+            self.post(
+                other_device,
+                "/api/login",
+                login="rani",
+                password="test-only credential",
+            )
+            self.assertEqual(
+                other_device.get(self.url).json()["reply_buffer"]["body"],
+                initial["body"],
+            )
+        self.assertEqual(self.b.post(path, json=initial).json()["version"], 1)
+        self.assertEqual(
+            self.b.post(path, json={"body": "A new version", "version": 1}).json()[
+                "version"
+            ],
+            2,
+        )
+        payload = {
+            "body": "A new version",
+            "kind": "draft",
+            "nonce": uid(),
+            "buffer_version": 1,
+        }
+        self.assertEqual(
+            self.b.post(self.url + "/messages", json=payload).status_code, 409
+        )
+        self.assertEqual(self.a.get(self.url).json()["messages"], [])
+        payload["buffer_version"] = 2
+        mid = self.post(self.b, self.url + "/messages", **payload)
+        self.assertEqual(
+            self.b.get(self.url).json()["reply_buffer"], {"body": "", "version": 3}
+        )
+        self.assertEqual(self.post(self.b, self.url + "/messages", **payload), mid)
+        self.assertEqual(len(self.a.get("/api/updates").json()), 1)
+        self.post(self.a, f"/api/drafts/{mid}/confirm", result="failed")
+        self.assertEqual(self.b.get("/api/updates").json()[0]["kind"], "reply failed")
+        self.post(self.b, path, body="Keep this private", version=3)
+        self.grant("work")
+        chat = self.b.get(self.url).json()
+        self.assertNotIn("reply_buffer", chat)
+        self.assertEqual(self.b.post(path, json=initial).status_code, 403)
+        self.grant("draft")
+        self.assertEqual(self.b.get(self.url).json()["reply_buffer"]["body"], "")
+        self.assertEqual(
+            self.b.post(
+                path, json={"body": "Keep this private", "version": 4}
+            ).status_code,
+            409,
+        )
+
     def test_selection_is_atomic_and_scoped(self):
         url = self.url + "/imports"
         item = self.sample()

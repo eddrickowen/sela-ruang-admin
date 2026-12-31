@@ -1,4 +1,4 @@
-# Sela v0.9.1 · Team workspace
+# Sela v0.9.2 · Team workspace
 
 [Read the product plan](../PRODUCT_PLAN.md) · [Run the shared service](#run-a-local-review) · [Practice recovery](./RECOVERY.md)
 
@@ -19,6 +19,13 @@ Each account space is a label for work associated with a personal number. Sela d
 7. The owner can record a manual send or failure. A failed attempt can be reviewed again. These are self-reports. Sela cannot verify delivery or prevent duplicate manual sends on different devices.
 
 Search covers contacts, account names, messages, imported sender names, filenames, tasks, group titles and handover notes. Search respects the current account and inbox filters and returns up to 50 work matches. Chat and task links require sign-in and current access. Use **Activity** for the last 100 account events and filter by employee.
+
+## Run a shift
+
+- In **Chat work**, favorite, pin or archive a conversation for your own inbox. **More views** includes unread, favorites and archived chats. The archive count shows the number of chats with unread messages. A handover can still appear in **Incoming** when you’ve archived the chat. Conversations from earlier versions start without a saved read position.
+- **Updates** shows task assignments, handover decisions, replies for review and failed reply reports. Open, dismiss or mark updates read for your own account. Links recheck current access. The panel shows up to 100 updates.
+- **Handovers** shows your incoming and sent requests and history. Open a request to check its note, open tasks and any shared replies still waiting for the account owner. Acceptance transfers the work. A personal reply draft stays with its author.
+- In **Reply draft**, **Saved privately** means your text is available on your other signed-in devices. Use **Share for review** to make it visible to colleagues. When two devices edit a reply, compare the saved version before choosing one. If you go offline, keep the tab open until it can reconnect and save. The number owner still sends the reply in WhatsApp.
 
 ## Manage employee access
 
@@ -46,7 +53,7 @@ Administrators manage employee accounts. The owner of each space grants access t
 | Prepare replies | Save a proposed customer reply for review |
 | Account owner | Manage access, update any task, review proposed replies and record manual outcomes |
 
-Removing work access cancels affected pending transfers and returns open responsibilities to the owner. Revoked links and attachment requests are rejected by the server. Already copied or downloaded content cannot be recalled. The employee directory is visible to signed-in employees. Unsaved composer text is separated by chat and message type, held in tab memory and cleared at sign-out or reload.
+Removing work access cancels affected pending transfers and returns open responsibilities to the owner. Revoked links and attachment requests are rejected by the server. Already copied or downloaded content cannot be recalled. The employee directory is visible to signed-in employees. Unsaved notes and pasted messages stay in the tab until shared. Only the reply composer autosaves across devices.
 
 ## Standalone import preview
 
@@ -58,7 +65,7 @@ Run `python3 -m team.preview Sela-preview.html` from the repository root and ope
 
 Before upgrading, make a backup with the version that is currently running. If upgrading from v0.7.0, stop the service and back up the SQLite database before starting this version. Initialization upgrades the chats table to allow group chats without phone numbers. Keep a copy of the old database for rollback.
 
-Use Python 3.12 with SQLite and OpenSSL scrypt support. From the repository root on `review/v0.9.1` run the following commands.
+Use Python 3.12 with SQLite and OpenSSL scrypt support. From the repository root on `review/v0.9.2` run the following commands.
 
 ```sh
 python3 -m venv .venv
@@ -109,4 +116,4 @@ python -m playwright install chromium
 python -m team.test_browser --zoom --artifacts /tmp/sela-team-review
 ```
 
-The tests create disposable employees and a temporary database. Browser checks use separate desktop and touch sessions, exercise handover, access revocation, task search, editing conflicts and reopening, and inspect the WhatsApp link without opening it. The zoom pass uses Chromium profiles at 80%, 90%, 100%, 110%, 125%, 150%, 175% and 200%.
+The tests create disposable employees and a temporary database. Browser checks use separate desktop and touch sessions, exercise handover, access revocation, task search, editing conflicts, offline reply recovery and reopening, and inspect the WhatsApp link without opening it. The zoom pass uses Chromium profiles at 80%, 90%, 100%, 110%, 125%, 150%, 175% and 200%.

@@ -66,6 +66,11 @@ function reset() {
   clearTimeout(searchTimer);
   data = chat = null;
   buffers.clear();
+  replies.clear();
+  daily.lists = {};
+  daily.marking = null;
+  daily.handoverView = 'incoming';
+  $('#connection').hidden = true;
   queue.reset();
   employeeAdmin.clear();
   activityFilter = accountId = draftId = '';
@@ -101,15 +106,37 @@ async function api(path, payload) {
         headers: { 'Content-Type': 'application/json', 'X-Sela-Employee': data?.me || '' },
         body: JSON.stringify(payload),
       }
-    : {};
-  const response = await fetch(path, opts);
+    : data && path !== '/api/workspace'
+      ? { headers: { 'X-Sela-Employee': data.me } }
+      : {};
+  const employee = data?.me;
+  let response;
+  try {
+    response = await fetch(path, { ...opts, signal: AbortSignal.timeout(12000) });
+  } catch {
+    if (data) $('#connection').hidden = false;
+    throw new Error('Connection lost. Try again when you’re online.');
+  }
   if (response.status === 401) {
-    if (data) reset();
+    if (data && employee === data.me) reset();
     else if (path === '/api/login') $('#credentials').elements.password.value = '';
   }
   const result = await response.json().catch(() => ({}));
-  if (!response.ok)
-    throw new Error(result.detail || 'Unable to complete that action. Refresh and try again.');
+  if (
+    response.status === 409 &&
+    result.detail === 'Your session changed. Reload the workspace.' &&
+    data &&
+    employee === data.me
+  )
+    reset();
+  if (!response.ok) {
+    const error = new Error(
+      result.detail || 'Unable to complete that action. Refresh and try again.',
+    );
+    error.status = response.status;
+    if (data && response.status >= 500) $('#connection').hidden = false;
+    throw error;
+  }
   return result;
 }
 function route(id = '', task = '') {
@@ -131,7 +158,23 @@ async function refresh(background = false) {
   }
   const previous = data;
   const available = next.chats.some((c) => c.id === id);
-  if (background && JSON.stringify(next) === JSON.stringify(data)) return;
+  $('#connection').hidden = true;
+  if (background && JSON.stringify(next) === JSON.stringify(data)) {
+    if (available && chat?.id === id && $('#compose')?.elements.kind.value === 'draft') {
+      const current = await api('/api/chats/' + id);
+      if (token !== refreshId) return;
+      replies.sync(current);
+    }
+    const panelName = screen;
+    if (
+      ['updates', 'handovers'].includes(panelName) &&
+      (await daily.load(panelName)) &&
+      token === refreshId &&
+      panelName === screen
+    )
+      panel();
+    return;
+  }
   let detail = null;
   if (available) detail = await api('/api/chats/' + id);
   if (token !== refreshId) return;
@@ -147,7 +190,9 @@ async function refresh(background = false) {
   }
   data = next;
   chat = detail;
+  replies.sync(detail);
   if (accessChanged) {
+    replies.prune();
     for (const key of buffers.keys()) {
       const [cid, kind] = key.split('/');
       const l = lineOf(data.chats.find((c) => c.id === cid)?.line);
@@ -164,7 +209,8 @@ async function refresh(background = false) {
     screen = 'work';
     employeeAdmin.clear();
   }
-  if (!chat && !['accounts', 'new-chat', 'employees'].includes(screen)) screen = 'work';
+  if (!chat && !['accounts', 'new-chat', 'employees', 'updates', 'handovers'].includes(screen))
+    screen = 'work';
   $('#login').hidden = true;
   $('#app').hidden = false;
   $('#app').classList.toggle('thread', !!id);
@@ -174,7 +220,9 @@ async function refresh(background = false) {
   sidebar();
   const keep = background && same && !accessChanged;
   thread(keep);
-  if (!keep || !$('#panel form') || ['work', 'activity'].includes(screen)) panel();
+  if (['updates', 'handovers'].includes(screen)) {
+    if ((await daily.load(screen)) && token === refreshId) panel();
+  } else if (!keep || !$('#panel form') || ['work', 'activity'].includes(screen)) panel();
   if (screen === 'edit-task' && $('#follow')) {
     const form = $('#follow');
     const changed =
@@ -182,6 +230,7 @@ async function refresh(background = false) {
     $('#new-version').hidden = !changed;
     form.querySelector('button.primary').disabled = changed;
   }
+  if (!tid && !background && screen === 'work') daily.seen({ force: true }).catch(() => {});
   if (tid && !background && chat && screen === 'work') {
     if (!chat.tasks.some((t) => t.id === tid)) notice('This task is unavailable.');
     else {
@@ -194,6 +243,11 @@ function sidebar() {
   const term = $('#search').value.trim().toLowerCase();
   const inbox = data.chats.filter((c) => !scope || c.line === scope);
   queue.controls(inbox);
+  $('#updates-count').textContent = data.updates || '';
+  const archiveUnread = inbox.filter((c) => c.archived && c.unread).length;
+  $('#chat-view option[value=archived]').textContent =
+    'Archived' + (archiveUnread ? ` (${archiveUnread} unread)` : '');
+  $('#chat-view').value = ['unread', 'favorites', 'archived'].includes(filter) ? filter : '';
   const revision = ++searchRevision;
   clearTimeout(searchTimer);
   $('[data-act=new-chat]').disabled = !data.lines.some(writable);
@@ -204,14 +258,18 @@ function sidebar() {
   }
   $('#chats').removeAttribute('aria-busy');
   const chats = inbox
-    .filter((c) =>
-      filter === 'mine'
-        ? c.owner === data.me || c.my_tasks
-        : filter !== 'incoming' || c.pending === data.me,
-    )
+    .filter((c) => {
+      if (filter === 'incoming') return c.pending === data.me;
+      if (filter === 'archived') return c.archived;
+      if (c.archived) return false;
+      if (filter === 'mine') return c.owner === data.me || c.my_tasks;
+      if (filter === 'unread') return c.unread;
+      if (filter === 'favorites') return c.favorite;
+      return true;
+    })
     .filter((c) => [c.phone, c.name, lineOf(c.line).name].join(' ').toLowerCase().includes(term))
-    .sort((a, b) => b.latest - a.latest);
-  for (const b of document.querySelectorAll('.tabs button'))
+    .sort((a, b) => b.pinned - a.pinned || b.latest - a.latest);
+  for (const b of document.querySelectorAll('.inbox-shortcuts button'))
     b.setAttribute('aria-pressed', b.dataset.act === filter);
   const count = inbox.filter((c) => c.pending === data.me).length;
   $('[data-act=incoming]').textContent = 'Incoming' + (count ? ' ' + count : '');
@@ -222,6 +280,7 @@ function sidebar() {
           c,
         ) => `<button type="button" data-act="chat" data-id="${c.id}" class="chat ${chat?.id === c.id ? 'selected' : ''}">
     <i class="avatar">${esc(c.name.slice(0, 1).toUpperCase())}</i><span><b>${esc(c.name)}</b>
+    ${c.unread || c.pinned || c.favorite ? `<span class="chat-flags">${c.pinned ? '<small>Pinned</small>' : ''}${c.favorite ? '<small>Favorite</small>' : ''}${c.unread ? '<small class="unread-count">' + c.unread + ' unread</small>' : ''}</span>` : ''}
     <small>${c.phone ? '' : 'Group · '}${esc(lineOf(c.line).name)} · ${esc(nameOf(c.owner))}</small>
     ${c.preview ? '<small class="preview">' + esc(c.preview) + '</small>' : ''}
     ${c.pending ? '<small class="warn">' + (c.pending === data.me ? 'Review handover' : 'Handover pending') + '</small>' : ''}
@@ -338,7 +397,11 @@ function thread(keep) {
     </select><button class="primary">Add note</button></div>
     <textarea name="body" required maxlength="5000" aria-label="Message"></textarea>
     <input type="file" name="file" aria-label="Work attachment" accept="image/png,image/jpeg,image/webp,application/pdf" hidden disabled>
-    <small id="audience"></small></form>`
+    <small id="audience"></small>
+    <div id="draft-status" hidden><small role="status"></small>
+      <details id="draft-compare" hidden><summary>Compare saved version</summary><p></p></details>
+      <div class="row wrap">${button('draft-keep', 'Keep my version')}${button('draft-use', 'Use saved version')}${button('draft-retry', 'Retry saving')}</div>
+    </div></form>`
     : '<p>View only · Ask the account owner for permission to coordinate work.</p>';
   if (writable(l)) mode();
   timeline.scrollTop = timeline.scrollHeight;
@@ -346,12 +409,15 @@ function thread(keep) {
 function mode() {
   const form = $('#compose'),
     kind = form.elements.kind.value;
-  form.elements.body.value = buffers.get(bufferKey(kind)) || '';
+  form.elements.body.value =
+    kind === 'draft' ? replies.items.get(chat.id)?.body || '' : buffers.get(bufferKey(kind)) || '';
+  $('#draft-status').hidden = kind !== 'draft';
+  form.querySelector('button.primary').disabled = false;
   if (kind !== 'shared') form.elements.file.value = '';
   form.elements.file.hidden = form.elements.file.disabled = kind !== 'shared' || !data.uploads;
   form.querySelector('button').textContent = {
     note: 'Add note',
-    draft: 'Save draft',
+    draft: 'Share for review',
     shared: 'Share with team',
   }[kind];
   form.elements.body.placeholder = {
@@ -359,13 +425,14 @@ function mode() {
     draft: 'Prepare a reply for the account owner…',
     shared: 'Paste the selected work message or add a caption…',
   }[kind];
+  const readers = team(currentLine())
+    .map((p) => p.name)
+    .join(', ');
   $('#audience').textContent =
-    'Visible to ' +
-    team(currentLine())
-      .map((p) => p.name)
-      .join(', ') +
-    '. ' +
-    (kind === 'draft' ? 'The owner sends manually in WhatsApp.' : 'Stays in Sela.');
+    kind === 'draft'
+      ? 'Shared replies will be visible to ' + readers + '. The owner sends manually in WhatsApp.'
+      : 'Visible to ' + readers + '. Stays in Sela.';
+  if (kind === 'draft') replies.paint(chat.id);
 }
 function focusItem(id) {
   const el = document.getElementById(id);
@@ -397,10 +464,14 @@ function refsHtml(ids, preview = false) {
 function handover(t) {
   const mine = t.recipient === data.me;
   const affected = chat.tasks.filter((k) => !k.done && k.assignee === t.sender);
-  return `<section class="card" id="h-${t.id}"><b class="warn">Handover · ${esc(t.status)}</b><small>${esc(nameOf(t.sender))} → ${esc(nameOf(t.recipient))}</small>
+  const awaiting = chat.messages.filter(
+    (m) => m.kind === 'draft' && m.receipt !== 'sent manually',
+  ).length;
+  return `<section class="card" id="h-${t.id}"><b class="${t.status === 'pending' ? 'warn' : t.status === 'accepted' ? 'good' : ''}">Handover · ${esc(t.status)}</b><small>${esc(nameOf(t.sender))} → ${esc(nameOf(t.recipient))}</small>
     <p>${esc(t.note)}</p>${
       t.status === 'pending'
         ? `<small>${affected.length} open task${affected.length === 1 ? '' : 's'} will move. ${esc(nameOf(currentLine().owner))} keeps control of WhatsApp.</small>
+      ${awaiting ? '<p>' + awaiting + ' shared ' + (awaiting === 1 ? 'reply still needs' : 'replies still need') + ' the account owner.</p>' : ''}
       ${affected.map((k) => '<p>' + esc(k.title) + ' · ' + when(k.deadline) + '</p>').join('')}
       <div class="row wrap">${
         mine
@@ -414,9 +485,20 @@ function handover(t) {
 }
 function workPanel() {
   const l = currentLine();
+  const inbox = data.chats.find((item) => item.id === chat.id);
+  const tools = ['favorite', 'pinned', 'archived']
+    .map((setting) => {
+      const labels = {
+        favorite: ['Add favorite', 'Remove favorite'],
+        pinned: ['Pin', 'Unpin'],
+        archived: ['Archive', 'Move to inbox'],
+      };
+      return button('preference', labels[setting][inbox[setting] ? 1 : 0], setting);
+    })
+    .join('');
   const pending = chat.transfers.find((t) => t.status === 'pending');
   const sorted = [...chat.tasks].sort((a, b) => a.done - b.done || a.deadline - b.deadline);
-  return `<div class="stack">
+  return `<div class="stack"><div class="row wrap inbox-tools">${tools}</div>
     <div><small>Responsible for follow-up</small><h2>${esc(nameOf(chat.owner))}</h2>
       <small>${esc(l.name)} · WhatsApp owner ${esc(nameOf(l.owner))}</small></div>
     <div class="row wrap">${button('activity', 'Activity')}${button('copy', 'Copy chat link', chat.id, 'compact-copy')}
@@ -508,6 +590,8 @@ function panel() {
   const title = {
     work: 'Chat work',
     accounts: 'Accounts & access',
+    updates: 'Your updates',
+    handovers: 'Handovers',
     employees: 'Employees & access',
     'new-chat': 'New work chat',
     handover: 'Hand over work',
@@ -539,7 +623,8 @@ function panel() {
     );
   }
   let body = '';
-  if (screen === 'accounts') body = accounts();
+  if (['updates', 'handovers'].includes(screen)) body = daily.panel(screen);
+  else if (screen === 'accounts') body = accounts();
   else if (screen === 'employees') body = employeeAdmin.render();
   else if (screen === 'new-chat') {
     body = `<form id="new"><label>Account<select name="line" required>${data.lines
@@ -755,6 +840,16 @@ async function submit(form) {
         throw new Error('Reopen the original chat before sharing.');
       form.dataset.nonce ||= nonce();
       const key = bufferKey(body.kind);
+      if (body.kind === 'draft') {
+        form.elements.body.readOnly = true;
+        try {
+          body.buffer_version = await replies.flush(cid);
+          await api(chatUrl() + '/messages', { ...body, nonce: form.dataset.nonce });
+        } finally {
+          form.elements.body.readOnly = false;
+        }
+        break;
+      }
       await api(chatUrl() + '/messages', { ...body, nonce: form.dataset.nonce });
       if (buffers.get(key) === body.body) buffers.delete(key);
       break;
@@ -790,6 +885,54 @@ async function submit(form) {
   await refresh();
 }
 async function act(key, id) {
+  if (['draft-keep', 'draft-use', 'draft-retry'].includes(key)) {
+    if (key === 'draft-retry') await replies.flush(chat.id);
+    else await replies.choose(chat.id, key === 'draft-keep');
+    return;
+  }
+  if (key === 'preference') {
+    const entry = data.chats.find((item) => item.id === chat.id);
+    await api(chatUrl() + '/preferences', { setting: id, enabled: !entry[id] });
+    await refresh();
+    return;
+  }
+  if (key === 'updates' || key === 'handovers') {
+    await daily.open(key);
+    return;
+  }
+  if (key === 'handover-view') {
+    daily.handoverView = id;
+    panel();
+    $('[data-act=handover-view][aria-pressed=true]').focus();
+    return;
+  }
+  if (['dismiss-update', 'read-all-updates', 'open-update'].includes(key)) {
+    const action = {
+      'dismiss-update': 'dismiss',
+      'read-all-updates': 'read-all',
+      'open-update': 'read',
+    }[key];
+    const item = daily.lists.updates.find((item) => item.id === Number(id));
+    await api(
+      '/api/updates/state',
+      action === 'read-all' ? { action } : { action, id: Number(id) },
+    );
+    if (key !== 'open-update') {
+      await refresh();
+      if (await daily.load('updates')) panel();
+      return;
+    }
+    const type = item.kind.startsWith('handover')
+      ? 'handover'
+      : item.kind.startsWith('task')
+        ? 'task'
+        : 'message';
+    return act('match', item.chat + '/' + type + '/' + item.target);
+  }
+  if (key === 'open-handover') {
+    const [cid, target] = id.split('/');
+    return act('match', cid + '/handover/' + target);
+  }
   if (key === 'show-activation' || key === 'hide-activation') {
     activationMode(key === 'show-activation');
     return;
@@ -977,7 +1120,7 @@ async function run(fn) {
     await fn();
   } catch (e) {
     notice(e.message);
-    if (data) await refresh(true).catch(() => reset());
+    if (data) await refresh(true).catch(() => {});
   } finally {
     busy = false;
   }
@@ -999,7 +1142,11 @@ document.addEventListener('input', (e) => {
   if (e.target.form?.id === 'compose') {
     const { form } = e.target;
     delete form.dataset.nonce;
-    if (e.target.name === 'body') buffers.set(bufferKey(form.elements.kind.value), e.target.value);
+    if (e.target.name === 'body') {
+      const kind = form.elements.kind.value;
+      if (kind === 'draft') replies.change(chat.id, e.target.value);
+      else buffers.set(bufferKey(kind), e.target.value);
+    }
   }
 });
 document.addEventListener('change', (e) => {
@@ -1007,6 +1154,11 @@ document.addEventListener('change', (e) => {
   if (['accounts', 'task-owner', 'task-period'].includes(el.id)) {
     if (el.id === 'accounts') scope = el.value;
     queue.page = 1;
+    $('#chats').scrollTop = 0;
+    sidebar();
+  }
+  if (el.id === 'chat-view') {
+    filter = el.value;
     $('#chats').scrollTop = 0;
     sidebar();
   }
@@ -1038,9 +1190,14 @@ async function poll() {
   if (!busy && data && !document.hidden) {
     try {
       await refresh(true);
+      if (!data) return;
+      if (screen === 'work') await daily.seen();
+      for (const [id, draft] of replies.items) {
+        if (draft.error && !draft.conflict) replies.flush(id).catch(() => {});
+      }
     } catch (e) {
-      reset();
-      notice('Workspace unavailable. Sign in again to reconnect.');
+      if (!data) notice('Sign in again to open your workspace.');
+      else $('#connection').hidden = false;
     }
   }
 }

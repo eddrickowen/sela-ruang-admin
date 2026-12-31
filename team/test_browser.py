@@ -78,7 +78,7 @@ def walkthrough(browser, url, users, pictures):
             str(Path(__file__).parents[1] / "assets/dispatch-ns-1042.webp"),
         )
         a.fill("#compose textarea", "Can you confirm the pickup for NS-1042?")
-        a.click("#compose button")
+        a.click("#compose button.primary")
         expect(a.locator(".bubble img")).to_be_visible()
         a.fill("#compose textarea", "Courier requested delivery by 4 pm.")
         a.select_option("#compose select", "draft")
@@ -88,7 +88,7 @@ def walkthrough(browser, url, users, pictures):
         expect(a.locator("#compose textarea")).to_have_value(
             "Courier requested delivery by 4 pm."
         )
-        a.click("#compose button")
+        a.click("#compose button.primary")
         expect(a.locator(".bubble")).to_have_count(2)
         for box in a.locator("[data-message]").all():
             box.check()
@@ -130,7 +130,7 @@ def walkthrough(browser, url, users, pictures):
             "#compose textarea",
             "Pickup confirmed. Your parcel will be collected by 4 pm.",
         )
-        b.click("#compose button")
+        b.click("#compose button.primary")
         expect(b.locator(".draft")).to_be_visible()
         expect(b.locator("[data-act=review-draft]")).to_have_count(0)
         shot(b, "phone")
@@ -287,7 +287,7 @@ def import_walkthrough(browser, url, users, pictures):
         expect(b.locator("#timeline img")).to_be_visible()
         b.select_option("#compose select", "draft")
         b.fill("#compose textarea", "Ready for pickup.")
-        b.click("#compose button")
+        b.click("#compose button.primary")
         expect(b.locator(".draft")).to_be_visible()
         expect(a.locator("[data-act=review-draft]")).to_be_visible(timeout=11000)
         click(a, "review-draft")
@@ -495,6 +495,128 @@ def employee_walkthrough(browser, url, pictures):
         worker.close()
 
 
+def daily_walkthrough(browser, url, users, pictures):
+    owner = browser.new_page(viewport={"width": 1250, "height": 860})
+    staff = browser.new_page(viewport={"width": 1100, "height": 810})
+    other_device = browser.new_page(viewport={"width": 1150, "height": 810})
+    errors = []
+    for page, login in ((owner, "alya"), (staff, "rani"), (other_device, "rani")):
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.set_default_timeout(8000)
+        page.goto(url)
+        page.fill("#credentials [name=login]", login)
+        page.fill("#credentials [name=password]", "test-only credential")
+        page.click("#credentials button.primary")
+        expect(page.locator("#app")).to_be_visible()
+
+    def post(page, path, data):
+        return page.evaluate("([path,body]) => api(path,body)", [path, data])
+
+    def click(page, action):
+        page.locator(f"[data-act='{action}']:visible").first.click()
+
+    def frame(page, name):
+        for node in page.locator(
+            "body, nav:visible,#panel:visible,.card:visible"
+        ).all():
+            assert node.evaluate("el=>el.scrollWidth<=el.clientWidth+1"), name
+        if pictures:
+            page.screenshot(path=pictures / (name + ".png"))
+
+    try:
+        lid = post(owner, "/api/lines", {"name": "Daily orders"})["id"]
+        line = "/api/lines/" + lid
+        post(
+            owner, line + "/access", {"employee": users["rani"], "permission": "draft"}
+        )
+        cid = post(owner, line + "/chats", {"name": "Order desk", "phone": None})["id"]
+        path = "/api/chats/" + cid
+        post(
+            owner,
+            path + "/messages",
+            {"kind": "shared", "body": "Confirm courier pickup", "nonce": "6a" * 16},
+        )
+        post(
+            owner,
+            path + "/transfers",
+            {"recipient": users["rani"], "note": "Check the label before replying."},
+        )
+        owner.evaluate("() => refresh()")
+        click(owner, "handovers")
+        owner.locator("[data-act=handover-view][data-id=sent]").click()
+        expect(owner.locator("#panel")).to_contain_text("Check the label")
+        staff.evaluate("() => refresh()")
+        staff.select_option("#chat-view", "unread")
+        expect(staff.locator(".chat").filter(has_text="Order desk")).to_contain_text(
+            "1 unread"
+        )
+        click(staff, "updates")
+        expect(staff.locator("#panel")).to_contain_text("Handover requested")
+        frame(staff, "duty-updates")
+        click(staff, "open-update")
+        expect(staff.locator(".card.highlight")).to_contain_text("Check the label")
+        click(staff, "accepted")
+        expect(staff.locator("#panel")).to_contain_text("Handover · accepted")
+        staff.select_option("#compose select", "draft")
+        editor = staff.locator("#compose textarea")
+        editor.fill("Initial reply kept private")
+        expect(staff.locator("#draft-status")).to_contain_text("Saved privately")
+        expect(owner.locator(".draft")).to_have_count(0)
+        other_device.goto(url + "/#chat/" + cid)
+        other_device.select_option("#compose select", "draft")
+        expect(other_device.locator("#compose textarea")).to_have_value(
+            "Initial reply kept private"
+        )
+
+        staff.context.set_offline(True)
+        editor.fill("Local reply after losing Wi-Fi")
+        expect(staff.locator("#draft-status")).to_contain_text("Couldn’t save")
+        other_device.locator("#compose textarea").fill("Reply saved on another device")
+        expect(other_device.locator("#draft-status")).to_contain_text("Saved privately")
+        staff.context.set_offline(False)
+        staff.evaluate("() => poll()")
+        expect(staff.locator("#draft-status")).to_contain_text(
+            "edited on another device"
+        )
+        expect(editor).to_have_value("Local reply after losing Wi-Fi")
+        staff.locator("#draft-compare summary").click()
+        expect(staff.locator("#draft-compare")).to_contain_text(
+            "Reply saved on another device"
+        )
+        frame(staff, "duty-draft-conflict")
+        click(staff, "draft-keep")
+        expect(staff.locator("#draft-status")).to_contain_text("Saved privately")
+        other_device.evaluate("() => poll()")
+        expect(other_device.locator("#compose textarea")).to_have_value(
+            "Local reply after losing Wi-Fi"
+        )
+        staff.locator("#compose button.primary").click()
+        expect(staff.locator(".draft")).to_contain_text(
+            "Local reply after losing Wi-Fi"
+        )
+
+        staff.locator("[data-act=preference][data-id=archived]").click()
+        staff.select_option("#chat-view", "archived")
+        expect(staff.locator(".chat").filter(has_text="Order desk")).to_be_visible()
+        expect(owner.locator(".chat").filter(has_text="Order desk")).to_be_visible()
+        staff.set_viewport_size({"width": 320, "height": 740})
+        staff.goto(url)
+        click(staff, "handovers")
+        staff.locator("[data-act=handover-view][data-id=history]").click()
+        expect(staff.locator("#panel")).to_contain_text("Order desk")
+        frame(staff, "duty-handover-phone")
+        assert not errors, errors
+    except Exception:
+        if pictures:
+            owner.screenshot(path=pictures / "duty-owner-failure.png")
+            staff.screenshot(path=pictures / "duty-staff-failure.png")
+        raise
+    finally:
+        owner.close()
+        staff.close()
+        other_device.close()
+
+
 def zoom_checks(pw, url, pictures):
     """Exercise seeded work at the actual browser zoom, including the pane breakpoints."""
     for percent in (80, 90, 100, 110, 125, 150, 175, 200):
@@ -578,7 +700,7 @@ def zoom_checks(pw, url, pictures):
                 ratio, width = page.evaluate("[devicePixelRatio,innerWidth]")
                 assert abs(ratio - percent / 100) < 0.03, (percent, ratio)
                 page.select_option("#compose select", "shared")
-                expect(page.locator("#compose button")).to_be_in_viewport()
+                expect(page.locator("#compose button.primary")).to_be_in_viewport()
                 if width <= 1040:
                     page.click("[data-act=work]")
                 expect(page.locator("#panel")).to_contain_text("Verify pickup")
@@ -647,6 +769,7 @@ def main():
                 import_walkthrough(browser, url, users, pictures)
                 queue_walkthrough(browser, url, users, pictures)
                 employee_walkthrough(browser, url, pictures)
+                daily_walkthrough(browser, url, users, pictures)
                 browser.close()
                 if args.zoom:
                     zoom_checks(pw, url, pictures)

@@ -957,3 +957,78 @@ details.source[open] > * + * {
 .danger {
   color: var(--danger, #ff999d);
 }
+
+.daily-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 0 12px 4px;
+}
+.daily-actions button {
+  min-height: 33px;
+}
+#updates-count:not(:empty),
+.unread-count {
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: var(--selected);
+  color: var(--accent);
+  font-weight: 650;
+}
+#connection {
+  padding: 4px 12px;
+  color: var(--amber);
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+#inbox-views select {
+  min-height: 32px;
+  padding-block: 4px;
+  font-size: 13px;
+}
+.chat-flags {
+  display: flex;
+  gap: 5px 8px;
+  flex-wrap: wrap;
+}
+.unread-update {
+  border-inline-start: 3px solid var(--accent);
+}
+.update-card b small {
+  display: inline;
+  margin-inline-start: 6px;
+}
+#draft-status .row:not(:has(button:not([hidden]))) {
+  display: none;
+}
+#draft-status .row {
+  padding-top: 6px;
+}
+@media (max-height: 530px) {
+  .daily-actions {
+    padding-top: 4px;
+  }
+}
+#draft-status.draft-conflict {
+  padding: 8px;
+  border-inline-start: 3px solid var(--amber);
+  border-radius: 6px;
+  background: var(--composer-surface);
+}
+#draft-compare {
+  margin-top: 6px;
+  font-size: 13px;
+}
+#draft-compare summary {
+  cursor: pointer;
+}
+#draft-compare p {
+  white-space: pre-wrap;
+  padding-top: 4px;
+}

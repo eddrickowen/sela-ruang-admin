@@ -104,6 +104,12 @@ def provision(path, login, name, password):
 def return_work(db, line, owner, employee):
     """Close pending transfers and return open responsibilities in this account."""
     db.execute(
+        """UPDATE employee_updates SET seen=1 WHERE kind='handover requested' AND target IN (
+           SELECT t.id FROM transfers t JOIN chats c ON c.id=t.chat
+           WHERE c.line=? AND t.status='pending' AND (t.sender=? OR t.recipient=?))""",
+        (line, employee, employee),
+    )
+    db.execute(
         """UPDATE transfers SET status='cancelled' WHERE status='pending'
         AND (sender=? OR recipient=?) AND chat IN (SELECT id FROM chats WHERE line=?)""",
         (employee, employee, line),
@@ -139,6 +145,11 @@ def disable(db, employee, actor=None):
         (employee, employee),
     )
     db.execute("UPDATE employees SET enabled=0 WHERE id=?", (employee,))
+    db.execute(
+        """DELETE FROM reply_buffers WHERE employee=? OR chat IN (
+            SELECT c.id FROM chats c JOIN lines l ON l.id=c.line WHERE l.owner=?)""",
+        (employee, employee),
+    )
     db.execute("DELETE FROM enrollments WHERE employee=?", (employee,))
     db.execute("DELETE FROM administrators WHERE employee=?", (employee,))
     audit_access(db, "Offboarded employee", actor, employee)

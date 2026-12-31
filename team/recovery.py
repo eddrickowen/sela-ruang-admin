@@ -49,6 +49,20 @@ def check(db):
     if db.execute("""SELECT 1 FROM message_sources s JOIN messages m ON m.id=s.message
                      WHERE s.chat!=m.chat OR m.kind!='shared' LIMIT 1""").fetchone():
         raise ValueError("A selected message has an invalid source")
+    if db.execute("""SELECT 1 FROM inbox_preferences p JOIN messages m ON m.id=p.seen
+                     WHERE p.chat!=m.chat LIMIT 1""").fetchone():
+        raise ValueError("An inbox read position points to a different chat")
+    for pattern, target_table in (
+        ("handover %", "transfers"),
+        ("task %", "tasks"),
+        ("reply %", "messages"),
+    ):
+        if db.execute(
+            f"""SELECT 1 FROM employee_updates u LEFT JOIN {target_table} t
+                ON t.id=u.target AND t.chat=u.chat WHERE u.kind LIKE ? AND t.id IS NULL LIMIT 1""",
+            (pattern,),
+        ).fetchone():
+            raise ValueError("An employee update has an invalid chat link")
     for filename, mime, content in db.execute(
         """SELECT filename,mime,content FROM messages
            WHERE filename IS NOT NULL OR mime IS NOT NULL OR content IS NOT NULL"""
