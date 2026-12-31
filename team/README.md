@@ -1,6 +1,6 @@
-# Sela v0.8.0 · Team workspace
+# Sela v0.9.0 · Team workspace
 
-[Get the interactive preview](./docs/Sela-v0.8.0-preview.html) using GitHub’s **Download raw file** button. Open it in a browser and try the sample order. This copy runs locally and saves nothing.
+[Read the product plan](../PRODUCT_PLAN.md) · [Run the shared service](#run-a-local-review) · [Practice recovery](./RECOVERY.md)
 
 **Private review build for one company. Use sample data.** Employees sign in separately and work on the same shared records. This branch runs a small Python server with SQLite. The [v0.6.4 browser demo](https://eddrickowen.github.io/sela-ruang-admin/v0.6.4/) stays available separately on GitHub Pages.
 
@@ -20,6 +20,17 @@ Each account space is a label for work associated with a personal number. Sela d
 
 Search covers contacts, account names, messages, imported sender names, filenames, tasks, group titles and handover notes. Search respects the current account and inbox filters and returns up to 50 work matches. Chat and task links require sign-in and current access. Use **Activity** for the last 100 account events and filter by employee.
 
+## Work from the task queue
+
+1. Choose **Tasks**. The badge counts your overdue tasks in the selected accounts. When none are late it shows your open count. Choose **Team tasks** to see other employees’ work within the spaces you can access.
+2. Filter by account and **Open**, **Today · WIB**, **Overdue** or **Completed**. Today includes unfinished tasks due earlier today. Search for an order, title, assignee, chat, account, linked text or filename. Each page contains up to 30 results.
+3. Open a task to see its chat and linked messages. On narrow screens use **Tasks** to return with the same filters, or **Back** to read the chat.
+4. The assignee and the space owner can edit the title, assignee and deadline of an open task. Reopen a completed task before editing. If another person saves first, your unsaved text stays visible. Copy anything you want to keep before choosing **Review latest**.
+
+![A sample overdue task with the conversation and its original messages](./docs/task-queue.png)
+
+[Phone task list](./docs/tasks-mobile.png) · [Conflicting edits on a phone](./docs/task-conflict.png)
+
 ## Permissions
 
 | Role | Additional actions |
@@ -33,13 +44,15 @@ Removing work access cancels affected pending transfers and returns open respons
 
 ## Standalone import preview
 
+[Download the earlier v0.8.0 import exercise](./docs/Sela-v0.8.0-preview.html) with GitHub’s **Download raw file** button. Only the server has the shared task queue.
+
 Run `python3 -m team.preview Sela-preview.html` from the repository root and open the generated page. It uses the same import component, a sample chat and a local result screen. It does not save work or call a server. Use the team service below to check permissions, persistence and handover.
 
 ## Run a local review
 
 If upgrading from v0.7.0, stop the service and back up the SQLite database before starting this version. Initialization upgrades the chats table to allow group chats without phone numbers. Keep a copy of the old database for rollback.
 
-Use Python 3.12 with SQLite and OpenSSL scrypt support. From the repository root on `review/v0.8.0` run the following commands.
+Use Python 3.12 with SQLite and OpenSSL scrypt support. From the repository root on `review/v0.9.0` run the following commands.
 
 ```sh
 python3 -m venv .venv
@@ -63,6 +76,10 @@ python -m team.store disable rani
 
 Resetting a passphrase ends the employee's sessions. Disabling an employee also removes their grants, returns open responsibilities in teammates' spaces to those owners, and freezes the disabled employee's own spaces. **Disable is permanent in this build.** Review open work first.
 
+### Service health and recovery
+
+The readiness endpoint `GET /health/ready` returns 204 when the employee and task tables can be read, or 503 on a database error. This check does not measure write availability. Use the [backup, verification and restore commands](./RECOVERY.md) before upgrades. Set up encrypted storage and off-host backups separately.
+
 ## Deployment limits
 
 GitHub Pages serves static files only. A cross-device test needs a private server reachable by both devices. Set `SELA_ORIGIN` to the exact HTTPS origin without a trailing slash and use a TLS reverse proxy preserving the original Host header. Keep Uvicorn on loopback. The service uses hashed passphrases and session tokens, eight-hour HTTP-only cookies, secure cookies on HTTPS, same-origin checks and server-side membership checks.
@@ -83,4 +100,4 @@ python -m playwright install chromium
 python -m team.test_browser --zoom --artifacts /tmp/sela-team-review
 ```
 
-The tests create disposable employees and a temporary database. Browser checks use separate desktop and touch sessions, exercise handover and access revocation, and inspect the WhatsApp link without opening it. The zoom pass uses Chromium profiles at 80%, 90%, 100%, 110%, 125%, 150%, 175% and 200%.
+The tests create disposable employees and a temporary database. Browser checks use separate desktop and touch sessions, exercise handover, access revocation, task search, editing conflicts and reopening, and inspect the WhatsApp link without opening it. The zoom pass uses Chromium profiles at 80%, 90%, 100%, 110%, 125%, 150%, 175% and 200%.

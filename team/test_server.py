@@ -3,12 +3,16 @@ import sqlite3
 import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from pathlib import Path
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
+from team.recovery import snapshot, verify
 from team.server import create_app
 from team.store import connection, disable, initialize, now, provision, uid
+from team.work_queue import day_start
 
 
 class SharedWorkspace(unittest.TestCase):
@@ -82,6 +86,169 @@ class SharedWorkspace(unittest.TestCase):
             "body": "Check shipping",
             **fields,
         }
+
+    def test_queue_permissions_edits_and_evidence(self):
+        self.grant("work")
+        path = "/api/tasks/query"
+        mid = self.post(
+            self.a,
+            self.url + "/messages",
+            kind="shared",
+            body="Package ready",
+            nonce=uid(),
+            filename="LABEL-42.pdf",
+            file=base64.b64encode(b"%PDF-test").decode(),
+        )
+        tid = self.post(
+            self.a,
+            self.url + "/tasks",
+            title="Collect parcel",
+            assignee=self.me,
+            deadline=now() - 50,
+            refs=[mid],
+        )
+        self.assertEqual(
+            self.a.get("/api/workspace").json()["chats"][0]["my_overdue"], 1
+        )
+        self.assertEqual(self.b.post(path, json={}).json()["total"], 0)
+        result = self.b.post(
+            path, json={"query": "label-42", "mine": False, "view": "overdue"}
+        ).json()
+        self.assertEqual([r["id"] for r in result["items"]], [tid])
+        self.assertEqual(result["items"][0]["sources"], 1)
+        self.assertEqual(
+            self.c.post(path, json={"mine": False, "line": self.line}).json()["total"],
+            0,
+        )
+        second = self.post(self.a, "/api/lines", name="Store")
+        self.assertFalse(self.a.post(path, json={"line": second}).json()["items"])
+        edit = "/api/tasks/" + tid + "/edit"
+        fields = {
+            "title": "Deliver parcel",
+            "version": 1,
+            "deadline": now() + 7200,
+            "assignee": self.other,
+        }
+        self.assertEqual(self.b.post(edit, json=fields).status_code, 403)
+        self.assertEqual(
+            self.a.post(edit, json={**fields, "assignee": self.third}).status_code, 404
+        )
+        self.post(self.a, edit, **fields)
+        self.assertEqual(self.a.post(edit, json=fields).status_code, 409)
+        self.assertEqual(self.a.post(path, json={}).json()["total"], 0)
+        self.assertEqual(
+            self.b.post(path, json={}).json()["items"][0]["title"], "Deliver parcel"
+        )
+        self.assertEqual(self.b.get(self.url).json()["tasks"][0]["refs"], [mid])
+        self.post(self.b, "/api/tasks/" + tid, version=2, done=True)
+        self.assertEqual(
+            self.b.post(edit, json={**fields, "version": 3}).status_code, 409
+        )
+        self.assertEqual(self.b.post(path, json={"view": "done"}).json()["total"], 1)
+        self.grant("none")
+        self.assertFalse(
+            self.b.post(path, json={"mine": False, "view": "done"}).json()["items"]
+        )
+
+    def test_queue_wib_midnight_and_paging(self):
+        day = day_start(now())
+        self.assertEqual(day % 86400, 17 * 3600)
+        with connection(self.path, True) as db:
+            for i, deadline in enumerate(
+                [day - 1, day, day + 86399, day + 86400] + [day + 90000] * 30
+            ):
+                db.execute(
+                    "INSERT INTO tasks(id,chat,title,assignee,deadline,refs) VALUES(?,?,?,?,?,?)",
+                    (uid(), self.room, str(i), self.me, deadline, "[]"),
+                )
+        path = "/api/tasks/query"
+        with patch("team.server.now", return_value=day):
+            today = self.a.post(path, json={"view": "today"}).json()
+            self.assertEqual([r["title"] for r in today["items"]], ["1", "2"])
+            self.assertEqual(
+                self.a.post(path, json={"view": "overdue"}).json()["total"], 1
+            )
+        first = self.a.post(path, json={}).json()
+        second = self.a.post(path, json={"page": 2}).json()
+        self.assertEqual(first["pages"], 2)
+        self.assertEqual(len({r["id"] for r in first["items"] + second["items"]}), 34)
+        self.assertEqual(self.a.post(path, json={"page": 0}).status_code, 422)
+
+    def test_readiness_fails_without_recreating_missing_workspace(self):
+        self.assertEqual(self.a.get("/health/ready").status_code, 204)
+        self.path.rename(self.path.with_suffix(".offline"))
+        self.assertEqual(self.a.get("/health/ready").status_code, 503)
+        self.assertFalse(self.path.exists())
+
+    def test_recover_live_work_without_replaying_sessions(self):
+        self.grant("work")
+        payload = b"%PDF-sample"
+        mid = self.post(
+            self.a,
+            self.url + "/messages",
+            kind="shared",
+            body="Dispatch",
+            nonce=uid(),
+            filename="label.pdf",
+            file=base64.b64encode(payload).decode(),
+        )
+        group = self.post(self.a, self.url + "/groups", name="Shipping", refs=[mid])
+        tid = self.post(
+            self.a,
+            self.url + "/tasks",
+            title="Check",
+            assignee=self.me,
+            deadline=now(),
+            refs=[mid],
+        )
+        ticket = self.request()
+        target = self.path.with_name("cold.sqlite3")
+        restored = self.path.with_name("restored.sqlite3")
+        with closing(sqlite3.connect(self.path)) as live:
+            live.execute("PRAGMA wal_autocheckpoint=0")
+            live.execute("UPDATE tasks SET title='From WAL' WHERE id=?", (tid,))
+            live.commit()
+            snapshot(self.path, target)
+            self.assertEqual(
+                live.execute("SELECT COUNT(*) FROM sessions").fetchone()[0], 3
+            )
+        self.assertEqual(target.stat().st_mode & 0o777, 0o600)
+        with self.assertRaises(FileExistsError):
+            snapshot(target, self.path)
+        with self.assertRaises(FileExistsError):
+            snapshot(self.path, target)
+        self.grant("none")
+        snapshot(target, restored)
+        with connection(restored) as db:
+            self.assertFalse(db.execute("SELECT * FROM sessions").fetchall())
+        with TestClient(
+            create_app(restored, "https://team.test"),
+            base_url="https://team.test",
+            headers={"Origin": "https://team.test", "X-Sela-Employee": self.me},
+        ) as client:
+            self.assertEqual(client.get("/health/ready").status_code, 204)
+            client.cookies.update(self.a.cookies)
+            self.assertEqual(client.get("/api/workspace").status_code, 401)
+            self.post(
+                client, "/api/login", login="alya", password="test-only credential"
+            )
+            chat = client.get(self.url).json()
+            self.assertEqual(chat["tasks"][0]["title"], "From WAL")
+            self.assertEqual(chat["tasks"][0]["refs"], [mid])
+            self.assertEqual(chat["bundles"][0]["id"], group)
+            self.assertEqual(chat["transfers"][0]["id"], ticket)
+            self.assertEqual(client.get("/api/files/" + mid).content, payload)
+        self.assertEqual(self.b.get(self.url).status_code, 404)
+        with connection(restored, True) as db:
+            db.execute("UPDATE tasks SET refs='[\"invalid\"]'")
+        with self.assertRaises(ValueError):
+            verify(restored)
+        damaged = self.path.with_name("invalid.sqlite3")
+        damaged.write_bytes(b"invalid")
+        destination = self.path.with_name("copy.sqlite3")
+        with self.assertRaises(sqlite3.DatabaseError):
+            snapshot(damaged, destination)
+        self.assertFalse(destination.exists())
 
     def test_selection_is_atomic_and_scoped(self):
         url = self.url + "/imports"

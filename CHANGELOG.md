@@ -6,6 +6,14 @@ This project follows [Semantic Versioning](https://semver.org/) (`v0.x.y` during
 
 ## [Unreleased]
 
+## [v0.9.0] — Shared task queue and recovery review
+
+- Document the [path to a company pilot](./PRODUCT_PLAN.md), feature gaps and release checks.
+- Search personal or team tasks by title, employee, contact, account or linked message and filename. Filter by due date in Jakarta time and open the original conversation.
+- Edit deadlines, assignments and titles with conflict checks. Keep links to the original evidence and preserve filters when returning from a task.
+- Add a read-only readiness check and a [backup and recovery procedure](./team/RECOVERY.md) that drops active sessions from copies and verifies linked work.
+- Exercise employee access, simultaneous edits, recovery, touch navigation and zoom in automated tests.
+
 ## [v0.8.0] — Personal WhatsApp import pilot
 
 - Preview timestamped text locally, filter by sender and choose messages to share. [See the workflow](./team/IMPORT.md).

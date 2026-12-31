@@ -6,6 +6,7 @@ import json
 import os
 import secrets
 import sqlite3
+from contextlib import closing
 from datetime import datetime
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
@@ -25,6 +26,7 @@ from .store import (
     return_work,
     uid,
 )
+from .work_queue import TaskQuery, day_start, list_tasks
 
 Id = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{32}$")]
 Label = Annotated[
@@ -101,11 +103,18 @@ class Bundle(Input):
     refs: Refs
 
 
-class Task(Input):
+class TaskFields(Input):
     title: Label
     assignee: Id
     deadline: int = Field(gt=0, lt=4102444800)
+
+
+class Task(TaskFields):
     refs: Refs
+
+
+class TaskEdit(TaskFields):
+    version: int = Field(ge=1)
 
 
 class Completion(Input):
@@ -340,6 +349,18 @@ def create_app(db_path=None, origin=None):
             {"detail": "Check the required fields and file size."}, status_code=422
         )
 
+    @app.get("/health/ready")
+    def ready():
+        try:
+            with closing(
+                sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=1)
+            ) as db:
+                db.execute("SELECT id FROM employees LIMIT 1").fetchone()
+                db.execute("SELECT id FROM tasks LIMIT 1").fetchone()
+        except sqlite3.Error:
+            return Response(status_code=503)
+        return Response(status_code=204)
+
     @app.get("/")
     def home():
         return FileResponse(WEB / "index.html")
@@ -347,6 +368,10 @@ def create_app(db_path=None, origin=None):
     @app.get("/import.js")
     def import_script():
         return FileResponse(WEB / "import.js", media_type="text/javascript")
+
+    @app.get("/queue.js")
+    def queue_script():
+        return FileResponse(WEB / "queue.js", media_type="text/javascript")
 
     @app.get("/app.js")
     def script():
@@ -448,7 +473,9 @@ def create_app(db_path=None, origin=None):
                 me,
                 me,
             )
+            at = now()
             result = {
+                "workday": day_start(at),
                 "me": me,
                 "people": people,
                 "lines": lines,
@@ -466,10 +493,15 @@ def create_app(db_path=None, origin=None):
                         """SELECT c.*,
                     (SELECT count(*) FROM tasks WHERE chat=c.id AND done=0) AS open_tasks,
                     (SELECT count(*) FROM tasks WHERE chat=c.id AND done=0 AND assignee=?) AS my_tasks,
+                    (SELECT count(*) FROM tasks WHERE chat=c.id AND done=0 AND deadline<?) AS overdue,
+                    (SELECT count(*) FROM tasks WHERE chat=c.id AND done=0 AND deadline<? AND assignee=?) AS my_overdue,
                     (SELECT substr(body,1,100) FROM messages WHERE chat=c.id ORDER BY rowid DESC LIMIT 1) AS preview,
                     (SELECT recipient FROM transfers WHERE chat=c.id AND status='pending') AS pending,
                     (SELECT max(seq) FROM events WHERE chat=c.id) AS latest
                     FROM chats c WHERE line=?""",
+                        me,
+                        at,
+                        at,
                         me,
                         lid,
                     )
@@ -702,16 +734,48 @@ def create_app(db_path=None, origin=None):
             record(db, me, chat["line"], "Assigned a follow-up", cid)
             return {"id": tid}
 
+    @app.post("/api/tasks/query")
+    def query_tasks(req: Request, data: TaskQuery):
+        with connection(path) as db:
+            return list_tasks(db, user(db, req), data, now())
+
+    def editable_task(db, me, tid, version):
+        task = row(db, "SELECT * FROM tasks WHERE id=?", tid)
+        chat = conversation(db, me, task["chat"])
+        if me != task["assignee"] and access(db, me, chat["line"]) != "owner":
+            raise HTTPException(
+                403, "Only the assignee or account owner can update this task."
+            )
+        if task["version"] != version:
+            raise HTTPException(409, "The task changed. Review it again.")
+        return task, chat
+
+    @app.post("/api/tasks/{tid}/edit")
+    def edit_task(req: Request, tid: Id, data: TaskEdit):
+        with connection(path, True) as db:
+            me = user(db, req)
+            task, chat = editable_task(db, me, tid, data.version)
+            if task["done"]:
+                raise HTTPException(409, "Reopen the task before editing it.")
+            access(db, data.assignee, chat["line"], "work")
+            db.execute(
+                """UPDATE tasks SET title=?,deadline=?,assignee=?,version=version+1
+                        WHERE id=?""",
+                (data.title, data.deadline, data.assignee, tid),
+            )
+            action = (
+                "Reassigned a task"
+                if data.assignee != task["assignee"]
+                else "Edited a task"
+            )
+            record(db, me, chat["line"], action, chat["id"])
+            return {"ok": True}
+
     @app.post("/api/tasks/{tid}")
     def complete(req: Request, tid: Id, data: Completion):
         with connection(path, True) as db:
             me = user(db, req)
-            task = row(db, "SELECT * FROM tasks WHERE id=?", tid)
-            chat = conversation(db, me, task["chat"])
-            if me != task["assignee"] and access(db, me, chat["line"]) != "owner":
-                raise HTTPException(
-                    403, "Only the assignee or account owner can update this task."
-                )
+            task, chat = editable_task(db, me, tid, data.version)
             assignee = task["assignee"]
             if not data.done and assignee != me:
                 # Reopen on the owner if the previous assignee has since lost work access.

@@ -60,3 +60,7 @@ CREATE TABLE IF NOT EXISTS message_sources (
     fingerprint BLOB NOT NULL,
     UNIQUE(chat,fingerprint)
 );
+
+CREATE INDEX IF NOT EXISTS task_owner_due ON tasks(assignee,done,deadline,id);
+CREATE INDEX IF NOT EXISTS task_due ON tasks(done,deadline,id);
+CREATE INDEX IF NOT EXISTS task_chat_due ON tasks(chat,done,deadline,assignee);

@@ -815,3 +815,126 @@ details.source[open] > * + * {
 .conversation:has(+ aside .import-flow) .empty [data-act='import'] {
   display: none;
 }
+
+/* The same sidebar switches between chats and cross-account follow-ups. */
+.workspace-switch {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--composer-surface);
+}
+.workspace-switch button {
+  flex: 1;
+  border: 0;
+  min-height: 34px;
+  padding: 5px 9px;
+  color: var(--sub);
+  white-space: nowrap;
+}
+.workspace-switch [data-act='show-tasks'] {
+  flex: 1.5;
+}
+.workspace-switch button[aria-pressed='true'] {
+  background: var(--raised);
+  color: var(--ink);
+  box-shadow: 0 1px 3px #0003;
+}
+#queue-count:not(:empty) {
+  margin-left: 4px;
+  font-size: 11px;
+  padding: 2px 6px;
+  background: var(--selected);
+  color: var(--focus-outline);
+  border-radius: 12px;
+}
+#queue-count.due:not(:empty) {
+  background: var(--amber-wash);
+  color: var(--amber);
+}
+#task-filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+#task-filters select {
+  font-size: 13px;
+  padding-left: 8px;
+}
+.queue-row {
+  width: 100%;
+  display: grid;
+  gap: 3px;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 13px 12px;
+  text-align: left;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  font-weight: 450;
+  color: var(--sub);
+  margin-bottom: 3px;
+}
+.queue-row b {
+  font-size: 14px;
+  color: var(--ink);
+  line-height: 1.4;
+}
+.queue-row.selected {
+  border-color: var(--line-strong);
+  background: var(--selected);
+}
+.queue-row .warn {
+  font-weight: 600;
+}
+.queue-summary,
+.queue-pages {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 6px 10px;
+}
+.queue-summary {
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 6px;
+}
+.queue-pages {
+  position: sticky;
+  bottom: 0;
+  background: var(--surface);
+}
+#new-version {
+  border-color: var(--amber);
+}
+.task-context {
+  border-left: 3px solid var(--accent);
+  padding-left: 10px;
+}
+#panel-title {
+  flex-wrap: wrap;
+}
+@media (max-width: 710px) {
+  .workspace-switch button {
+    min-height: 39px;
+  }
+}
+@media (max-height: 530px) {
+  #profile {
+    display: none;
+  }
+  .filters {
+    gap: 5px;
+    padding-block: 6px;
+  }
+  nav header,
+  nav footer {
+    min-height: 44px;
+    padding-block: 5px;
+  }
+  nav {
+    overflow: auto;
+  }
+  #chats {
+    min-height: 130px;
+  }
+}

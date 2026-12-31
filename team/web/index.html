@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="/theme.css" />
     <link rel="stylesheet" href="/team.css" />
     <script src="/import.js" defer></script>
+    <script src="/queue.js" defer></script>
     <script src="/app.js" defer></script>
   </head>
   <body>
@@ -41,6 +42,12 @@
         </header>
         <section id="profile"></section>
         <div class="filters">
+          <div class="workspace-switch" role="group" aria-label="Workspace view">
+            <button data-act="show-chats" aria-pressed="true">Chats</button>
+            <button data-act="show-tasks" aria-pressed="false">
+              Tasks <span id="queue-count"></span>
+            </button>
+          </div>
           <input
             id="search"
             type="search"
@@ -49,6 +56,18 @@
             aria-label="Search chats, tasks and files"
           />
           <select id="accounts" aria-label="Account filter"></select>
+          <div id="task-filters" hidden>
+            <select id="task-owner" aria-label="Task owner">
+              <option value="mine">My tasks</option>
+              <option value="team">Team tasks</option>
+            </select>
+            <select id="task-period" aria-label="Task status">
+              <option value="open">Open</option>
+              <option value="today">Today · WIB</option>
+              <option value="overdue">Overdue</option>
+              <option value="done">Completed</option>
+            </select>
+          </div>
           <div class="tabs">
             <button data-act="all">All</button><button data-act="mine">My work</button
             ><button data-act="incoming">Incoming</button>

@@ -66,6 +66,7 @@ function reset() {
   clearTimeout(searchTimer);
   data = chat = null;
   buffers.clear();
+  queue.reset();
   activityFilter = accountId = draftId = '';
   $('#app').classList.remove('panel', 'thread');
   selection.clear();
@@ -98,7 +99,10 @@ async function api(path, payload) {
       }
     : {};
   const response = await fetch(path, opts);
-  if (response.status === 401) reset();
+  if (response.status === 401) {
+    if (data) reset();
+    else if (path === '/api/login') $('#credentials').elements.password.value = '';
+  }
   const result = await response.json().catch(() => ({}));
   if (!response.ok)
     throw new Error(result.detail || 'Unable to complete that action. Refresh and try again.');
@@ -132,6 +136,8 @@ async function refresh(background = false) {
   if (!same || accessChanged) {
     selection.clear();
     groupRefs = [];
+    if (accessChanged) $('#chats').replaceChildren();
+    if (screen === 'edit-task') screen = 'work';
     if (accessChanged && ['task', 'bundle', 'handover', 'review', 'import'].includes(screen))
       screen = 'work';
   }
@@ -161,7 +167,14 @@ async function refresh(background = false) {
   const keep = background && same && !accessChanged;
   thread(keep);
   if (!keep || !$('#panel form') || ['work', 'activity'].includes(screen)) panel();
-  if (tid && !background && chat) {
+  if (screen === 'edit-task' && $('#follow')) {
+    const form = $('#follow');
+    const changed =
+      chat?.tasks.find((t) => t.id === form.dataset.id)?.version !== Number(form.dataset.version);
+    $('#new-version').hidden = !changed;
+    form.querySelector('button.primary').disabled = changed;
+  }
+  if (tid && !background && chat && screen === 'work') {
     if (!chat.tasks.some((t) => t.id === tid)) notice('This task is unavailable.');
     else {
       $('#app').classList.add('panel');
@@ -172,6 +185,16 @@ async function refresh(background = false) {
 function sidebar() {
   const term = $('#search').value.trim().toLowerCase();
   const inbox = data.chats.filter((c) => !scope || c.line === scope);
+  queue.controls(inbox);
+  const revision = ++searchRevision;
+  clearTimeout(searchTimer);
+  $('[data-act=new-chat]').disabled = !data.lines.some(writable);
+  if (queue.active) {
+    if (term) searchTimer = setTimeout(() => queue.load(revision, scope, term), 180);
+    else queue.load(revision, scope, term);
+    return;
+  }
+  $('#chats').removeAttribute('aria-busy');
   const chats = inbox
     .filter((c) =>
       filter === 'mine'
@@ -202,9 +225,6 @@ function sidebar() {
         ? 'No conversations in this view.'
         : 'Create a private account space or ask a colleague to share access.') +
       '</p></div>';
-  $('[data-act=new-chat]').disabled = !data.lines.some(writable);
-  const revision = ++searchRevision;
-  clearTimeout(searchTimer);
   if (!term) return;
   if (!chats.length) $('#chats').replaceChildren();
   $('#chats').insertAdjacentHTML(
@@ -406,6 +426,7 @@ function workPanel() {
       <small class="${!t.done && t.deadline < Date.now() / 1000 ? 'warn' : ''}">${t.done ? 'Done · due' : t.deadline < Date.now() / 1000 ? 'Overdue' : 'Due'} · ${when(t.deadline)}</small>
       ${refsHtml(t.refs)}<div class="row wrap">
       ${(t.assignee === data.me || l.owner === data.me) && writable(l) ? button('complete', t.done ? 'Reopen' : 'Mark done', t.id) : ''}
+      ${!t.done && (t.assignee === data.me || l.owner === data.me) && writable(l) ? button('edit-task', 'Edit', t.id) : ''}
       ${button('copy-task', 'Copy link', t.id)}</div></article>`,
         )
         .join('') || '<small>No tasks yet.</small>'
@@ -419,7 +440,8 @@ function workPanel() {
     </div>`;
 }
 let accountId = '',
-  draftId = '';
+  draftId = '',
+  editTaskId = '';
 function accounts() {
   const l = lineOf(accountId) || currentLine() || data.lines[0];
   accountId = l?.id || '';
@@ -481,6 +503,7 @@ function panel() {
     handover: 'Hand over work',
     bundle: 'Group messages',
     task: 'Create task',
+    'edit-task': 'Edit task',
     activity: 'Activity',
     review: 'Review reply',
     import: 'Import messages',
@@ -491,10 +514,20 @@ function panel() {
     '</h2>' +
     button(
       'close',
-      screen === 'work' ? 'Back' : screen === 'import' ? 'Cancel' : 'Done',
+      screen === 'work'
+        ? 'Back'
+        : ['import', 'task', 'edit-task'].includes(screen)
+          ? 'Cancel'
+          : 'Done',
       '',
       screen === 'work' ? 'back-chat' : '',
     );
+  if (screen === 'work' && queue.active && chat) {
+    $('#panel-title').insertAdjacentHTML(
+      'beforeend',
+      button('return-tasks', 'Tasks', '', 'back-chat'),
+    );
+  }
   let body = '';
   if (screen === 'accounts') body = accounts();
   else if (screen === 'new-chat') {
@@ -540,12 +573,23 @@ function panel() {
   } else if (screen === 'bundle') {
     body = `<form id="group"><label>Group name<input name="name" required maxlength="100"></label><small>${groupRefs.length} messages</small>${refsHtml(groupRefs, true)}
       <button class="primary">Save group</button></form>`;
-  } else if (screen === 'task') {
-    const due = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 16);
-    body = `<form id="follow"><label>Task<input name="title" required maxlength="100"></label><label>Assignee<select name="assignee" required>${pickPeople(currentLine(), chat.owner)}</select></label>
+  } else if (screen === 'task' || screen === 'edit-task') {
+    const task = screen === 'edit-task' ? chat.tasks.find((t) => t.id === editTaskId) : null;
+    const refs = task ? task.refs : groupRefs;
+    // The input represents wall time in Jakarta regardless of the device's zone.
+    const instant = task ? task.deadline * 1000 : Date.now() + 3600000;
+    const due = new Date(instant + 7 * 3600000).toISOString().slice(0, 16);
+    body = `<form id="follow" data-id="${task?.id || ''}" data-version="${task?.version || ''}">
+      <div class="task-context"><b>${esc(chat.name)}</b><small>${esc(currentLine().name)}</small></div>
+      <div class="card" id="new-version" role="alert" hidden>
+        <b>Someone updated this task.</b><p>Review the latest version before editing again.</p>
+        ${button('review-task', 'Review latest', task?.id)}
+      </div>
+      <label>Task<input name="title" required maxlength="100" value="${esc(task?.title || '')}"></label>
+      <label>Assignee<select name="assignee" required>${pickPeople(currentLine(), task?.assignee || chat.owner)}</select></label>
       <label>Due · WIB<input type="datetime-local" name="deadline" value="${due}" required></label>
-      <small>Linked messages · ${groupRefs.length}</small>${refsHtml(groupRefs, true)}
-      <button class="primary">Create task</button></form>`;
+      <small>Linked messages · ${refs.length}</small>${refsHtml(refs, true)}
+      <button class="primary">${task ? 'Save changes' : 'Create task'}</button></form>`;
   }
   $('#panel').innerHTML = body;
   if ($('#new')) newInfo();
@@ -652,6 +696,7 @@ async function submit(form) {
         phone: body.chatType === 'group' ? null : body.phone,
       });
       route(result.id);
+      queue.switchView(false);
       filter = 'all';
       scope = '';
       $('#search').value = '';
@@ -681,8 +726,18 @@ async function submit(form) {
     }
     case 'follow':
       body.deadline = Date.parse(body.deadline + ':00+07:00') / 1000;
-      await api(chatUrl() + '/tasks', { ...body, refs: groupRefs });
-      selection.clear();
+      if (form.dataset.id) {
+        await api('/api/tasks/' + form.dataset.id + '/edit', {
+          ...body,
+          version: Number(form.dataset.version),
+        });
+        route(chat.id, form.dataset.id);
+        notice('Task updated.');
+      } else {
+        result = await api(chatUrl() + '/tasks', { ...body, refs: groupRefs });
+        selection.clear();
+        route(chat.id);
+      }
       screen = 'work';
       break;
     case 'group':
@@ -704,6 +759,42 @@ async function act(key, id) {
     await api('/api/logout', {});
     route();
     reset();
+    return;
+  }
+  if (key === 'show-chats' || key === 'show-tasks') {
+    queue.switchView(key === 'show-tasks');
+    sidebar();
+    return;
+  }
+  if (key === 'queue-prev' || key === 'queue-next' || key === 'queue-retry') {
+    if (key !== 'queue-retry') queue.page += key === 'queue-next' ? 1 : -1;
+    $('#chats').scrollTop = 0;
+    sidebar();
+    return;
+  }
+  if (key === 'open-task') {
+    const [cid, tid] = id.split('/');
+    queue.selected = tid;
+    route(cid, tid);
+    closePanel();
+    await refresh();
+    return;
+  }
+  if (key === 'return-tasks') {
+    route();
+    closePanel();
+    await refresh();
+    return;
+  }
+  if (key === 'edit-task') {
+    editTaskId = id;
+    show(key);
+    return;
+  }
+  if (key === 'review-task') {
+    route(chat.id, id);
+    show('work');
+    await refresh();
     return;
   }
   if (['all', 'mine', 'incoming'].includes(key)) {
@@ -728,6 +819,11 @@ async function act(key, id) {
     return refresh();
   }
   if (key === 'close') {
+    if (screen === 'edit-task') {
+      show('work');
+      focusItem('t-' + editTaskId);
+      return;
+    }
     if (screen === 'work' && chat) route(chat.id);
     closePanel();
     return;
@@ -811,7 +907,11 @@ document.addEventListener('submit', (e) => {
   run(() => submit(e.target));
 });
 document.addEventListener('input', (e) => {
-  if (e.target.id === 'search') sidebar();
+  if (e.target.id === 'search') {
+    queue.page = 1;
+    $('#chats').scrollTop = 0;
+    sidebar();
+  }
   if (e.target.form?.id === 'compose') {
     const { form } = e.target;
     delete form.dataset.nonce;
@@ -820,8 +920,10 @@ document.addEventListener('input', (e) => {
 });
 document.addEventListener('change', (e) => {
   const el = e.target;
-  if (el.id === 'accounts') {
-    scope = el.value;
+  if (['accounts', 'task-owner', 'task-period'].includes(el.id)) {
+    if (el.id === 'accounts') scope = el.value;
+    queue.page = 1;
+    $('#chats').scrollTop = 0;
     sidebar();
   }
   if (el.id === 'manage') {

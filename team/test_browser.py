@@ -1,6 +1,7 @@
 """Two independently authenticated employees, each in their own browser context."""
 
 import argparse
+import base64
 import json
 import math
 import shutil
@@ -181,6 +182,9 @@ def walkthrough(browser, url, users, pictures):
             for i, p in enumerate(pages):
                 p.screenshot(path=pictures / f"failure-{i}.png")
         raise
+    finally:
+        for page in pages:
+            page.close()
 
 
 EXCERPT = """31/12/26, 09.00 - Messages and calls are end-to-end encrypted
@@ -326,6 +330,102 @@ def import_walkthrough(browser, url, users, pictures):
         b.close()
 
 
+def queue_walkthrough(browser, url, users, pictures):
+    """Alya delegates a linked task. Rani sees it from her own phone-sized session."""
+    a = browser.new_page(viewport={"width": 1320, "height": 950})
+    b = browser.new_page(viewport={"width": 320, "height": 700}, has_touch=True)
+    errors = []
+    for p, login in ((a, "alya"), (b, "rani")):
+        p.on("pageerror", lambda error: errors.append(str(error)))
+        p.set_default_timeout(8000)
+        p.goto(url)
+        p.fill("[name=login]", login)
+        p.fill("[name=password]", "test-only credential")
+        p.click("#credentials button")
+        try:
+            expect(p.locator("#app")).to_be_visible(timeout=8000)
+            p.click("[data-act=show-tasks]")
+        except Exception:
+            if pictures:
+                p.screenshot(path=pictures / ("login-" + login + ".png"))
+            print(errors)
+            raise
+
+    def capture(page, name):
+        for node in page.locator(
+            "body,nav:visible,.queue-row:visible,.filters:visible,#panel:visible,aside:visible,#follow:visible"
+        ).all():
+            assert node.evaluate("el=>el.scrollWidth<=el.clientWidth+1"), (name, node)
+        if pictures:
+            page.screenshot(path=pictures / (name + ".png"))
+
+    try:
+        a.fill("#search", "dispatch-ns-1042.webp")
+        expect(a.locator(".queue-row")).to_have_count(1)
+        a.click(".queue-row")
+        expect(a.locator(".card.highlight")).to_contain_text("Confirm courier pickup")
+        a.click("[data-act=edit-task]")
+        a.fill("#follow [name=title]", "Confirm warehouse pickup")
+        a.select_option("#follow [name=assignee]", users["rani"])
+        yesterday = time.strftime(
+            "%Y-%m-%dT15:00", time.gmtime(time.time() + 7 * 3600 - 86400)
+        )
+        a.fill("#follow [name=deadline]", yesterday)
+        a.click("#follow button.primary")
+        expect(a.locator("#panel")).to_contain_text("Confirm warehouse pickup")
+        expect(a.locator(".queue-row")).to_have_count(0)
+        a.select_option("#task-owner", "team")
+        expect(a.locator(".queue-row")).to_have_count(1)
+        expect(b.locator("#queue-count")).to_have_text("1 overdue", timeout=11500)
+        b.select_option("#task-period", "overdue")
+        expect(b.locator(".queue-row")).to_contain_text("Confirm warehouse pickup")
+        capture(b, "tasks-mobile")
+        b.click(".queue-row")
+        expect(b.locator(".card.highlight")).to_contain_text("Rani")
+        b.click("[data-act=edit-task]")
+        expect(b.locator("#follow details")).to_have_count(2)
+        b.fill("#follow [name=title]", "Rani edit")
+        a.click("[data-act=edit-task]")
+        a.fill("#follow [name=title]", "Confirm courier pickup with warehouse")
+        a.click("#follow button.primary")
+        expect(b.locator("#new-version")).to_be_visible(timeout=11500)
+        expect(b.locator("#follow button.primary")).to_be_disabled()
+        expect(b.locator("#follow [name=title]")).to_have_value("Rani edit")
+        capture(b, "task-conflict")
+        b.click("[data-act=review-task]")
+        expect(b.locator("#panel")).to_contain_text(
+            "Confirm courier pickup with warehouse"
+        )
+        a.fill("#search", "")
+        a.select_option("#task-period", "overdue")
+        expect(a.locator(".queue-row")).to_have_count(1)
+        a.locator("#search").blur()
+        capture(a, "tasks")
+        b.click("[data-act=return-tasks]")
+        expect(b.locator("#task-period")).to_have_value("overdue")
+        b.click(".queue-row")
+        b.click("[data-act=complete]")
+        expect(b.locator("#panel")).to_contain_text("Done ·")
+        b.click("[data-act=return-tasks]")
+        expect(b.locator(".queue-row")).to_have_count(0)
+        b.select_option("#task-period", "done")
+        expect(b.locator(".queue-row")).to_have_count(2)
+        b.locator(".queue-row").filter(has_text="Confirm courier").click()
+        b.click("[data-act=complete]")
+        expect(b.locator("#panel")).to_contain_text("Overdue")
+        b.locator(".card .source").first.click()
+        expect(b.locator(".entry.highlight")).to_be_visible()
+        assert not errors, errors
+    except Exception:
+        if pictures:
+            a.screenshot(path=pictures / "queue-a-failure.png")
+            b.screenshot(path=pictures / "queue-b-failure.png")
+        raise
+    finally:
+        a.close()
+        b.close()
+
+
 def zoom_checks(pw, url, pictures):
     """Exercise seeded work at the actual browser zoom, including the pane breakpoints."""
     for percent in (80, 90, 100, 110, 125, 150, 175, 200):
@@ -349,11 +449,57 @@ def zoom_checks(pw, url, pictures):
             )
             try:
                 page = context.pages[0]
+                cdp = context.new_cdp_session(page)
+
+                def capture_view(name, cdp=cdp, percent=percent):
+                    # Chromium's native zoom changes the CSS viewport. Avoid the
+                    # default screenshot clip which can omit the right/bottom.
+                    if pictures:
+                        snap = cdp.send("Page.captureScreenshot", {"format": "png"})
+                        (pictures / f"{name}-{percent}.png").write_bytes(
+                            base64.b64decode(snap["data"])
+                        )
+
                 page.set_default_timeout(8000)
                 page.goto(url)
                 page.fill("[name=login]", "alya")
                 page.fill("[name=password]", "test-only credential")
                 page.click("#credentials button")
+                page.click("[data-act=show-tasks]")
+                page.select_option("#task-owner", "team")
+                page.select_option("#task-period", "overdue")
+                page.fill("#search", "dispatch-ns-1042.webp")
+                expect(page.locator(".queue-row")).to_contain_text(
+                    "Confirm courier pickup with warehouse"
+                )
+                for node in page.locator(
+                    "nav,.filters,.queue-row,#task-filters,body"
+                ).all():
+                    assert node.evaluate("el=>el.scrollWidth<=el.clientWidth+1"), (
+                        percent,
+                        node,
+                    )
+                expect(page.locator(".queue-row")).to_be_in_viewport()
+                capture_view("tasks")
+                page.click(".queue-row")
+                expect(page.locator(".card.highlight")).to_contain_text(
+                    "Confirm courier pickup with warehouse"
+                )
+                page.click("[data-act=edit-task]")
+                expect(page.locator("#follow button.primary")).to_be_visible()
+                for node in page.locator("#panel,#panel-title,#follow,body").all():
+                    assert node.evaluate("el=>el.scrollWidth<=el.clientWidth+1"), (
+                        percent,
+                        node,
+                    )
+                capture_view("edit")
+                page.locator("#follow button.primary").scroll_into_view_if_needed()
+                expect(page.locator("#follow button.primary")).to_be_in_viewport()
+                page.click("[data-act=close]")
+                if page.locator("[data-act=return-tasks]").is_visible():
+                    page.click("[data-act=return-tasks]")
+                page.click("[data-act=show-chats]")
+                expect(page.locator("#search")).to_have_value("")
                 page.locator("[data-act=chat]").filter(has_text="Nadia").click()
                 expect(page.locator("#compose")).to_be_visible()
                 ratio, width = page.evaluate("[devicePixelRatio,innerWidth]")
@@ -365,8 +511,7 @@ def zoom_checks(pw, url, pictures):
                 expect(page.locator("#panel")).to_contain_text("Verify pickup")
                 expect(page.locator("#panel")).to_contain_text("Handover · accepted")
                 expect(page.locator("#panel")).to_contain_text("Pickup · NS-1042")
-                if pictures:
-                    page.screenshot(path=pictures / f"zoom-{percent}.png")
+                capture_view("zoom")
                 for node in page.locator(
                     "nav:visible,aside:visible,.conversation:visible,#panel:visible,#compose:visible,body"
                 ).all():
@@ -388,8 +533,7 @@ def zoom_checks(pw, url, pictures):
                     assert node.evaluate("el=>el.scrollWidth<=el.clientWidth+1"), (
                         percent
                     )
-                if pictures:
-                    page.screenshot(path=pictures / f"import-{percent}.png")
+                capture_view("import")
                 print(f"{percent}% · {width} CSS px · passed", flush=True)
             finally:
                 context.close()
@@ -426,6 +570,7 @@ def main():
                 browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
                 walkthrough(browser, url, users, pictures)
                 import_walkthrough(browser, url, users, pictures)
+                queue_walkthrough(browser, url, users, pictures)
                 browser.close()
                 if args.zoom:
                     zoom_checks(pw, url, pictures)
