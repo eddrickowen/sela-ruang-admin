@@ -4,10 +4,12 @@ import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
+from io import BytesIO
 from pathlib import Path
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
+from PIL import Image
 
 from team.recovery import snapshot, verify
 from team.server import create_app
@@ -600,6 +602,188 @@ class SharedWorkspace(unittest.TestCase):
             ).status_code,
             409,
         )
+
+    def test_collections_and_gallery_filter_sources_before_counting(self):
+        self.grant("read")
+        line = self.post(self.c, "/api/lines", name="Second account")
+        url = f"/api/lines/{line}"
+        other = self.post(self.c, url + "/chats", name="Warehouse", phone=None)
+        self.post(self.c, url + "/access", employee=self.other, permission="read")
+        sample = self.post(
+            self.a,
+            self.url + "/messages",
+            kind="shared",
+            body="Invoice for order 1042",
+            nonce=uid(),
+            filename="invoice.pdf",
+            file=base64.b64encode(b"%PDF-test").decode(),
+        )
+        path = Path(__file__).parents[1] / "assets" / "dispatch-ns-1042.webp"
+        photo = self.post(
+            self.c,
+            f"/api/chats/{other}/messages",
+            kind="shared",
+            body="Label for order 1042",
+            nonce=uid(),
+            filename=path.name,
+            file=base64.b64encode(path.read_bytes()).decode(),
+        )
+        query = "/api/evidence/query"
+        save = "/api/evidence/save"
+        thumb = f"/api/files/{photo}/thumbnail"
+        thumbnail = self.b.get(thumb)
+        self.assertEqual(thumbnail.headers["content-type"], "image/png")
+        image = Image.open(BytesIO(thumbnail.content))
+        self.assertLessEqual(image.width, 420)
+        self.assertLessEqual(image.height, 320)
+        self.assertEqual(self.b.get(f"/api/files/{sample}/thumbnail").status_code, 404)
+        self.assertEqual(self.a.get(thumb).status_code, 404)
+
+        cid = self.post(
+            self.b,
+            "/api/collections",
+            name="Order 1042",
+            rule_line=line,
+            rule_kind="images",
+            rule_term="label",
+        )
+        fields = {"collection": cid, "messages": [sample, photo]}
+        self.assertEqual(self.b.post(save, json=fields).json()["added"], 2)
+        self.assertEqual(self.b.post(save, json=fields).json()["added"], 0)
+        response = self.b.post(query, json={"collection": cid}).json()
+        self.assertEqual(response["total"], 2)
+        self.assertEqual({m["id"] for m in response["items"]}, {sample, photo})
+        seen_photo = next(m for m in response["items"] if m["id"] == photo)
+        self.assertTrue(seen_photo["saved"] and seen_photo["matched"])
+        self.assertEqual(
+            self.b.post(
+                query,
+                json={
+                    "collection": cid,
+                    "term": "DISPATCH",
+                    "kind": "images",
+                    "day": seen_photo["day"],
+                },
+            ).json()["total"],
+            1,
+        )
+        self.assertEqual(
+            self.b.post(query, json={"day": "2025-02-30"}).status_code, 422
+        )
+        self.assertEqual(self.a.post(query, json={"collection": cid}).status_code, 404)
+        self.assertEqual(self.a.post(save, json=fields).status_code, 404)
+        self.assertEqual(self.a.get("/api/collections").json(), [])
+        self.post(self.b, f"/api/collections/{cid}/remove", message=photo)
+        self.assertEqual(
+            self.b.post(query, json={"collection": cid, "kind": "images"}).json()[
+                "total"
+            ],
+            1,
+        )
+        self.post(self.c, url + "/access", employee=self.other, permission="none")
+        self.assertEqual(self.b.get(thumb).status_code, 404)
+        self.assertEqual(self.b.get(f"/api/files/{photo}").status_code, 404)
+        result = self.b.post(query, json={"collection": cid}).json()
+        self.assertEqual(result["total"], 1)
+        self.assertNotIn("Label for order", str(result))
+        self.assertNotIn("Second account", str(result))
+        self.assertEqual(
+            self.b.post(
+                save, json={"name": "Invalid", "messages": [sample, photo]}
+            ).status_code,
+            404,
+        )
+        self.assertEqual(len(self.b.get("/api/collections").json()), 1)
+
+        with connection(self.path, True) as db:
+            for i in range(25):
+                db.execute(
+                    "INSERT INTO messages(id,chat,author,body,kind,created,nonce) VALUES(?,?,?,?,'note',?,?)",
+                    (uid(), self.room, self.me, f"Batch note {i}", now(), uid()),
+                )
+        second_page = self.b.post(
+            query, json={"kind": "messages", "term": "Batch", "page": 2}
+        ).json()
+        self.assertEqual(second_page["total"], 25)
+        self.assertEqual(second_page["pages"], 2)
+        self.assertEqual(len(second_page["items"]), 1)
+        self.post(
+            self.b, f"/api/collections/{cid}/edit", name="Checked order", version=1
+        )
+        self.assertEqual(
+            self.b.post(
+                f"/api/collections/{cid}/delete", json={"version": 1}
+            ).status_code,
+            409,
+        )
+        self.post(self.b, f"/api/collections/{cid}/delete", version=2)
+        self.assertEqual(self.b.get(f"/api/files/{sample}").content, b"%PDF-test")
+
+    def test_due_reminder_tracks_assignee_deadline_and_dismissal(self):
+        self.grant("work")
+        start = now()
+        deadline = start + 300
+        tid = self.post(
+            self.a,
+            self.url + "/tasks",
+            title="Confirm pickup",
+            assignee=self.other,
+            deadline=deadline,
+            refs=[],
+        )
+        updates = "/api/updates"
+        state = updates + "/state"
+        reminder = f"{tid}/{deadline}"
+        with patch("team.daily_work.now", return_value=deadline - 1):
+            self.post(self.b, state, action="read-all")
+            self.assertEqual(self.b.get("/api/workspace").json()["updates"], 0)
+            self.assertEqual(
+                self.b.post(state, json={"action": "read", "id": reminder}).status_code,
+                404,
+            )
+        with patch("team.daily_work.now", return_value=deadline):
+            self.assertEqual(self.b.get("/api/workspace").json()["updates"], 1)
+            self.assertEqual(self.a.get("/api/workspace").json()["updates"], 0)
+            self.assertEqual(
+                sum(u["id"] == reminder for u in self.b.get(updates).json()), 1
+            )
+            self.assertEqual(
+                self.a.post(
+                    state, json={"action": "dismiss", "id": reminder}
+                ).status_code,
+                404,
+            )
+            self.post(self.b, state, action="read-all")
+            self.assertEqual(self.b.get("/api/workspace").json()["updates"], 0)
+            self.post(self.b, state, action="dismiss", id=reminder)
+            self.assertFalse(
+                any(u["id"] == reminder for u in self.b.get(updates).json())
+            )
+        self.post(
+            self.a,
+            f"/api/tasks/{tid}/edit",
+            title="Confirm pickup",
+            assignee=self.other,
+            deadline=deadline + 60,
+            version=1,
+        )
+        with patch("team.daily_work.now", return_value=deadline + 60):
+            self.assertEqual(self.b.get("/api/workspace").json()["updates"], 1)
+            self.assertTrue(
+                any(
+                    u["id"] == f"{tid}/{deadline + 60}"
+                    for u in self.b.get(updates).json()
+                )
+            )
+            self.post(self.b, f"/api/tasks/{tid}", version=2, done=True)
+            self.assertFalse(
+                any(u["kind"] == "task due" for u in self.b.get(updates).json())
+            )
+            self.post(self.b, f"/api/tasks/{tid}", version=3, done=False)
+            self.assertEqual(self.b.get("/api/workspace").json()["updates"], 1)
+            self.grant("none")
+            self.assertEqual(self.b.get(updates).json(), [])
+            self.assertEqual(self.b.get("/api/workspace").json()["updates"], 0)
 
     def test_selection_is_atomic_and_scoped(self):
         url = self.url + "/imports"

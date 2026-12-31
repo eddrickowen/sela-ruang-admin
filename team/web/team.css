@@ -960,12 +960,13 @@ details.source[open] > * + * {
 
 .daily-actions {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
   padding: 0 12px 4px;
 }
 .daily-actions button {
   min-height: 33px;
+  padding-inline: 5px;
 }
 #updates-count:not(:empty),
 .unread-count {
@@ -992,7 +993,7 @@ details.source[open] > * + * {
   padding-block: 4px;
   font-size: 13px;
 }
-.chat-flags {
+.chat .chat-flags {
   display: flex;
   gap: 5px 8px;
   flex-wrap: wrap;
@@ -1031,4 +1032,86 @@ details.source[open] > * + * {
 #draft-compare p {
   white-space: pre-wrap;
   padding-top: 4px;
+}
+
+@media (min-width: 1041px) {
+  #app.in-evidence {
+    grid-template-columns: clamp(264px, 24vw, 320px) minmax(0, 1fr) clamp(360px, 35vw, 540px);
+  }
+}
+@media (min-width: 711px) and (max-width: 1040px) {
+  #app.panel.in-evidence {
+    grid-template-columns: minmax(0, 1fr) min(420px, 48vw);
+  }
+}
+.evidence-select {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  align-items: end;
+}
+#evidence-filter {
+  margin: 0;
+  gap: 8px;
+}
+.evidence-day {
+  margin: 20px 0 6px;
+  color: var(--ink);
+}
+.evidence-day:first-of-type {
+  margin-top: 9px;
+}
+.evidence-card {
+  margin-bottom: 8px;
+}
+.evidence-location {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 8px;
+}
+.evidence-card p {
+  white-space: pre-wrap;
+}
+.evidence-file {
+  display: grid;
+  gap: 6px;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.evidence-file img {
+  display: block;
+  width: 100%;
+  max-height: 180px;
+  object-fit: contain;
+  border-radius: 7px;
+  background: var(--canvas);
+}
+.evidence-file .pdf-label {
+  font-size: 11px;
+  justify-self: start;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  padding: 2px 5px;
+}
+.evidence-count {
+  padding-block: 5px;
+  border-bottom: 1px solid var(--line);
+}
+#headline:has(.return-evidence) > div {
+  overflow: hidden;
+}
+
+.evidence-search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+#evidence-options summary {
+  cursor: pointer;
+  padding-block: 5px;
+  color: var(--muted, var(--ink));
+}
+#evidence-options .evidence-select {
+  margin-top: 6px;
 }

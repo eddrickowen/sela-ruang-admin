@@ -1,9 +1,9 @@
 """Per-employee inbox state and updates for the shared workspace."""
 
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import HTTPException, Request
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from .store import connection, now
 
@@ -30,6 +30,12 @@ INBOX_JOIN = """
 """
 
 
+DUE_FROM = f"""FROM tasks t JOIN chats c ON c.id=t.chat JOIN lines l ON l.id=c.line
+    LEFT JOIN task_reminder_state r ON r.task=t.id AND r.employee=:me AND r.deadline=t.deadline
+    WHERE t.assignee=:me AND NOT t.done AND t.deadline<=:at AND {VISIBLE}"""
+ReminderId = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{32}/[0-9]{1,10}$")]
+
+
 class DailyInput(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
@@ -49,7 +55,7 @@ class Draft(DailyInput):
 
 
 class UpdateState(DailyInput):
-    id: int | None = Field(default=None, gt=0)
+    id: Annotated[int, Field(gt=0)] | ReminderId | None = None
     action: Literal["read", "dismiss", "read-all"]
 
     @model_validator(mode="after")
@@ -76,12 +82,19 @@ def close_request_update(db, ticket):
 
 
 def update_count(db, me):
-    return db.execute(
+    ordinary = db.execute(
         f"""SELECT count(*) FROM employee_updates u
             JOIN chats c ON c.id=u.chat JOIN lines l ON c.line=l.id
             WHERE u.recipient=:me AND NOT u.seen AND NOT u.dismissed AND {VISIBLE}""",
         {"me": me},
     ).fetchone()[0]
+    due = db.execute(
+        "SELECT count(*) "
+        + DUE_FROM
+        + " AND NOT coalesce(r.seen,0) AND NOT coalesce(r.dismissed,0)",
+        {"me": me, "at": now()},
+    ).fetchone()[0]
+    return ordinary + due
 
 
 def draft_for(db, employee, chat):
@@ -157,11 +170,15 @@ def register_daily_routes(app, path, user, conversation):
         with connection(path) as db:
             me = user(db, req)
             records = db.execute(
-                f"""SELECT u.id,u.actor,u.chat,u.kind,u.target,u.created,u.seen,c.name,l.name AS account
+                f"""WITH entries AS (
+                    SELECT u.id,u.actor,u.chat,u.kind,u.target,u.created,u.seen,c.name,l.name AS account
                     FROM employee_updates u JOIN chats c ON c.id=u.chat JOIN lines l ON c.line=l.id
                     WHERE u.recipient=:me AND NOT u.dismissed AND {VISIBLE}
-                    ORDER BY u.seen,u.id DESC LIMIT 100""",
-                {"me": me},
+                    UNION ALL
+                    SELECT t.id||'/'||t.deadline,NULL,t.chat,'task due',t.id,t.deadline,coalesce(r.seen,0),c.name,l.name
+                    {DUE_FROM} AND NOT coalesce(r.dismissed,0)
+                    ) SELECT * FROM entries ORDER BY seen,created DESC,id DESC LIMIT 100""",
+                {"me": me, "at": now()},
             )
             return [dict(item) for item in records]
 
@@ -174,6 +191,28 @@ def register_daily_routes(app, path, user, conversation):
                     f"""UPDATE employee_updates SET seen=1 WHERE NOT seen AND recipient=:me
                         AND chat IN (SELECT c.id FROM chats c JOIN lines l ON l.id=c.line WHERE {VISIBLE})""",
                     {"me": me},
+                )
+                db.execute(
+                    f"""INSERT INTO task_reminder_state(task,employee,deadline,seen)
+                    SELECT t.id,:me,t.deadline,1 {DUE_FROM} AND NOT coalesce(r.seen,0)
+                    ON CONFLICT(task,employee,deadline) DO UPDATE SET seen=1""",
+                    {"me": me, "at": now()},
+                )
+            elif isinstance(fields.id, str):
+                task, deadline = fields.id.split("/")
+                stored = db.execute(
+                    "SELECT t.id " + DUE_FROM + " AND t.id=:task AND t.deadline=:due",
+                    {"me": me, "at": now(), "task": task, "due": int(deadline)},
+                ).fetchone()
+                if stored is None:
+                    raise HTTPException(
+                        404, "That task reminder is no longer available."
+                    )
+                db.execute(
+                    """INSERT INTO task_reminder_state(task,employee,deadline,seen,dismissed)
+                       VALUES(?,?,?,1,?) ON CONFLICT(task,employee,deadline)
+                       DO UPDATE SET seen=1,dismissed=max(dismissed,excluded.dismissed)""",
+                    (task, me, int(deadline), fields.action == "dismiss"),
                 )
             else:
                 item = db.execute(

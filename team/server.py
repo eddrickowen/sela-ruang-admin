@@ -16,7 +16,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
-from .attachments import MAX_ATTACHMENT, media_type
+from .attachments import MAX_ATTACHMENT, media_type, thumbnail
 from .daily_work import (
     INBOX_FILTERS,
     INBOX_JOIN,
@@ -30,6 +30,7 @@ from .daily_work import (
     update_count,
 )
 from .employee_admin import is_admin, register_employee_routes
+from .evidence import register_evidence_routes
 from .store import (
     BASE,
     DEFAULT_DB,
@@ -377,6 +378,8 @@ def create_app(db_path=None, origin=None):
                 db.execute("SELECT id FROM employees LIMIT 1").fetchone()
                 db.execute("SELECT id FROM tasks LIMIT 1").fetchone()
                 db.execute("SELECT seq FROM access_events LIMIT 1").fetchone()
+                db.execute("SELECT id FROM evidence_collections LIMIT 1").fetchone()
+                db.execute("SELECT task FROM task_reminder_state LIMIT 1").fetchone()
         except sqlite3.Error:
             return Response(status_code=503)
         return Response(status_code=204)
@@ -400,6 +403,10 @@ def create_app(db_path=None, origin=None):
     @app.get("/daily.js")
     def daily_script():
         return FileResponse(WEB / "daily.js", media_type="text/javascript")
+
+    @app.get("/evidence.js")
+    def evidence_script():
+        return FileResponse(WEB / "evidence.js", media_type="text/javascript")
 
     @app.get("/app.js")
     def script():
@@ -435,6 +442,7 @@ def create_app(db_path=None, origin=None):
 
     register_employee_routes(app, path, user)
     register_daily_routes(app, path, user, conversation)
+    register_evidence_routes(app, path, user, access)
 
     @app.post("/api/login")
     def login(req: Request, data: Login, response: Response):
@@ -744,6 +752,28 @@ def create_app(db_path=None, origin=None):
                     "Content-Security-Policy": "default-src 'none'; sandbox",
                 },
             )
+
+    @app.get("/api/files/{mid}/thumbnail")
+    def attachment_thumbnail(req: Request, mid: Id):
+        with connection(path) as db:
+            me = user(db, req)
+            ref = row(
+                db,
+                "SELECT chat,mime FROM messages WHERE id=? AND mime IS NOT NULL",
+                mid,
+            )
+            conversation(db, me, ref["chat"], "read")
+            if not ref["mime"].startswith("image/"):
+                raise HTTPException(404, "No image preview is available.")
+            data = row(db, "SELECT content FROM messages WHERE id=?", mid)
+        preview = thumbnail(data["content"])
+        if preview is None:
+            raise HTTPException(404, "No image preview is available.")
+        return Response(
+            preview,
+            media_type="image/png",
+            headers={"Content-Security-Policy": "default-src 'none'; sandbox"},
+        )
 
     @app.post("/api/chats/{cid}/groups")
     def group(req: Request, cid: Id, data: Bundle):

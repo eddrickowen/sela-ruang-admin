@@ -617,6 +617,154 @@ def daily_walkthrough(browser, url, users, pictures):
         other_device.close()
 
 
+def evidence_walkthrough(browser, url, users, pictures):
+    a = browser.new_page(viewport={"width": 1260, "height": 920})
+    b = browser.new_page(viewport={"width": 320, "height": 740}, has_touch=True)
+    errors = []
+    for page, login in ((a, "alya"), (b, "rani")):
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.set_default_timeout(9000)
+        page.goto(url)
+        page.fill("#credentials [name=login]", login)
+        page.fill("#credentials [name=password]", "test-only credential")
+        page.click("#credentials button.primary")
+        expect(page.locator("#app")).to_be_visible()
+
+    def post(page, path, fields):
+        return page.evaluate("([path,fields])=>api(path,fields)", [path, fields])
+
+    def click(page, action):
+        page.locator(f"[data-act='{action}']:visible").first.click()
+
+    def capture(page, name):
+        for node in page.locator(
+            "body,#panel,#evidence-view:visible,.evidence-card:visible,#headline:visible"
+        ).all():
+            assert node.evaluate("el=>el.scrollWidth<=el.clientWidth+1"), name
+        if pictures:
+            page.screenshot(path=pictures / (name + ".png"))
+
+    try:
+        first = post(a, "/api/lines", {"name": "Evidence orders"})["id"]
+        second = post(b, "/api/lines", {"name": "Evidence warehouse"})["id"]
+        post(
+            a,
+            f"/api/lines/{first}/access",
+            {"employee": users["rani"], "permission": "work"},
+        )
+        post(
+            b,
+            f"/api/lines/{second}/access",
+            {"employee": users["alya"], "permission": "read"},
+        )
+        order = post(
+            a, f"/api/lines/{first}/chats", {"name": "Order 231", "phone": None}
+        )["id"]
+        warehouse = post(
+            b, f"/api/lines/{second}/chats", {"name": "Label desk", "phone": None}
+        )["id"]
+        post(
+            a,
+            f"/api/chats/{order}/messages",
+            {
+                "kind": "shared",
+                "body": "Invoice for collection",
+                "nonce": "8a" * 16,
+                "filename": "invoice-231.pdf",
+                "file": base64.b64encode(b"%PDF-collection sample").decode(),
+            },
+        )
+        asset = Path(__file__).parents[1] / "assets" / "dispatch-ns-1042.webp"
+        post(
+            b,
+            f"/api/chats/{warehouse}/messages",
+            {
+                "kind": "shared",
+                "body": "Shipping label for collection",
+                "nonce": "8b" * 16,
+                "filename": "warehouse-231.webp",
+                "file": base64.b64encode(asset.read_bytes()).decode(),
+            },
+        )
+        post(
+            a,
+            f"/api/chats/{order}/tasks",
+            {
+                "title": "Send order follow-up",
+                "assignee": users["rani"],
+                "deadline": int(time.time()) - 1,
+                "refs": [],
+            },
+        )
+        a.goto(url + "/#chat/" + order)
+        a.locator("#timeline [data-message]").check()
+        click(a, "evidence-save-selected")
+        a.fill("#save-to-collection input[name=name]", "Order check")
+        a.click("#save-to-collection button.primary")
+        expect(a.locator("#notice")).to_contain_text("Saved to Order check")
+
+        a.locator(".daily-actions [data-act=evidence]").click()
+        a.locator("[data-act=evidence-tab][data-id=collections]").click()
+        a.select_option("#evidence-collection", label="Order check")
+        expect(a.locator(".evidence-card")).to_contain_text("invoice-231.pdf")
+        click(a, "evidence-edit")
+        a.select_option("#edit-collection [name=rule_line]", second)
+        a.fill("#edit-collection [name=rule_term]", "shipping label")
+        a.select_option("#edit-collection [name=rule_kind]", "images")
+        a.click("#edit-collection button.primary")
+        expect(a.locator(".evidence-count")).to_have_text("2 results")
+        photo = a.locator(".evidence-card").filter(has_text="warehouse-231.webp")
+        expect(photo).to_contain_text("Matched your rule")
+        photo.locator("img").scroll_into_view_if_needed()
+        expect(photo.locator("img")).to_be_visible()
+        photo.locator("img").evaluate("(el)=>el.decode()")
+        capture(a, "evidence-collection")
+        a.click("#evidence-options summary")
+        a.select_option("#evidence-filter [name=kind]", "images")
+        a.click("#evidence-filter button")
+        expect(a.locator(".evidence-count")).to_have_text("1 result")
+        photo.locator("[data-act=evidence-source]").press("Enter")
+        expect(a.locator(".entry.highlight")).to_contain_text("Shipping label")
+        click(a, "evidence-return")
+        expect(a.locator("#evidence-filter [name=kind]")).to_have_value("images")
+        expect(photo).to_be_visible()
+        expect(photo.locator("[data-act=evidence-source]")).to_be_focused()
+        a.select_option("#evidence-filter [name=kind]", "all")
+        a.click("#evidence-filter button")
+        expect(a.locator(".evidence-count")).to_have_text("2 results")
+
+        b.evaluate("()=>refresh()")
+        b.locator(".daily-actions [data-act=updates]").click()
+        reminder = (
+            b.locator(".update-card")
+            .filter(has_text="Task due")
+            .filter(has_text="Order 231")
+        )
+        expect(reminder).to_be_visible()
+        capture(b, "task-reminder-phone")
+        reminder.locator("[data-act=open-update]").click()
+        expect(b.locator(".card.highlight")).to_contain_text("Send order follow-up")
+        b.locator(".card.highlight [data-act=complete]").click()
+        post(
+            b,
+            f"/api/lines/{second}/access",
+            {"employee": users["alya"], "permission": "none"},
+        )
+        a.evaluate("()=>poll()")
+        expect(a.locator(".evidence-count")).to_have_text("1 result")
+        expect(photo).to_have_count(0)
+        expect(a.locator("#panel")).to_contain_text("account is unavailable")
+        assert not errors, errors
+    except Exception:
+        if pictures:
+            a.screenshot(path=pictures / "evidence-failure-a.png")
+            b.screenshot(path=pictures / "evidence-failure-b.png")
+        raise
+    finally:
+        a.close()
+        b.close()
+
+
 def zoom_checks(pw, url, pictures):
     """Exercise seeded work at the actual browser zoom, including the pane breakpoints."""
     for percent in (80, 90, 100, 110, 125, 150, 175, 200):
@@ -729,6 +877,23 @@ def zoom_checks(pw, url, pictures):
                         percent
                     )
                 capture_view("import")
+                page.click("#panel-title [data-act=close]")
+                if width <= 710:
+                    page.click("#back")
+                page.click(".daily-actions [data-act=evidence]")
+                page.fill("#evidence-filter [name=term]", "dispatch-ns-1042")
+                page.click("#evidence-options summary")
+                page.select_option("#evidence-filter [name=kind]", "images")
+                page.click("#evidence-filter button")
+                expect(page.locator(".evidence-file").first).to_be_visible()
+                for node in page.locator(
+                    "body,#panel,#evidence-filter,.evidence-card"
+                ).all():
+                    assert node.evaluate("el=>el.scrollWidth<=el.clientWidth+1"), (
+                        percent,
+                        node,
+                    )
+                capture_view("evidence")
                 print(f"{percent}% · {width} CSS px · passed", flush=True)
             finally:
                 context.close()
@@ -770,6 +935,7 @@ def main():
                 queue_walkthrough(browser, url, users, pictures)
                 employee_walkthrough(browser, url, pictures)
                 daily_walkthrough(browser, url, users, pictures)
+                evidence_walkthrough(browser, url, users, pictures)
                 browser.close()
                 if args.zoom:
                     zoom_checks(pw, url, pictures)

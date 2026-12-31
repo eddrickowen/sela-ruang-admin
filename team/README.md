@@ -1,4 +1,4 @@
-# Sela v0.9.2 · Team workspace
+# Sela v0.9.3 · Team workspace
 
 [Read the product plan](../PRODUCT_PLAN.md) · [Run the shared service](#run-a-local-review) · [Practice recovery](./RECOVERY.md)
 
@@ -27,6 +27,13 @@ Search covers contacts, account names, messages, imported sender names, filename
 - **Handovers** shows your incoming and sent requests and history. Open a request to check its note, open tasks and any shared replies still waiting for the account owner. Acceptance transfers the work. A personal reply draft stays with its author.
 - In **Reply draft**, **Saved privately** means your text is available on your other signed-in devices. Use **Share for review** to make it visible to colleagues. When two devices edit a reply, compare the saved version before choosing one. If you go offline, keep the tab open until it can reconnect and save. The number owner still sends the reply in WhatsApp.
 
+## Find and save evidence
+
+- Open **Evidence → Browse** to search shared messages and filenames across the accounts you can access. Filter by account, image or PDF, and the date the item was shared in Sela in Jakarta time. Use **Open chat** to jump to the source and **Evidence** in the chat header to return to the same filters.
+- Save items from search results or select multiple messages in a chat and choose **Save selected** in **Chat work**. **My collections** can reference messages from several accounts. Collections are personal. The original file and chat permissions still apply to each item, including its preview.
+- Edit a collection to set an automatic rule for one account using optional text and file type. The rule matches message text, imported sender names and filenames. Removing a saved item leaves any automatic match in the collection. Delete a collection to remove the collection and its bookmarks while keeping the original messages.
+- Image previews are resized on the server for the gallery. Open the filename to get the original. PDFs appear as document links.
+
 ## Manage employee access
 
 Grant the first administrator role from the server with `python -m team.store grant-admin alya` after creating the employee. In **Accounts → Manage employees**, issue invite codes, begin password resets, sign out employees across devices and review recent access changes. Codes expire after 24 hours. The employee enters the code at sign-in to set a passphrase. Issuing a new code invalidates the previous one. Resetting a passphrase revokes every session immediately.
@@ -43,6 +50,8 @@ Administrators manage employee accounts. The owner of each space grants access t
 ![A sample overdue task with the conversation and its original messages](./docs/task-queue.png)
 
 [Phone task list](./docs/tasks-mobile.png) · [Conflicting edits on a phone](./docs/task-conflict.png)
+
+When an open task reaches its deadline, **Updates** shows a reminder to its current assignee. Read or dismiss it independently of other employees. A new deadline has its own reminder. Completing the task removes the reminder from Updates. Reminders appear inside the app.
 
 ## Permissions
 
@@ -65,7 +74,7 @@ Run `python3 -m team.preview Sela-preview.html` from the repository root and ope
 
 Before upgrading, make a backup with the version that is currently running. If upgrading from v0.7.0, stop the service and back up the SQLite database before starting this version. Initialization upgrades the chats table to allow group chats without phone numbers. Keep a copy of the old database for rollback.
 
-Use Python 3.12 with SQLite and OpenSSL scrypt support. From the repository root on `review/v0.9.2` run the following commands.
+Use Python 3.12 with SQLite and OpenSSL scrypt support. From the repository root on `review/v0.9.3` run the following commands.
 
 ```sh
 python3 -m venv .venv
@@ -92,7 +101,7 @@ Resetting a passphrase ends the employee's sessions. Disabling an employee also 
 
 ### Service health and recovery
 
-The readiness endpoint `GET /health/ready` returns 204 when the employee, task and access audit tables can be read, or 503 on a database error. This check does not measure write availability. Use the [backup, verification and restore commands](./RECOVERY.md) before upgrades. Set up encrypted storage and off-host backups separately.
+The readiness endpoint `GET /health/ready` returns 204 when the core database tables, including collections and reminders, can be read, or 503 on a database error. This check does not measure write availability. Use the [backup, verification and restore commands](./RECOVERY.md) before upgrades. Set up encrypted storage and off-host backups separately.
 
 ## Deployment limits
 
@@ -116,4 +125,4 @@ python -m playwright install chromium
 python -m team.test_browser --zoom --artifacts /tmp/sela-team-review
 ```
 
-The tests create disposable employees and a temporary database. Browser checks use separate desktop and touch sessions, exercise handover, access revocation, task search, editing conflicts, offline reply recovery and reopening, and inspect the WhatsApp link without opening it. The zoom pass uses Chromium profiles at 80%, 90%, 100%, 110%, 125%, 150%, 175% and 200%.
+The tests create disposable employees and a temporary database. Browser checks use separate desktop and touch sessions, exercise handover, access revocation, task search, editing conflicts, offline reply recovery, evidence search and reopening, and inspect the WhatsApp link without opening it. The zoom pass uses Chromium profiles at 80%, 90%, 100%, 110%, 125%, 150%, 175% and 200%.

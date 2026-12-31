@@ -28,7 +28,7 @@ Ship the verified file to encrypted off-host storage using the company backup se
 ## Recovery drill and cutover
 
 1. Identify the incident time. For an actual cutover, stop writes, preserve the existing database and sidecars separately, and record the application revision. Do not overwrite the affected database.
-2. Retrieve a trusted snapshot and use the matching release. For example, use v0.9.1 to verify and restore a v0.9.1 snapshot before upgrading the restored database to v0.9.2. Check that you have space for a separate copy. Restore to a new private path. An isolated drill can run alongside the current service.
+2. Retrieve a trusted snapshot and use the matching release. For example, use v0.9.2 to verify and restore a v0.9.2 snapshot before upgrading the restored database to v0.9.3. Check that you have space for a separate copy. Restore to a new private path. An isolated drill can run alongside the current service.
 
 ```sh
 : "${SELA_SNAPSHOT:?Set SELA_SNAPSHOT to the verified backup}"

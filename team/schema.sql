@@ -111,3 +111,31 @@ CREATE TABLE IF NOT EXISTS employee_updates (
     dismissed INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS updates_recipient ON employee_updates(recipient,dismissed,seen,id);
+
+CREATE TABLE IF NOT EXISTS evidence_collections (
+    id TEXT PRIMARY KEY,
+    employee TEXT NOT NULL REFERENCES employees,
+    name TEXT NOT NULL COLLATE NOCASE,
+    version INTEGER NOT NULL DEFAULT 1,
+    rule_line TEXT REFERENCES lines,
+    rule_kind TEXT NOT NULL CHECK(rule_kind IN ('all','images','documents')),
+    rule_term TEXT NOT NULL,
+    UNIQUE(employee,name)
+);
+CREATE TABLE IF NOT EXISTS evidence_items (
+    collection TEXT NOT NULL REFERENCES evidence_collections ON DELETE CASCADE,
+    message TEXT NOT NULL REFERENCES messages ON DELETE CASCADE,
+    saved_at INTEGER NOT NULL,
+    PRIMARY KEY(collection,message)
+);
+CREATE INDEX IF NOT EXISTS evidence_message ON evidence_items(message);
+CREATE INDEX IF NOT EXISTS attachments_chat ON messages(chat,created) WHERE mime IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS task_reminder_state (
+    task TEXT NOT NULL REFERENCES tasks ON DELETE CASCADE,
+    employee TEXT NOT NULL REFERENCES employees,
+    deadline INTEGER NOT NULL,
+    seen INTEGER NOT NULL DEFAULT 0,
+    dismissed INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY(task,employee,deadline)
+);

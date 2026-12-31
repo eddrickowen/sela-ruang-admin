@@ -27,7 +27,7 @@ const daily = {
               return `<article class="card update-card ${item.seen ? '' : 'unread-update'}">
             <b>${esc(title)}${item.seen ? '' : ' <small class="good">Unread</small>'}</b>
             <small>${esc(item.name)} · ${esc(item.account)}</small>
-            <small>${esc(nameOf(item.actor))} · ${when(item.created)}</small>
+            <small>${item.kind === 'task due' ? 'Due ' : esc(nameOf(item.actor)) + ' · '}${when(item.created)}</small>
             <div class="row wrap">${button('open-update', 'Open', String(item.id))}${button('dismiss-update', 'Dismiss', String(item.id))}</div>
           </article>`;
             })

@@ -6,6 +6,13 @@ This project follows [Semantic Versioning](https://semver.org/) (`v0.x.y` during
 
 ## [Unreleased]
 
+## [v0.9.3] — Evidence library and task reminders
+
+- Browse shared messages, images and PDFs across the accounts an employee can access.
+- Save personal cross-chat collections and set automatic text or file-type matching for a chosen account.
+- Show protected image previews and return from an original chat to the filtered evidence list.
+- Notify an assignee inside Sela when an open task reaches its deadline.
+
 ## [v0.9.2] — Daily inbox and handover
 
 - Persist unread positions, favorites, pins and archived chats for each employee.
