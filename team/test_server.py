@@ -785,6 +785,38 @@ class SharedWorkspace(unittest.TestCase):
             self.assertEqual(self.b.get(updates).json(), [])
             self.assertEqual(self.b.get("/api/workspace").json()["updates"], 0)
 
+    def test_composer_rechecks_the_reviewed_audience_in_the_message_transaction(self):
+        self.grant("work")
+        path = self.url + "/messages"
+        audience = [self.me, self.other]
+        payload = {
+            "body": "Sample invoice note",
+            "kind": "note",
+            "nonce": uid(),
+            "audience": audience,
+        }
+        self.post(
+            self.a,
+            f"/api/lines/{self.line}/access",
+            employee=self.third,
+            permission="read",
+        )
+        stale = self.b.post(path, json=payload)
+        self.assertEqual(stale.status_code, 409)
+        self.assertIn("Review who can see", stale.json()["detail"])
+        self.assertEqual(self.c.get(self.url).json()["messages"], [])
+        payload["audience"] = audience + [self.third]
+        shared = self.post(self.b, path, **payload)
+        self.assertEqual(self.c.get(self.url).json()["messages"][0]["id"], shared)
+        self.post(
+            self.a,
+            f"/api/lines/{self.line}/access",
+            employee=self.third,
+            permission="none",
+        )
+        self.assertEqual(self.post(self.b, path, **payload), shared)
+        self.assertEqual(self.c.get(self.url).status_code, 404)
+
     def test_selection_is_atomic_and_scoped(self):
         url = self.url + "/imports"
         item = self.sample()

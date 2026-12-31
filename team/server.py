@@ -93,6 +93,7 @@ class Message(Input):
     filename: Label | None = None
     file: str | None = Field(default=None, max_length=4 * 1024 * 1024)
     buffer_version: int | None = Field(default=None, ge=0)
+    audience: list[Id] | None = Field(default=None, min_length=1)
 
 
 class SelectedMessage(Input):
@@ -229,19 +230,23 @@ def upload(data, allowed):
     return binary, mime
 
 
-def save_selection(db, me, chat, selection, uploads):
-    """Commit only reviewed entries, including any linked group, in one transaction."""
-    cid, line = chat["id"], chat["line"]
+def check_audience(db, line, audience):
     members = db.execute(
         """SELECT owner FROM lines WHERE id=?
             UNION SELECT employee FROM grants WHERE line=?""",
         (line, line),
     )
-    if {r[0] for r in members} != set(selection.audience):
+    if {r[0] for r in members} != set(audience):
         raise HTTPException(
             409,
             "Account access changed. Review who can see the chat before sharing again.",
         )
+
+
+def save_selection(db, me, chat, selection, uploads):
+    """Commit only reviewed entries, including any linked group, in one transaction."""
+    cid, line = chat["id"], chat["line"]
+    check_audience(db, line, selection.audience)
     ids = []
     added = total = 0
     for item in selection.items:
@@ -696,6 +701,8 @@ def create_app(db_path=None, origin=None):
                 ) != (cid, data.body, data.kind, data.filename, binary):
                     raise HTTPException(409, "This request has already been used.")
                 return {"id": old["id"]}
+            if data.audience is not None:
+                check_audience(db, chat["line"], data.audience)
             if data.buffer_version is not None:
                 if data.kind != "draft":
                     raise HTTPException(422, "Only replies use a saved reply buffer.")

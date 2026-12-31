@@ -204,6 +204,6 @@ const replies = {
     comparison.querySelector('p').textContent = draft.conflict?.body || 'No saved text.';
     $('[data-act=draft-keep]').hidden = $('[data-act=draft-use]').hidden = !draft.conflict;
     $('[data-act=draft-retry]').hidden = !draft.error || !!draft.conflict;
-    form.querySelector('button.primary').disabled = !!draft.conflict;
+    composeAudience();
   },
 };

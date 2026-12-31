@@ -38,6 +38,7 @@ let data,
   refreshId = 0;
 // Unsaved text never leaves this tab. Keep private notes separate from outgoing replies.
 const buffers = new Map();
+const reviewedReaders = new Map();
 const bufferKey = (kind) => chat.id + '/' + kind;
 let activityFilter = '',
   searchTimer,
@@ -66,6 +67,7 @@ function reset() {
   clearTimeout(searchTimer);
   data = chat = null;
   buffers.clear();
+  reviewedReaders.clear();
   replies.clear();
   evidence.reset();
   daily.lists = {};
@@ -194,6 +196,12 @@ async function refresh(background = false) {
   replies.sync(detail);
   if (accessChanged) {
     replies.prune();
+    for (const key of reviewedReaders.keys()) {
+      const [cid, kind] = key.split('/');
+      const line = lineOf(data.chats.find((record) => record.id === cid)?.line);
+      if (!writable(line) || (kind === 'draft' && !['owner', 'draft'].includes(line.role)))
+        reviewedReaders.delete(key);
+    }
     for (const key of buffers.keys()) {
       const [cid, kind] = key.split('/');
       const l = lineOf(data.chats.find((c) => c.id === cid)?.line);
@@ -234,7 +242,9 @@ async function refresh(background = false) {
     option('', 'All accounts', scope) + data.lines.map((l) => option(l.id, l.name, scope)).join('');
   sidebar();
   const keep = background && same && !accessChanged;
-  thread(keep);
+  const sameRole =
+    same && previous?.lines.find((line) => line.id === detail.line)?.role === currentLine()?.role;
+  thread(keep, background && sameRole && previous.uploads === next.uploads);
   if (screen === 'evidence') {
     if (accessChanged) await evidence.refresh(true);
   } else if (['updates', 'handovers'].includes(screen)) {
@@ -355,7 +365,7 @@ function message(m) {
     <time>${m.sender ? 'Shared by ' + esc(nameOf(m.author)) + ' · ' : ''}${when(m.created)}</time>${status}
     ${owner && draft && m.receipt !== 'sent manually' ? button('review-draft', 'Review reply', m.id) : ''}</div></article>`;
 }
-function thread(keep) {
+function thread(keep, keepComposer = keep) {
   const timeline = $('#timeline');
   if (!chat) {
     $('#headline').innerHTML = button('back', 'Inbox', '', 'back-chat') + '<h2>Shared work</h2>';
@@ -405,7 +415,10 @@ function thread(keep) {
           timeline.scrollTop = timeline.scrollHeight;
       };
     }
-  if (keep) return;
+  if (keepComposer && $('#compose')) {
+    composeAudience();
+    return;
+  }
   $('#write').innerHTML = writable(l)
     ? `<form id="compose">
     <div class="row"><select name="kind" aria-label="Message type">
@@ -417,6 +430,10 @@ function thread(keep) {
     <textarea name="body" required maxlength="5000" aria-label="Message"></textarea>
     <input type="file" name="file" aria-label="Work attachment" accept="image/png,image/jpeg,image/webp,application/pdf" hidden disabled>
     <small id="audience"></small>
+    <div id="review-readers" class="row wrap" hidden>
+      <small class="warn" role="status">The audience changed. Review the people listed above.</small>
+      ${button('confirm-readers', 'Confirm audience')}
+    </div>
     <div id="draft-status" hidden><small role="status"></small>
       <details id="draft-compare" hidden><summary>Compare saved version</summary><p></p></details>
       <div class="row wrap">${button('draft-keep', 'Keep my version')}${button('draft-use', 'Use saved version')}${button('draft-retry', 'Retry saving')}</div>
@@ -444,14 +461,30 @@ function mode() {
     draft: 'Prepare a reply for the account owner…',
     shared: 'Paste the selected work message or add a caption…',
   }[kind];
-  const readers = team(currentLine())
-    .map((p) => p.name)
-    .join(', ');
+  if (kind === 'draft') replies.paint(chat.id);
+  composeAudience();
+}
+function composeAudience() {
+  const form = $('#compose');
+  const kind = form.elements.kind.value;
+  const people = team(currentLine());
+  const audience = people.map((p) => p.id).sort();
+  const shown = JSON.stringify(audience);
+  const key = bufferKey(kind);
+  if (form.elements.body.value && !reviewedReaders.has(key)) {
+    reviewedReaders.set(key, shown);
+  }
+  form.dataset.readers = shown;
+  const reviewed = reviewedReaders.get(key);
+  const changed = !!reviewed && reviewed !== shown;
+  const readers = people.map((p) => p.name).join(', ');
   $('#audience').textContent =
     kind === 'draft'
       ? 'Shared replies will be visible to ' + readers + '. The owner sends manually in WhatsApp.'
       : 'Visible to ' + readers + '. Stays in Sela.';
-  if (kind === 'draft') replies.paint(chat.id);
+  $('#review-readers').hidden = !changed;
+  form.querySelector('button.primary').disabled =
+    changed || (kind === 'draft' && !!replies.items.get(chat.id)?.conflict);
 }
 function focusItem(id) {
   const el = document.getElementById(id);
@@ -863,6 +896,9 @@ async function submit(form) {
       break;
     case 'compose': {
       const cid = chat.id;
+      const displayed = form.dataset.readers;
+      if (!$('#review-readers').hidden) throw new Error('Confirm the audience before sharing.');
+      body.audience = JSON.parse(displayed);
       const file = body.file;
       delete body.file;
       if (file?.size) {
@@ -875,7 +911,7 @@ async function submit(form) {
           reader.readAsDataURL(file);
         });
       }
-      if (!form.isConnected || chat?.id !== cid)
+      if (!form.isConnected || chat?.id !== cid || form.dataset.readers !== displayed)
         throw new Error('Reopen the original chat before sharing.');
       form.dataset.nonce ||= nonce();
       const key = bufferKey(body.kind);
@@ -883,7 +919,10 @@ async function submit(form) {
         form.elements.body.readOnly = true;
         try {
           body.buffer_version = await replies.flush(cid);
+          if (!form.isConnected || chat?.id !== cid)
+            throw new Error('Reopen the original chat before sharing.');
           await api(chatUrl() + '/messages', { ...body, nonce: form.dataset.nonce });
+          reviewedReaders.delete(key);
         } finally {
           form.elements.body.readOnly = false;
         }
@@ -891,6 +930,7 @@ async function submit(form) {
       }
       await api(chatUrl() + '/messages', { ...body, nonce: form.dataset.nonce });
       if (buffers.get(key) === body.body) buffers.delete(key);
+      reviewedReaders.delete(key);
       break;
     }
     case 'follow':
@@ -924,6 +964,13 @@ async function submit(form) {
   await refresh();
 }
 async function act(key, id) {
+  if (key === 'confirm-readers') {
+    const form = $('#compose');
+    reviewedReaders.set(bufferKey(form.elements.kind.value), form.dataset.readers);
+    composeAudience();
+    $('#compose textarea').focus();
+    return;
+  }
   if (key === 'evidence' || key.startsWith('evidence-')) {
     await evidence.act(key, id);
     return;
@@ -1187,9 +1234,12 @@ document.addEventListener('input', (e) => {
   }
   if (e.target.form?.id === 'compose') {
     const { form } = e.target;
+    const kind = form.elements.kind.value;
+    const key = bufferKey(kind);
     delete form.dataset.nonce;
+    if (['body', 'file'].includes(e.target.name) && !reviewedReaders.has(key))
+      reviewedReaders.set(key, form.dataset.readers);
     if (e.target.name === 'body') {
-      const kind = form.elements.kind.value;
       if (kind === 'draft') replies.change(chat.id, e.target.value);
       else buffers.set(bufferKey(kind), e.target.value);
     }

@@ -1115,3 +1115,9 @@ details.source[open] > * + * {
 #evidence-options .evidence-select {
   margin-top: 6px;
 }
+
+#review-readers {
+  padding: 7px 9px;
+  border-inline-start: 3px solid var(--amber);
+  border-radius: 6px;
+}

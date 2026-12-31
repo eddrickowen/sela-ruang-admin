@@ -1,6 +1,6 @@
-# Sela v0.9.3 · Team workspace
+# Sela v0.9.4 · Team workspace
 
-[Read the product plan](../PRODUCT_PLAN.md) · [Run the shared service](#run-a-local-review) · [Practice recovery](./RECOVERY.md)
+[Read the product plan](../PRODUCT_PLAN.md) · [Pilot runbook](./PILOT.md) · [Run the shared service](#run-a-local-review) · [Practice recovery](./RECOVERY.md)
 
 **Private review build for one company. Use sample data.** Employees sign in separately and work on the same shared records. This branch runs a small Python server with SQLite. The [v0.6.4 browser demo](https://eddrickowen.github.io/sela-ruang-admin/v0.6.4/) stays available separately on GitHub Pages.
 
@@ -12,7 +12,7 @@ Each account space is a label for work associated with a personal number. Sela d
 
 1. In **Accounts**, create a private space. Choose a teammate and grant the lowest access level they need.
 2. Choose **New chat**. For a contact, enter their international number with country code and digits only. For a WhatsApp group, enter the group name. Check the audience.
-3. Choose **Import from WhatsApp** in Work to preview and share selected messages. Choose **Shared from WhatsApp** to paste selected text or add a caption and attach a PNG, JPEG, WebP or PDF up to 3 MiB. Choose **Internal note** for staff context. Everyone with access can read saved entries, including notes and drafts.
+3. Choose **Import from WhatsApp** in Work to preview and share selected messages. Choose **Shared from WhatsApp** to paste selected text or add a caption and attach a PNG, JPEG, WebP or PDF up to 3 MiB. Choose **Internal note** for staff context. Everyone with access can read saved entries, including notes and shared drafts. If the audience changes while you compose, review and confirm the updated audience before sharing. The server checks the recipients again when it saves your message.
 4. Select several messages. In **Work**, choose **Group messages**, name the group, then **Create linked task**. Times use Jakarta time (WIB). The source links take you back to each original message.
 5. Use **Hand over** and add instructions. The recipient checks **Incoming**, then accepts or declines in **Work**. Acceptance transfers responsibility and the previous assignee's open tasks for that chat. The personal number stays with its owner.
 6. A teammate with **Prepare replies** can save a suggested reply. Only the owner gets **Review reply**. For individual contacts, choose **Copy reply** and **Open WhatsApp**, verify both the active account and recipient, then paste and send there. The link gives WhatsApp the recipient number. It omits the text. Locate group chats manually. Clipboard contents may persist on the device.
@@ -74,7 +74,7 @@ Run `python3 -m team.preview Sela-preview.html` from the repository root and ope
 
 Before upgrading, make a backup with the version that is currently running. If upgrading from v0.7.0, stop the service and back up the SQLite database before starting this version. Initialization upgrades the chats table to allow group chats without phone numbers. Keep a copy of the old database for rollback.
 
-Use Python 3.12 with SQLite and OpenSSL scrypt support. From the repository root on `review/v0.9.3` run the following commands.
+Use Python 3.12 with SQLite and OpenSSL scrypt support. From the repository root on `review/v0.9.4` run the following commands.
 
 ```sh
 python3 -m venv .venv

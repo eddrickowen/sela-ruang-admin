@@ -1,8 +1,8 @@
-# Sela Ruang Admin · v0.9.3 team review
+# Sela Ruang Admin · v0.9.4 team review
 
-[Production plan and feature inventory](./PRODUCT_PLAN.md) · [Roadmap PDF from v0.9.0](./team/docs/Sela-v0.9.0-production-plan.pdf) · [Run the shared app](./team/README.md) · [Backup and recovery](./team/RECOVERY.md)
+[Production plan and feature inventory](./PRODUCT_PLAN.md) · [Roadmap PDF from v0.9.0](./team/docs/Sela-v0.9.0-production-plan.pdf) · [Pilot runbook](./team/PILOT.md) · [Run the shared app](./team/README.md) · [Backup and recovery](./team/RECOVERY.md)
 
-The authenticated service in `team/` is the basis for the company app. This review adds cross-chat evidence search, personal collections, image previews and in-app due-task reminders. Start with two employee sessions and sample orders. Live personal WhatsApp synchronization and direct sending remain unavailable. Employees select what to share and the number owner sends replies manually.
+The authenticated service in `team/` is the basis for the company app. This review adds the sample pilot rehearsal and a confirmation when the audience changes while an employee is composing a message. Start with two employee sessions and sample orders. Live personal WhatsApp synchronization and direct sending remain unavailable. Employees select what to share and the number owner sends replies manually.
 
 [See a sample task](./team/docs/task-queue.png) · [Review the selective import](./team/IMPORT.md) · [Open the team walkthrough](./team/WALKTHROUGH.md)
 
@@ -59,6 +59,7 @@ Each demo operator has separate composer drafts and personal message visibility 
 
 | Version | Scope |
 | --- | --- |
+| v0.9.4 | [Pilot rehearsal and rollout checklist](./team/PILOT.md), with audience-change protection in the composer. |
 | v0.9.3 | [Evidence library](./team/README.md#find-and-save-evidence), personal collections, matching rules and due-task reminders. |
 | v0.9.2 | Personal inbox preferences, private reply drafts, updates and handover queues. |
 | v0.9.1 | [Private staging](./team/STAGING.md), employee administration, audit and recovery rehearsal. |
@@ -79,7 +80,7 @@ Each demo operator has separate composer drafts and personal message visibility 
 
 Verify personal-number and group support with the provider before committing to an integration. A WhatsApp Business API connection does not grant access to employees’ personal inboxes. The pilot must allow a colleague to work on shared evidence without exposing unrelated personal messages or requiring another employee’s password, phone or PC. AI and CSV improvements can follow the core workflow.
 
-GitHub Pages serves the earlier static demonstrations. The v0.9.3 service runs on a private server. Follow the [team checks](./team/README.md#testing) to test the shared app.
+GitHub Pages serves the earlier static demonstrations. The v0.9.4 service runs on a private server. Follow the [team checks](./team/README.md#testing) to test the shared app.
 
 ## Static demo checks
 

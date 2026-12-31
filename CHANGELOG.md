@@ -6,6 +6,12 @@ This project follows [Semantic Versioning](https://semver.org/) (`v0.x.y` during
 
 ## [Unreleased]
 
+## [v0.9.4] — Pilot rehearsal
+
+- Exercise a disposable sample workspace through authenticated HTTP and record concurrent-request timings and recovery checks.
+- Add a five-day [pilot runbook](./team/PILOT.md) with handover, safety, speed and recovery measures.
+- Keep composed text and the selected file when another employee is granted access. Ask the writer to confirm the new audience and check it again when saving.
+
 ## [v0.9.3] — Evidence library and task reminders
 
 - Browse shared messages, images and PDFs across the accounts an employee can access.

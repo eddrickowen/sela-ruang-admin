@@ -1,6 +1,6 @@
 # Private staging
 
-Use the v0.9.3 review branch and sample records for the pilot rehearsal. The service uses one SQLite database on one host. Deploy the [systemd units and Caddy config](deploy/) on a Linux staging machine reachable through the company VPN or private network.
+Use the v0.9.4 review branch and sample records for the pilot rehearsal. The service uses one SQLite database on one host. Deploy the [systemd units and Caddy config](deploy/) on a Linux staging machine reachable through the company VPN or private network.
 
 ## Prepare the service
 
@@ -28,6 +28,8 @@ caddy run --config team/deploy/Caddyfile --adapter caddyfile
 Configure the proxy service to own a persistent Caddy data directory for the local CA. Verify the client trusts that CA before sending any passphrases.
 
 ## Rehearse access and recovery
+
+Use the [pilot runbook](PILOT.md) to run the sample workload and record staff results.
 
 Create the first employee and grant administrator access from the server shell, using the same database path as the service.
 

@@ -765,6 +765,60 @@ def evidence_walkthrough(browser, url, users, pictures):
         b.close()
 
 
+def audience_walkthrough(browser, url, users, pictures):
+    a = browser.new_page(viewport={"width": 375, "height": 810}, has_touch=True)
+    errors = []
+    a.on("pageerror", lambda error: errors.append(str(error)))
+
+    def post(path, fields):
+        return a.evaluate("([path, fields]) => api(path, fields)", [path, fields])
+
+    try:
+        a.goto(url)
+        a.fill("#credentials [name=login]", "alya")
+        a.fill("#credentials [name=password]", "test-only credential")
+        a.click("#credentials button.primary")
+        expect(a.locator("#app")).to_be_visible()
+        line = post("/api/lines", {"name": "Sample audience"})["id"]
+        path = f"/api/lines/{line}"
+        post(path + "/access", {"employee": users["rani"], "permission": "work"})
+        cid = post(path + "/chats", {"name": "Invoice sample", "phone": None})["id"]
+        a.goto(url + "/#chat/" + cid)
+        composer = a.locator("#compose")
+        composer.locator("select").select_option("shared")
+        composer.locator("textarea").fill("Only share after I review the new audience")
+        file = Path(__file__).parents[1] / "assets" / "dispatch-ns-1042.webp"
+        composer.locator("[type=file]").set_input_files(file)
+        post(path + "/access", {"employee": users["dimas"], "permission": "read"})
+        a.evaluate("() => poll()")
+        expect(a.locator("#review-readers")).to_be_visible()
+        expect(composer.locator("button.primary")).to_be_disabled()
+        expect(composer.locator("textarea")).to_have_value(
+            "Only share after I review the new audience"
+        )
+        expect(a.locator("#audience")).to_contain_text("Dimas")
+        expect(composer.locator("select")).to_have_value("shared")
+        assert (
+            composer.locator("[type=file]").evaluate("el=>el.files[0].name")
+            == file.name
+        )
+        assert composer.evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+        if pictures:
+            a.locator("#review-readers").scroll_into_view_if_needed()
+            a.screenshot(path=pictures / "audience-review-phone.png")
+        a.click("[data-act=confirm-readers]")
+        expect(a.locator("#review-readers")).to_be_hidden()
+        expect(composer.locator("button.primary")).to_be_enabled()
+        composer.locator("button.primary").click()
+        expect(a.locator("#timeline .bubble")).to_contain_text(
+            "Only share after I review"
+        )
+        expect(a.locator("#timeline .bubble img")).to_be_visible()
+        assert not errors, errors
+    finally:
+        a.close()
+
+
 def zoom_checks(pw, url, pictures):
     """Exercise seeded work at the actual browser zoom, including the pane breakpoints."""
     for percent in (80, 90, 100, 110, 125, 150, 175, 200):
@@ -936,6 +990,7 @@ def main():
                 employee_walkthrough(browser, url, pictures)
                 daily_walkthrough(browser, url, users, pictures)
                 evidence_walkthrough(browser, url, users, pictures)
+                audience_walkthrough(browser, url, users, pictures)
                 browser.close()
                 if args.zoom:
                     zoom_checks(pw, url, pictures)
