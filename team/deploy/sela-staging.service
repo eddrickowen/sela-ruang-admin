@@ -5,10 +5,11 @@ After=network.target
 [Service]
 User=sela
 Group=sela
-WorkingDirectory=/opt/sela-staging
+WorkingDirectory=/opt/sela-staging/current
 EnvironmentFile=/etc/sela/staging.env
 Environment=PYTHONDONTWRITEBYTECODE=1
-ExecStart=/opt/sela-staging/.venv/bin/python -m uvicorn team.server:create_app --factory --host 127.0.0.1 --port 8109 --no-access-log
+ExecStartPre=/usr/bin/test -s ${SELA_DB}
+ExecStart=/opt/sela-staging/current/.venv/bin/python -m uvicorn team.server:create_app --factory --host 127.0.0.1 --port 8109 --no-access-log
 Restart=on-failure
 StateDirectory=sela-staging
 StateDirectoryMode=0700

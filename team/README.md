@@ -1,4 +1,4 @@
-# Sela v0.9.4 · Team workspace
+# Sela v0.9.5 · Team workspace
 
 [Read the product plan](../PRODUCT_PLAN.md) · [Pilot runbook](./PILOT.md) · [Run the shared service](#run-a-local-review) · [Practice recovery](./RECOVERY.md)
 
@@ -74,7 +74,7 @@ Run `python3 -m team.preview Sela-preview.html` from the repository root and ope
 
 Before upgrading, make a backup with the version that is currently running. If upgrading from v0.7.0, stop the service and back up the SQLite database before starting this version. Initialization upgrades the chats table to allow group chats without phone numbers. Keep a copy of the old database for rollback.
 
-Use Python 3.12 with SQLite and OpenSSL scrypt support. From the repository root on `review/v0.9.4` run the following commands.
+Use Python 3.12 with SQLite and OpenSSL scrypt support. From the repository root on `review/v0.9.5` run the following commands.
 
 ```sh
 python3 -m venv .venv
@@ -119,7 +119,7 @@ Only personal numbers are available. Validate an authorized provider's account e
 
 ```sh
 node --test team/test_import.js
-python -m unittest team.test_server -v
+python -m unittest team.test_server team.test_deploy -v
 python -m pip install playwright
 python -m playwright install chromium
 python -m team.test_browser --zoom --artifacts /tmp/sela-team-review

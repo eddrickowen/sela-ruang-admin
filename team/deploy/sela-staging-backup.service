@@ -5,10 +5,10 @@ Description=Verify and snapshot Sela staging
 Type=oneshot
 User=sela
 Group=sela
-WorkingDirectory=/opt/sela-staging
+WorkingDirectory=/opt/sela-staging/current
 EnvironmentFile=/etc/sela/staging.env
 Environment=PYTHONDONTWRITEBYTECODE=1
-ExecStart=/bin/sh /opt/sela-staging/team/deploy/backup.sh /opt/sela-staging/.venv/bin/python
+ExecStart=/bin/sh /opt/sela-staging/current/team/deploy/backup.sh /opt/sela-staging/current/.venv/bin/python
 StateDirectory=sela-staging
 StateDirectoryMode=0700
 UMask=0077

@@ -6,6 +6,13 @@ This project follows [Semantic Versioning](https://semver.org/) (`v0.x.y` during
 
 ## [Unreleased]
 
+## [v0.9.5] — Pilot deployment candidate
+
+- Build and verify a reproducible runtime bundle from a pinned Git revision.
+- Pin the complete Linux Python dependency set and verify distribution hashes on install.
+- Select a verified release by switching a symlink. Keep the workspace database separate from application releases.
+- Check for an initialized database before the staging service starts.
+
 ## [v0.9.4] — Pilot rehearsal
 
 - Exercise a disposable sample workspace through authenticated HTTP and record concurrent-request timings and recovery checks.
