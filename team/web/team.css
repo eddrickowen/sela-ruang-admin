@@ -903,6 +903,11 @@ details.source[open] > * + * {
   bottom: 0;
   background: var(--surface);
 }
+#follow textarea {
+  min-height: 40px;
+  field-sizing: content;
+  overflow-wrap: anywhere;
+}
 #new-version {
   border-color: var(--amber);
 }

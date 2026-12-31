@@ -492,6 +492,10 @@ def zoom_checks(pw, url, pictures):
                         percent,
                         node,
                     )
+                title = page.locator("#follow [name=title]")
+                assert title.evaluate(
+                    "el=>el.scrollWidth<=el.clientWidth+1 && el.scrollHeight<=el.clientHeight+1"
+                ), percent
                 capture_view("edit")
                 page.locator("#follow button.primary").scroll_into_view_if_needed()
                 expect(page.locator("#follow button.primary")).to_be_in_viewport()

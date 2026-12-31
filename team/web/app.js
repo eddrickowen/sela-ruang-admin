@@ -585,7 +585,7 @@ function panel() {
         <b>Someone updated this task.</b><p>Review the latest version before editing again.</p>
         ${button('review-task', 'Review latest', task?.id)}
       </div>
-      <label>Task<input name="title" required maxlength="100" value="${esc(task?.title || '')}"></label>
+      <label>Task<textarea name="title" rows="2" required maxlength="100">${esc(task?.title || '')}</textarea></label>
       <label>Assignee<select name="assignee" required>${pickPeople(currentLine(), task?.assignee || chat.owner)}</select></label>
       <label>Due · WIB<input type="datetime-local" name="deadline" value="${due}" required></label>
       <small>Linked messages · ${refs.length}</small>${refsHtml(refs, true)}
