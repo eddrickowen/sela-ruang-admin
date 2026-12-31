@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS grants (
 );
 CREATE TABLE IF NOT EXISTS chats (
     id TEXT PRIMARY KEY, line TEXT NOT NULL REFERENCES lines, name TEXT NOT NULL,
-    phone TEXT NOT NULL, owner TEXT NOT NULL REFERENCES employees, version INTEGER NOT NULL DEFAULT 1,
+    phone TEXT, owner TEXT NOT NULL REFERENCES employees, version INTEGER NOT NULL DEFAULT 1,
     UNIQUE(line,phone)
 );
 CREATE TABLE IF NOT EXISTS messages (
@@ -49,3 +49,14 @@ CREATE INDEX IF NOT EXISTS task_chat ON tasks(chat,done,assignee);
 CREATE INDEX IF NOT EXISTS event_chat ON events(chat,seq);
 CREATE INDEX IF NOT EXISTS bundle_chat ON bundles(chat);
 CREATE INDEX IF NOT EXISTS transfer_chat ON transfers(chat);
+
+-- A contact has a phone. A group has no individual recipient.
+CREATE UNIQUE INDEX IF NOT EXISTS group_name ON chats(line,lower(name)) WHERE phone IS NULL;
+CREATE TABLE IF NOT EXISTS message_sources (
+    message TEXT PRIMARY KEY REFERENCES messages,
+    chat TEXT NOT NULL REFERENCES chats,
+    sender TEXT NOT NULL,
+    phone_time TEXT NOT NULL,
+    fingerprint BLOB NOT NULL,
+    UNIQUE(chat,fingerprint)
+);

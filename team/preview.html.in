@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en" data-theme="deep-dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>Sela · Selective WhatsApp import · v0.8.0</title>
+<style>
+/* Shared theme */
+<!--tokens-->
+<!--style-->
+body { padding:clamp(0px,2.8vw,44px); background:var(--canvas);display:grid;place-items:center}
+main {height:100%; min-height:0; width:min(100%,1130px); display:grid;grid-template-columns:minmax(0,1.2fr) minmax(345px,1fr);border:1px solid var(--line-strong);border-radius:18px;overflow:hidden;background:var(--surface)}
+header {flex:none;gap:12px;}
+header svg {width:34px;flex:none}
+header .pill {border-radius:22px;padding:5px 10px;background:var(--selected);color:var(--focus-outline)}
+#flow {overflow:auto;padding:18px;scroll-padding-bottom:70px}
+#guide {overflow:auto;padding:clamp(20px,4vw,60px);display:flex;flex-direction:column;gap:20px;background:var(--timeline);align-items:flex-start}
+#guide>div:first-child {margin-top:auto}
+#guide>div:last-child {margin-bottom:auto}
+#guide h2 {font-size:clamp(25px,2.6vw,36px);line-height:1.16;letter-spacing:-.035em;margin-bottom:12px}
+#guide p {font-size:15px;line-height:1.6}
+#guide strong {color:var(--ink)}
+#guide .example {background:var(--composer-surface);padding:18px 22px;border-radius:14px}
+#guide .example small {color:var(--focus-outline);font-size:13px;margin-bottom:5px}
+#guide .example p {font-size:14px}
+#guide .result {background:var(--incoming); padding:12px 16px;border-radius:12px;align-self:stretch;}
+#guide .result p {color:var(--ink);white-space:pre-wrap;}
+.result small {color:var(--sub)}
+#guide .result small:first-child {color:var(--focus-outline)}
+#guide .result span {color:var(--sub)}
+.mobile {display:none}
+#guide button {margin-top:12px} #flow .import-end {bottom:-18px}
+.finished aside {justify-content:center;text-align:center;padding:25px;gap:12px}
+@media(max-width:750px){
+ body {padding:0}
+ main {border:none;border-radius:0;grid-template-columns:minmax(0,1fr)}
+ main:not(.finished) .conversation,main.finished aside {display:none}
+ .mobile {display:block}
+ header {min-height:58px}
+ #flow {padding:16px}
+}
+</style>
+</head>
+<body>
+<main>
+<section class="conversation">
+<header><!--logo--><div><h1>Sela</h1><small>Team inbox · v0.8.0</small></div><small class="pill">Offline preview</small></header>
+<section id="guide" aria-live="polite">
+<div><h2>Share only the work.</h2>
+<p>Bring selected WhatsApp messages into a team conversation. Leave unrelated messages on your device.</p></div>
+<div class="example"><small>Try a sales handover</small><p>Choose <strong>Preview messages</strong>, select the two messages about order <strong>NS-1042</strong> and leave the lunch invitation unchecked. Name the group <strong>Pickup</strong> and review what Rani will see.</p></div>
+<div><p>Use sample data. This offline copy can’t contact WhatsApp or a team server. Reload to reset.</p></div>
+</section>
+</section>
+<aside>
+<header><div><h2>Import messages</h2><small class="mobile">Sela v0.8.0 · Offline preview</small></div><button id="reset">Reset</button></header>
+<div id="flow"><form class="import-flow" autocomplete="off"></form></div>
+</aside>
+</main>
+<script>
+<!--reader-->
+</script>
+<script>
+const example=`31/12/26, 09.01 - Rani: Can you check pickup for order NS-1042?
+31/12/26, 09.02 - Aldo: Lunch at 12?
+31/12/26, 09.03 - Raka: NS-1042 is ready. Please arrange pickup before 4 pm.`;
+const main=document.querySelector('main'),guide=document.querySelector('#guide');
+document.querySelector('#reset').onclick=()=>location.reload();
+function element(tag,text,parent){
+  const el=document.createElement(tag);
+  el.textContent=text;parent.append(el);return el;
+}
+SelaImport.mount(document.querySelector('form'),{
+   chatName:'Warehouse · Jakarta',
+   account:'Sales · Jakarta · WhatsApp group',
+   audience:['Alya (you)','Rani'],
+   example,
+   onShare({items,group}){
+      main.classList.add('finished');
+      guide.replaceChildren();
+      const title=element('div','',guide);
+      element('h2',group||'Warehouse · Jakarta',title);
+      element('p','What Rani would see in the team inbox',title);
+      for(const m of items){
+        const card=element('div','',guide);card.className='result';
+        element('small',m.sender+' · '+SelaImport.timeLabel(m.phone_time)+' (phone)',card);
+        element('p',m.body,card);
+        if(m.filename)element('span','Attached · '+m.filename,card);
+        element('small','Shared by Alya',card);
+      }
+      const end=element('div','',guide);
+      element('p','Preview only. Nothing was sent or saved.',end);
+      const retry=element('button','Try again',end);retry.className='primary mobile';retry.onclick=()=>location.reload();
+      const side=document.querySelector('aside');
+      side.replaceChildren();
+      element('h2',items.length+' selected · Preview complete',side);
+      element('p','In the team app, you can link a task to these messages and hand it over to a colleague.',side);
+      const another=element('button','Try another selection',side);another.className='primary';another.onclick=()=>location.reload();
+      guide.scrollTop=0;
+   }
+});
+</script>
+</body>
+</html>

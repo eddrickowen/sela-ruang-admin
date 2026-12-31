@@ -1,0 +1,1499 @@
+<!doctype html>
+<html lang="en" data-theme="deep-dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>Sela · Selective WhatsApp import · v0.8.0</title>
+<style>
+/* Shared theme */
+/* Shared component palette. Calm tonal elevation with subtle WhatsApp sage warmth. */
+:root {
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 12px;
+  --r-pill: 999px;
+  --ink: #edf1ef;
+  --sub: #adb7b3;
+  --muted: #8b9691;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.14);
+  --soft: var(--raised);
+  --green: #38c982;
+  --deep: var(--canvas);
+  --lime: var(--accent);
+  --fern: #4cd492;
+  --blue: #7ab3ff;
+  --violet: #c09af5;
+  --amber: #eab854;
+  --rose: #f28fa0;
+  --danger: #f07185;
+  --danger-bg: color-mix(in srgb, #f07185 14%, var(--surface));
+  --accent: #34c981;
+  --canvas: #0e1011;
+  --ui-chrome: #131617;
+  --surface: #181c1d;
+  --raised: #202527;
+  --selected: #20312a;
+  --grayline: var(--line);
+  --focus-outline: #5fe0a4;
+  --timeline: #111415;
+  --timeline-glow: #151b18;
+  --incoming: #1d2224;
+  --outgoing: #153c2d;
+  --incoming-border: rgba(255, 255, 255, 0.07);
+  --outgoing-border: rgba(76, 212, 146, 0.22);
+  --primary-fill: #24b36d;
+  --primary-text: #062114;
+  --primary-hover: #31c97d;
+  --note-btn-bg: #e0b044;
+  --note-btn-text: #1c1404;
+  --chat-meta: #9aa7a1;
+  --outgoing-meta: #bde1d1;
+  --quote-bg: #173429;
+  --quote-ink: #8fdab5;
+  --note-bg: #2c2416;
+  --note-ink: #f3d796;
+  --demo-bg: rgba(234, 184, 84, 0.14);
+  --demo-ink: #e8be63;
+  --popup-shadow: rgba(2, 6, 8, 0.52);
+  --scrim: rgba(4, 8, 10, 0.62);
+  --viewer-canvas: #0e1011;
+  --viewer-control: #23282a;
+  --viewer-ink: #f2f5f3;
+  --mark-bg: #7a5e27;
+  --mark-ink: #fff7df;
+  --blue-wash: color-mix(in srgb, var(--blue) 14%, var(--surface));
+  --amber-wash: color-mix(in srgb, var(--amber) 14%, var(--surface));
+  --violet-wash: color-mix(in srgb, var(--violet) 14%, var(--surface));
+  --rose-wash: color-mix(in srgb, var(--rose) 14%, var(--surface));
+  --fern-wash: color-mix(in srgb, var(--fern) 14%, var(--surface));
+  --sample-dark: #172428;
+  --sample-light: #e5f0ea;
+  --sample-primary: #24b36d;
+  --sample-secondary: #65ba9c;
+}
+/* Neutral charcoal surfaces and green chat accents from the dark reference. */
+:root[data-theme="deep-dark"], .theme-sample.deep-dark {
+  --canvas: #141515;
+  --surface: #161717;
+  --timeline: #161717;
+  --timeline-glow: #1a1b1b;
+  --ui-chrome: #1c1e1e;
+  --raised: #2c2e2e;
+  --selected: #12372b;
+  --chat-selected: #2d2f2f;
+  --composer-surface: #222424;
+  --incoming: #212323;
+  --outgoing: #144d37;
+  --incoming-border: #ffffff0d;
+  --outgoing-border: #ffffff13;
+  --ink: #f5f5f5;
+  --sub: #b4b9b9;
+  --muted: #a3aaaa;
+  --chat-meta: #adb5b5;
+  --outgoing-meta: #bfd2cb;
+  --sent-check: #53bdeb;
+  --accent: #21c063;
+  --green: var(--accent);
+  --focus-outline: #51dc89;
+  --primary-fill: #21c063;
+  --primary-hover: #37d176;
+  --primary-text: #102418;
+  --quote-bg: #202d27;
+  --quote-ink: #8cdfad;
+  --line: #ffffff15;
+  --line-strong: #ffffff28;
+  --viewer-canvas: var(--canvas);
+  --viewer-control: var(--raised);
+}
+:root[data-theme="light"] {
+  --ink: #16211d;
+  --sub: #4a5a54;
+  --muted: #5a6c65;
+  --accent: #126b4c;
+  --green: #126b4c;
+  --focus-outline: #0d8257;
+  --canvas: #f2f4f3;
+  --ui-chrome: #f7f8f8;
+  --surface: #ffffff;
+  --raised: #eff2f1;
+  --selected: #e2f2e9;
+  --line: rgba(18, 34, 28, 0.09);
+  --line-strong: rgba(18, 34, 28, 0.16);
+  --timeline: #f4f6f5;
+  --timeline-glow: #f7faf8;
+  --incoming: #ffffff;
+  --outgoing: #dbf2e5;
+  --incoming-border: rgba(18, 34, 28, 0.08);
+  --outgoing-border: rgba(17, 106, 76, 0.18);
+  --primary-fill: #15734d;
+  --primary-text: #ffffff;
+  --primary-hover: #105e3f;
+  --note-btn-bg: #b47408;
+  --note-btn-text: #ffffff;
+  --danger: #b4233c;
+  --danger-bg: color-mix(in srgb, #b4233c 10%, var(--surface));
+  --chat-meta: #495d55;
+  --outgoing-meta: #1f513b;
+  --quote-bg: #e2f2ea;
+  --quote-ink: #125c43;
+  --note-bg: #fdf4dc;
+  --note-ink: #644711;
+  --demo-bg: #fef3d6;
+  --demo-ink: #7d5207;
+  --popup-shadow: rgba(16, 36, 28, 0.14);
+  --soft: var(--raised);
+  --deep: var(--canvas);
+  --grayline: var(--line);
+  --lime: var(--accent);
+  --scrim: rgba(16, 28, 24, 0.34);
+  --viewer-canvas: #101213;
+  --viewer-control: #252a2c;
+  --viewer-ink: #f4f7f5;
+  --blue: #2558a6;
+  --violet: #693f9e;
+  --amber: #8a5b08;
+  --rose: #a53149;
+  --fern: #1e6b47;
+  --mark-bg: #f6db86;
+  --mark-ink: #352707;
+  --blue-wash: color-mix(in srgb, var(--blue) 11%, var(--surface));
+  --amber-wash: color-mix(in srgb, var(--amber) 11%, var(--surface));
+  --violet-wash: color-mix(in srgb, var(--violet) 11%, var(--surface));
+  --rose-wash: color-mix(in srgb, var(--rose) 11%, var(--surface));
+  --fern-wash: color-mix(in srgb, var(--fern) 11%, var(--surface));
+  --sample-dark: #172428;
+  --sample-light: #e5f0ea;
+  --sample-primary: #24b36d;
+  --sample-secondary: #65ba9c;
+}
+:root[data-accent="blue"] {
+  --accent: var(--blue);
+  --green: var(--blue);
+  --focus-outline: var(--blue);
+  --primary-fill: var(--blue);
+  --primary-text: #07192f;
+  --primary-hover: color-mix(in srgb, var(--blue) 85%, var(--ink));
+  --quote-bg: var(--blue-wash);
+  --quote-ink: var(--blue);
+}
+:root[data-theme="light"][data-accent="blue"] { --primary-text: #ffffff; }
+:root[data-accent="violet"] {
+  --accent: var(--violet);
+  --green: var(--violet);
+  --focus-outline: var(--violet);
+  --primary-fill: var(--violet);
+  --primary-text: #1c0c30;
+  --primary-hover: color-mix(in srgb, var(--violet) 85%, var(--ink));
+  --quote-bg: var(--violet-wash);
+  --quote-ink: var(--violet);
+}
+:root[data-theme="light"][data-accent="violet"] { --primary-text: #ffffff; }
+
+:root {
+  color-scheme: dark;
+  font:
+    14px/1.48 system-ui,
+    sans-serif;
+  color: var(--ink);
+  background: var(--canvas);
+}
+* {
+  box-sizing: border-box;
+}
+body,
+h1,
+h2,
+h3,
+p,
+figure {
+  margin: 0;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  height: 100dvh;
+  overflow: hidden;
+}
+button,
+input,
+textarea,
+select,
+a {
+  font: inherit;
+  color: inherit;
+  max-width: 100%;
+  min-width: 0;
+}
+a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+button,
+select {
+  cursor: pointer;
+}
+button,
+select,
+input,
+textarea {
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  padding: 8px 11px;
+  background: transparent;
+  min-height: 38px;
+}
+button {
+  font-weight: 550;
+  font-size: 13px;
+}
+button:hover,
+button.selected {
+  background: var(--raised);
+}
+button[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--selected);
+  border-color: transparent;
+}
+.primary {
+  color: var(--primary-text);
+  background: var(--primary-fill);
+  border-color: transparent;
+  font-weight: 650;
+}
+.primary:hover {
+  background: var(--primary-hover);
+}
+button:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+:focus-visible {
+  outline: 2px solid var(--focus-outline);
+  outline-offset: 2px;
+}
+input,
+select,
+textarea {
+  background: var(--raised);
+  width: 100%;
+}
+input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  accent-color: var(--accent);
+  flex: none;
+}
+textarea {
+  resize: vertical;
+  max-height: 24vh;
+  min-height: 70px;
+}
+label {
+  display: grid;
+  gap: 6px;
+  font-weight: 500;
+  font-size: 13px;
+  color: var(--sub);
+}
+label :is(input, select, textarea) {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 400;
+}
+h1 {
+  font-size: 19px;
+  letter-spacing: -0.45px;
+}
+h2 {
+  font-size: 16px;
+  line-height: 1.4;
+}
+h3 {
+  font-size: 14px;
+}
+small,
+time,
+p {
+  color: var(--sub);
+}
+small,
+time {
+  font-size: 12px;
+  line-height: 1.45;
+}
+small {
+  display: block;
+}
+p {
+  font-size: 13px;
+}
+h1,
+h2,
+h3,
+p,
+small,
+b,
+span,
+a,
+button {
+  overflow-wrap: anywhere;
+}
+#notice {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 90%;
+  color: var(--ink);
+  padding: 10px 18px;
+  border-radius: 12px;
+  background: var(--raised);
+  box-shadow: 0 3px 20px #0006;
+  z-index: 4;
+  pointer-events: none;
+  border: 1px solid var(--line-strong);
+}
+#login {
+  height: 100%;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: 20px;
+}
+form,
+.stack {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  align-content: start;
+}
+#credentials {
+  width: min(370px, 100%);
+  padding: 30px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  gap: 18px;
+}
+#credentials h1 {
+  font-size: 23px;
+}
+#credentials p {
+  margin-top: -10px;
+}
+#app {
+  height: 100%;
+  display: grid;
+  grid-template-columns: clamp(276px, 26vw, 380px) minmax(0, 1fr) clamp(310px, 26vw, 390px);
+}
+nav,
+aside,
+.conversation {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+}
+nav {
+  border-right: 1px solid var(--line-strong);
+}
+aside {
+  border-left: 1px solid var(--line-strong);
+}
+header,
+footer,
+.row,
+.tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+header,
+footer {
+  justify-content: space-between;
+  padding: 12px 16px;
+}
+header {
+  border-bottom: 1px solid var(--line);
+  min-height: 67px;
+}
+header > div,
+header > h1,
+.row > div {
+  flex: 1;
+  min-width: 0;
+}
+header button {
+  padding-inline: 9px;
+  flex: none;
+}
+footer {
+  border-top: 1px solid var(--line);
+}
+footer button,
+.tabs button {
+  flex: 1;
+}
+#profile {
+  padding: 14px 17px 0;
+  font-size: 13px;
+  color: var(--sub);
+}
+.filters {
+  padding: 12px;
+  display: grid;
+  gap: 8px;
+}
+.tabs {
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.tabs button {
+  border-radius: 24px;
+  padding: 6px 8px;
+  min-height: 34px;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.scroll {
+  overflow: auto;
+  scrollbar-width: thin;
+  min-height: 0;
+  flex: 1;
+  overscroll-behavior: contain;
+}
+#chats {
+  padding: 4px 8px;
+}
+.chat {
+  text-align: left;
+  width: 100%;
+  border: none;
+  display: flex;
+  align-items: center;
+  padding: 12px 10px;
+  gap: 12px;
+  border-radius: 12px;
+}
+.chat b {
+  font-size: 14px;
+}
+.chat span {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 38px;
+  height: 38px;
+  color: var(--accent);
+  background: var(--selected);
+  font-size: 15px;
+  font-weight: 650;
+  font-style: normal;
+}
+#timeline {
+  padding: 18px clamp(12px, 3vw, 46px);
+  background: var(--timeline);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+#timeline article:first-child {
+  margin-top: auto;
+}
+.entry {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+  min-width: 0;
+}
+.bubble {
+  padding: 10px 13px;
+  border-radius: 12px;
+  background: var(--incoming);
+  max-width: min(85%, 530px);
+  min-width: 0;
+  border: 1px solid var(--line);
+}
+.bubble small {
+  margin-bottom: 4px;
+  color: var(--chat-meta);
+}
+.bubble p {
+  color: var(--ink);
+  white-space: pre-wrap;
+  font-size: 14.5px;
+}
+.bubble time {
+  display: block;
+  text-align: right;
+  margin-top: 5px;
+  color: var(--chat-meta);
+}
+.draft {
+  justify-content: flex-end;
+}
+.draft .bubble {
+  background: var(--outgoing);
+}
+.draft small,
+.draft time {
+  color: var(--outgoing-meta);
+}
+.note .bubble {
+  color: var(--note-ink);
+  background: var(--note-bg);
+}
+.note small,
+.note p {
+  color: inherit;
+}
+.highlight .bubble,
+.highlight.card {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.bubble img {
+  width: 100%;
+  max-width: 300px;
+  max-height: 300px;
+  object-fit: contain;
+  display: block;
+  margin: 6px 0;
+}
+.bubble a {
+  display: inline-block;
+  margin-top: 8px;
+}
+#write {
+  padding: 10px 14px;
+  overflow: auto;
+  max-height: 54%;
+}
+#compose {
+  padding: 10px;
+  border-radius: 14px;
+  border: 1px solid var(--line-strong);
+  background: var(--composer-surface);
+  gap: 8px;
+}
+#compose textarea {
+  background: transparent;
+  border: none;
+  padding: 5px;
+  min-height: 48px;
+}
+#compose select {
+  width: auto;
+  flex: 1;
+  font-size: 13px;
+  min-height: 35px;
+  padding: 5px 8px;
+}
+#compose input[type='file'] {
+  padding: 6px;
+  font-size: 12px;
+}
+#panel {
+  padding: 16px;
+}
+#panel form {
+  margin: 0 0 16px;
+}
+.card {
+  padding: 13px;
+  border-radius: 12px;
+  background: var(--composer-surface);
+  display: grid;
+  gap: 9px;
+  border: 1px solid var(--line);
+  min-width: 0;
+}
+.summary {
+  margin: 2px 0;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.wrap {
+  flex-wrap: wrap;
+}
+.muted {
+  color: var(--sub);
+}
+.good {
+  color: var(--accent);
+}
+.warn {
+  color: var(--amber);
+}
+.empty {
+  margin: auto;
+  text-align: center;
+  padding: 32px 16px;
+  max-width: 390px;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+}
+.empty img {
+  width: 46px;
+}
+#chats .empty {
+  padding-inline: 6px;
+}
+#back,
+.back-chat {
+  display: none;
+}
+@media (max-width: 1040px) {
+  #app {
+    grid-template-columns: 292px minmax(0, 1fr);
+  }
+  #app:not(.panel) aside,
+  #app.panel nav {
+    display: none;
+  }
+  #app.panel {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+  .back-chat {
+    display: block;
+  }
+}
+@media (max-width: 710px) {
+  #app,
+  #app.panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #app.panel .conversation,
+  #app:not(.panel).thread nav,
+  #app:not(.thread) .conversation {
+    display: none;
+  }
+  #back {
+    display: block;
+  }
+  #write {
+    padding: 8px;
+  }
+  header {
+    padding: 10px;
+  }
+  #timeline {
+    padding: 14px;
+  }
+  .bubble {
+    max-width: 92%;
+  }
+  .tabs button,
+  button {
+    min-height: 40px;
+  }
+  .wide {
+    display: none;
+  }
+}
+.source {
+  border: 0;
+  border-left: 3px solid var(--accent);
+  background: var(--raised);
+  text-align: left;
+  padding: 6px 10px;
+  font-size: 13px;
+  font-weight: 450;
+  border-radius: 2px 8px 8px 2px;
+}
+.source:hover {
+  background: var(--selected);
+}
+.chat .preview {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 400;
+}
+.chat span {
+  grid-template-columns: minmax(0, 1fr);
+}
+::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+select {
+  appearance: none;
+  padding-right: 28px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--sub) 50%),
+    linear-gradient(135deg, var(--sub) 50%, transparent 50%);
+  background-position:
+    calc(100% - 15px) 52%,
+    calc(100% - 10px) 52%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+#compose select {
+  padding-right: 28px;
+}
+#profile {
+  overflow-wrap: anywhere;
+}
+@media (min-width: 1041px) {
+  #app.in-work .work-toggle {
+    display: none;
+  }
+}
+@media (max-width: 380px) {
+  #compose .row {
+    flex-wrap: wrap;
+  }
+  #compose select {
+    flex-basis: 150px;
+  }
+  #compose button {
+    flex: 1;
+    white-space: nowrap;
+    min-width: max-content;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .entry:not(:hover, :focus-within) input:not(:checked) {
+    opacity: 0;
+  }
+  #timeline:has(:checked) .entry input {
+    opacity: 1;
+  }
+}
+
+.hit {
+  display: grid;
+  text-align: left;
+  gap: 4px;
+  padding: 12px;
+  border: none;
+  width: 100%;
+  font-weight: 450;
+}
+.hit small:first-child {
+  color: var(--accent);
+}
+#results {
+  font-size: 13px;
+  color: var(--sub);
+  margin-top: 10px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+#results p {
+  padding: 10px;
+}
+@media (min-width: 711px) {
+  .compact-copy {
+    display: none;
+  }
+}
+
+details.source {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+details.source summary {
+  cursor: pointer;
+}
+details.source p {
+  white-space: pre-wrap;
+  color: var(--ink);
+}
+details.source[open] > * + * {
+  display: block;
+  margin-top: 8px;
+}
+
+/* Selected WhatsApp messages are reviewed inside the existing work panel. */
+.import-link {
+  border-color: var(--line-strong);
+  color: var(--ink);
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  justify-content: center;
+}
+.import-link::before {
+  content: '';
+  width: 14px;
+  height: 12px;
+  border: 1.5px solid var(--accent);
+  border-radius: 6px 6px 6px 1px;
+}
+.import-flow {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.import-flow h3 + p,
+.import-flow h3 + small {
+  margin-top: 4px;
+}
+.import-flow input[type='file'] {
+  min-width: 0;
+  font-size: 12px;
+  padding: 7px;
+}
+.import-flow textarea {
+  resize: vertical;
+  font-size: 14px;
+  min-height: 102px;
+}
+.import-flow .row {
+  justify-content: space-between;
+}
+.import-flow .destination {
+  display: grid;
+  gap: 2px;
+  border-left: 3px solid var(--accent);
+  background: var(--composer-surface);
+  border-radius: 3px 10px 10px 3px;
+  padding: 10px 13px;
+  overflow-wrap: anywhere;
+}
+.import-flow .destination strong {
+  font-size: 15px;
+  line-height: 1.3;
+}
+.import-flow .destination small:first-child,
+.from-export b {
+  color: var(--focus-outline);
+}
+.import-flow .only-selected {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.import-flow .choices {
+  display: grid;
+  gap: 7px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.import-flow .entry-choice,
+.import-flow .review-row {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--composer-surface);
+  padding: 11px;
+  gap: 10px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.import-flow .entry-choice {
+  grid-template-columns: auto minmax(0, 1fr);
+  cursor: pointer;
+  align-items: start;
+}
+.import-flow .entry-choice:hover {
+  border-color: var(--line-strong);
+}
+.import-flow .entry-choice:has(:checked) {
+  border-color: var(--accent);
+  background: var(--selected);
+}
+.import-flow .entry-choice input {
+  margin: 1px 0;
+}
+.import-flow .message-copy {
+  display: block;
+  min-width: 0;
+}
+.import-flow .source-person {
+  font-weight: 650;
+  color: var(--ink);
+  font-size: 13px;
+}
+.import-flow .selection-text {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin-top: 5px;
+  color: var(--ink);
+  font-weight: 400;
+  font-size: 14px;
+}
+.import-flow .import-end {
+  position: sticky;
+  bottom: -16px;
+  background: var(--surface);
+  padding-block: 12px;
+  border-top: 1px solid var(--line);
+  z-index: 1;
+}
+.import-flow .import-end > button {
+  width: 100%;
+}
+.import-flow .import-end button.primary {
+  flex: 1;
+}
+.import-flow .attach-file {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  cursor: pointer;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  min-height: 38px;
+  font-size: 13px;
+}
+.import-flow .attach-file:focus-within {
+  outline: 2px solid var(--focus-outline);
+}
+.import-flow .attach-file input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  opacity: 0;
+}
+.import-flow .attach-slot button {
+  flex: none;
+}
+.import-alert {
+  font-size: 13px;
+  margin-bottom: 6px;
+  overflow-wrap: anywhere;
+}
+#panel:has(.import-flow) {
+  scroll-padding-bottom: 75px;
+}
+@media (min-width: 1041px) {
+  #app:has(.import-flow) {
+    grid-template-columns: clamp(276px, 24vw, 380px) minmax(0, 1fr) clamp(344px, 31vw, 475px);
+  }
+}
+
+.import-flow .attach-slot canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 150px;
+  object-fit: contain;
+  margin: 0 auto 8px;
+  border-radius: 6px;
+}
+.import-flow input::file-selector-button {
+  font: inherit;
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  margin-right: 8px;
+}
+.import-flow h3[tabindex='-1']:focus {
+  outline: none;
+}
+.conversation:has(+ aside .import-flow) .empty [data-act='import'] {
+  display: none;
+}
+
+body { padding:clamp(0px,2.8vw,44px); background:var(--canvas);display:grid;place-items:center}
+main {height:100%; min-height:0; width:min(100%,1130px); display:grid;grid-template-columns:minmax(0,1.2fr) minmax(345px,1fr);border:1px solid var(--line-strong);border-radius:18px;overflow:hidden;background:var(--surface)}
+header {flex:none;gap:12px;}
+header svg {width:34px;flex:none}
+header .pill {border-radius:22px;padding:5px 10px;background:var(--selected);color:var(--focus-outline)}
+#flow {overflow:auto;padding:18px;scroll-padding-bottom:70px}
+#guide {overflow:auto;padding:clamp(20px,4vw,60px);display:flex;flex-direction:column;gap:20px;background:var(--timeline);align-items:flex-start}
+#guide>div:first-child {margin-top:auto}
+#guide>div:last-child {margin-bottom:auto}
+#guide h2 {font-size:clamp(25px,2.6vw,36px);line-height:1.16;letter-spacing:-.035em;margin-bottom:12px}
+#guide p {font-size:15px;line-height:1.6}
+#guide strong {color:var(--ink)}
+#guide .example {background:var(--composer-surface);padding:18px 22px;border-radius:14px}
+#guide .example small {color:var(--focus-outline);font-size:13px;margin-bottom:5px}
+#guide .example p {font-size:14px}
+#guide .result {background:var(--incoming); padding:12px 16px;border-radius:12px;align-self:stretch;}
+#guide .result p {color:var(--ink);white-space:pre-wrap;}
+.result small {color:var(--sub)}
+#guide .result small:first-child {color:var(--focus-outline)}
+#guide .result span {color:var(--sub)}
+.mobile {display:none}
+#guide button {margin-top:12px} #flow .import-end {bottom:-18px}
+.finished aside {justify-content:center;text-align:center;padding:25px;gap:12px}
+@media(max-width:750px){
+ body {padding:0}
+ main {border:none;border-radius:0;grid-template-columns:minmax(0,1fr)}
+ main:not(.finished) .conversation,main.finished aside {display:none}
+ .mobile {display:block}
+ header {min-height:58px}
+ #flow {padding:16px}
+}
+</style>
+</head>
+<body>
+<main>
+<section class="conversation">
+<header><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><defs><linearGradient id="p" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#08775f"/><stop offset="1" stop-color="#3bcd8c"/></linearGradient></defs><rect x="1" y="1" width="38" height="38" rx="10" fill="url(#p)"/><g fill="none" stroke="#fff" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><path d="m9 17 11-6.5L31 17l-11 6.4z"/><path d="m9 22.5 11 6.4 11-6.4"/></g></svg>
+<div><h1>Sela</h1><small>Team inbox · v0.8.0</small></div><small class="pill">Offline preview</small></header>
+<section id="guide" aria-live="polite">
+<div><h2>Share only the work.</h2>
+<p>Bring selected WhatsApp messages into a team conversation. Leave unrelated messages on your device.</p></div>
+<div class="example"><small>Try a sales handover</small><p>Choose <strong>Preview messages</strong>, select the two messages about order <strong>NS-1042</strong> and leave the lunch invitation unchecked. Name the group <strong>Pickup</strong> and review what Rani will see.</p></div>
+<div><p>Use sample data. This offline copy can’t contact WhatsApp or a team server. Reload to reset.</p></div>
+</section>
+</section>
+<aside>
+<header><div><h2>Import messages</h2><small class="mobile">Sela v0.8.0 · Offline preview</small></div><button id="reset">Reset</button></header>
+<div id="flow"><form class="import-flow" autocomplete="off"></form></div>
+</aside>
+</main>
+<script>
+'use strict';
+
+// The export never goes to the API. Only the reviewed subset reaches onShare.
+const SelaImport = (() => {
+  const sizeLimit = 2 * 1024 ** 2;
+  const pad = (n) => String(n).padStart(2, '0');
+  const datePattern = String.raw`(\d{1,2})[./-](\d{1,2})[./-](\d{4}|\d{2})`;
+  const clockPattern = String.raw`(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?(?:\s*([ap])\.?\s*m\.?)?`;
+  const header = (first, second) =>
+    new RegExp(String.raw`^\[?${first}(?:,\s*|\s+)${second}(?:\]\s*(?:-\s+)?|\s+-\s+)(.*)$`, 'i');
+  const dateFirst = header(datePattern, clockPattern);
+  const clockFirst = header(clockPattern, datePattern);
+
+  function timestamp(parts, order) {
+    let [d, m, y, h, minute, second, period] = parts;
+    if (order === 'mdy') [m, d] = [d, m];
+    if (y.length === 2) y = '20' + y;
+    d = Number(d);
+    m = Number(m);
+    h = Number(h);
+    if (period) {
+      if (h < 1 || h > 12) return null;
+      h = (h % 12) + (period.toLowerCase() === 'p' ? 12 : 0);
+    }
+    if (
+      m < 1 ||
+      m > 12 ||
+      d < 1 ||
+      d > new Date(Date.UTC(+y, m, 0)).getUTCDate() ||
+      h > 23 ||
+      +minute > 59 ||
+      +second > 59
+    )
+      return null;
+    return `${y}-${pad(m)}-${pad(d)}T${pad(h)}:${minute}:${second || '00'}`;
+  }
+
+  function parse(text, order = 'dmy') {
+    if (new TextEncoder().encode(text).length > sizeLimit)
+      throw new Error('Choose a shorter excerpt of up to 2 MB.');
+    const items = [];
+    let skipped = 0,
+      current;
+    function flush() {
+      if (!current) return;
+      current.body = current.lines.join('\n').trim();
+      delete current.lines;
+      if (current.body && current.body.length <= 5000 && current.sender.length <= 100)
+        items.push(current);
+      else skipped++;
+      current = null;
+    }
+    for (const raw of text.split(/\r\n?|\n/)) {
+      const line = raw.replace(/[\u200e\u200f\ufeff]/g, '').trimStart();
+      const a = dateFirst.exec(line),
+        b = a ? null : clockFirst.exec(line);
+      if (!a && !b) {
+        // A date-like header in an unsupported format must never be silently
+        // joined to the preceding sender's text.
+        if (/^\[?\d{1,4}[./:-]\d{1,2}[./:-]\d{1,4}(?:,|\s)|^\[\d/.test(line)) {
+          flush();
+          skipped++;
+        } else if (current) current.lines.push(raw);
+        else if (line.trim()) skipped++;
+        continue;
+      }
+      flush();
+      const parts = a ? a.slice(1, 8) : [...b.slice(5, 8), ...b.slice(1, 5)];
+      const stamp = timestamp(parts, order);
+      const match = /^(.{1,100}?):(?:\s+|$)(.*)$/.exec((a || b)[8]);
+      if (!stamp || !match || !match[1].trim()) {
+        skipped++;
+        continue;
+      }
+      current = { sender: match[1].trim(), phone_time: stamp, lines: [match[2]] };
+    }
+    flush();
+    return { items, skipped };
+  }
+
+  const safe = (val) =>
+    String(val).replace(
+      /[&<>"']/g,
+      (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch],
+    );
+  function timeLabel(stamp) {
+    const [day, time] = stamp.split('T');
+    const [y, m, d] = day.split('-');
+    return `${d}/${m}/${y} · ${time.endsWith(':00') ? time.slice(0, 5) : time}`;
+  }
+  function encode(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Could not read an attachment. Choose it again.'));
+      reader.onload = () => resolve(reader.result.split(',')[1]);
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function mount(root, { chatName, account, audience, onShare, example = '' }) {
+    const $ = (q) => root.querySelector(q);
+    const size = 18;
+    let items = [],
+      selected = new Set(),
+      files = new Map(),
+      offset = 0,
+      skipped = 0,
+      term = '',
+      chosen = false,
+      group = '';
+    let pending = false;
+    const context = `<section class="destination"><small>Sharing to</small><strong>${safe(chatName)}</strong><small>${safe(account)}</small></section>`;
+    const option = (cmd, title, primary = false) =>
+      `<button type="button" data-step="${cmd}" class="${primary ? 'primary' : ''}">${safe(title)}</button>`;
+    const alertBox = '<div class="import-alert warn" role="alert" hidden></div>';
+    const rows = () => [...selected].sort((a, b) => a - b);
+    const describe = (
+      item,
+    ) => `<span class="message-copy"><span class="source-person">${safe(item.sender)}</span>
+          <small>${timeLabel(item.phone_time)}</small><span class="selection-text" dir="auto">${safe(item.body)}</span></span>`;
+    const countText = (n) => n + ' message' + (n === 1 ? '' : 's');
+    function warn(message) {
+      const el = $('.import-alert');
+      el.hidden = !message;
+      el.textContent = message;
+      if (message) el.scrollIntoView({ block: 'nearest' });
+    }
+    function step(content) {
+      root.innerHTML = content;
+      root.parentElement.scrollTop = 0;
+      const heading = $('h3');
+      heading.tabIndex = -1;
+      if (pending) requestAnimationFrame(() => heading.focus({ preventScroll: true }));
+    }
+    function start() {
+      items = [];
+      selected.clear();
+      files.clear();
+      group = '';
+      offset = 0;
+      term = '';
+      chosen = false;
+      step(`${context}
+      <div><h3>Choose work messages</h3><p>Paste copied messages with timestamps or open a WhatsApp text export. You’ll choose what to share next.</p></div>
+      <label>Paste messages<textarea id="excerpt" spellcheck="false" autocomplete="off" placeholder="[09:15, 31/12/26] Rani: Is the order ready?" rows="4"></textarea></label>
+      <label>Or choose a .txt file<input type="file" id="export-file" accept=".txt,text/plain"></label>
+      <label>Date order<select id="date-order"><option value="dmy">Day / month / year</option><option value="mdy">Month / day / year</option></select></label>
+      <small>Only this browser reads the original text. Nothing is selected by default. You can add images or PDFs at review.</small>
+      ${alertBox}${option('preview', 'Preview messages', true)}`);
+      if (example) $('#excerpt').value = example;
+    }
+    async function preview() {
+      const file = $('#export-file').files[0],
+        pasted = $('#excerpt').value;
+      const order = $('#date-order').value;
+      if (file && pasted.trim())
+        throw new Error('Use either pasted messages or one file. Clear the other input first.');
+      if (file && (!/\.txt$/i.test(file.name) || file.size > sizeLimit))
+        throw new Error('Choose a .txt file up to 2 MB. Extract any ZIP on your device first.');
+      let text = pasted;
+      if (file) {
+        try {
+          text = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
+        } catch {
+          throw new Error(
+            'Could not read this file. Use a UTF-8 text export or paste a few messages.',
+          );
+        }
+      }
+      if (!root.isConnected) return;
+      const result = parse(text, order);
+      if (!result.items.length)
+        throw new Error(
+          'No messages recognized. Check the date order and include timestamps and names. For plain text use Shared from WhatsApp in the chat.',
+        );
+      items = result.items;
+      skipped = result.skipped;
+      selectView();
+    }
+    function selectView() {
+      step(`${context}
+        <div><h3>${countText(items.length)} found</h3><small>Phone times · Choose up to 30. Check each sender and date.</small>
+        ${skipped ? `<small class="warn">Skipped ${skipped} service or unsupported entries. Check date order if messages are missing.</small>` : ''}</div>
+        <input type="search" id="find-export" placeholder="Filter messages or senders" aria-label="Filter messages or senders" autocomplete="off" spellcheck="false">
+        <div class="row"><label class="only-selected"><input type="checkbox" id="only-selected" ${chosen ? 'checked' : ''}>Selected only</label>${option('restart', 'Start over')}</div>
+        <div class="choices"></div>
+        <div class="row paging">${option('prev', 'Previous')}<small></small>${option('next', 'Next')}</div>
+        <div class="import-end">${alertBox}${option('review', 'Review', true)}</div>`);
+      $('#find-export').value = term;
+      renderChoices();
+    }
+    function updateCount() {
+      const review = $('[data-step=review]');
+      review.disabled = !selected.size;
+      review.textContent = selected.size
+        ? 'Review ' + countText(selected.size)
+        : 'Select messages to review';
+    }
+    function renderChoices() {
+      const needle = term.trim().toLowerCase();
+      const matching = [];
+      items.forEach((item, i) => {
+        if (chosen && !selected.has(i)) return;
+        if (
+          !needle ||
+          [item.sender, item.body, timeLabel(item.phone_time)].some((s) =>
+            s.toLowerCase().includes(needle),
+          )
+        )
+          matching.push(i);
+      });
+      offset = Math.min(offset, Math.max(0, Math.floor((matching.length - 1) / size) * size));
+      $('.choices').innerHTML =
+        matching
+          .slice(offset, offset + size)
+          .map(
+            (i) =>
+              `<label class="entry-choice"><input type="checkbox" data-index="${i}" ${selected.has(i) ? 'checked' : ''}>${describe(items[i])}</label>`,
+          )
+          .join('') || '<p>No matches. Try another filter.</p>';
+      $('.paging').hidden = matching.length <= size;
+      $('.paging small').textContent =
+        `${offset + 1}–${Math.min(offset + size, matching.length)} of ${matching.length}`;
+      $('[data-step=prev]').disabled = !offset;
+      $('[data-step=next]').disabled = offset + size >= matching.length;
+      updateCount();
+    }
+    function review() {
+      if (!selected.size) return;
+      step(`${context}<section><h3>Who can read this</h3><p class="audience">${safe(audience.join(', '))}</p>
+      <small>Everyone with access to this account can see shared history, including future members.</small></section>
+      <label>Message group (optional)<input id="batch-name" autocomplete="off" maxlength="100" placeholder="e.g. Pickup · NS-1042" value="${safe(group)}"></label>
+      <div><h3>Review ${countText(selected.size)}</h3><small>Check every line. Times and senders come from the supplied text. Add up to 3 MB of images or PDFs in total.</small></div>
+      <div class="choices">${rows()
+        .map(
+          (i) => `<div class="review-row">${describe(items[i])}
+        <div class="attach-slot" data-file="${i}"></div></div>`,
+        )
+        .join('')}</div>
+      <div class="import-end">${alertBox}<div class="row">${option('edit', 'Back')}${option('share', 'Share ' + countText(selected.size), true)}</div></div>`);
+      rows().forEach(attachment);
+    }
+    function attachment(i) {
+      const file = files.get(i);
+      $('[data-file="' + i + '"]').innerHTML = file
+        ? `<div class="row"><small>${safe(file.name)} · ${Math.ceil(file.size / 1024)} KB</small><button type="button" data-remove="${i}">Remove</button></div>`
+        : `<label class="attach-file">+ Attach image or PDF<input aria-label="Attach to message ${i + 1}" type="file" data-attach="${i}" accept="image/jpeg,image/png,image/webp,application/pdf"></label>`;
+
+      // Draw a local thumbnail without putting the file or an object URL in a request.
+      if (file && /^image\/(png|jpeg|webp)$/i.test(file.type) && window.createImageBitmap) {
+        const slot = $('[data-file="' + i + '"]');
+        const canvas = document.createElement('canvas');
+        canvas.hidden = true;
+        canvas.setAttribute('role', 'img');
+        canvas.setAttribute('aria-label', file.name + ' preview');
+        slot.prepend(canvas);
+        createImageBitmap(file)
+          .then((bitmap) => {
+            try {
+              if (!canvas.isConnected) return;
+              const scale = Math.min(1, 520 / bitmap.width, 300 / bitmap.height);
+              canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+              canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+              canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+              canvas.hidden = false;
+            } finally {
+              bitmap.close();
+            }
+          })
+          .catch(() => {
+            if (canvas.isConnected) {
+              files.delete(i);
+              attachment(i);
+              warn('Could not preview that image. Choose another file.');
+            }
+          });
+      }
+    }
+    async function share() {
+      if ($('.attach-slot canvas[hidden]'))
+        throw new Error('Wait for the image preview, then check it before sharing.');
+      const chosenItems = [];
+      for (const i of rows()) {
+        const item = { ...items[i] },
+          file = files.get(i);
+        if (file) {
+          item.filename = file.name;
+          item.file = await encode(file);
+        }
+        chosenItems.push(item);
+      }
+      if (root.isConnected) await onShare({ items: chosenItems, group: group.trim() || null });
+    }
+    root.addEventListener('submit', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+    });
+    root.addEventListener('input', (e) => {
+      if (e.target.id === 'find-export') {
+        term = e.target.value;
+        offset = 0;
+        renderChoices();
+      }
+      if (e.target.id === 'batch-name') group = e.target.value;
+    });
+    root.addEventListener('change', (e) => {
+      const el = e.target;
+      warn('');
+      if (el.id === 'only-selected') {
+        chosen = el.checked;
+        offset = 0;
+        renderChoices();
+      }
+      if (el.dataset.index !== undefined) {
+        const i = +el.dataset.index;
+        if (el.checked && selected.size >= 30) {
+          el.checked = false;
+          warn('Choose up to 30 messages at a time.');
+          return;
+        }
+        if (el.checked) selected.add(i);
+        else {
+          selected.delete(i);
+          files.delete(i);
+        }
+        if (chosen) renderChoices();
+        else updateCount();
+      }
+      if (el.dataset.attach !== undefined && el.files.length) {
+        const i = +el.dataset.attach,
+          file = el.files[0];
+        const used = [...files.values()].reduce((n, f) => n + f.size, 0);
+        if (
+          !file.size ||
+          file.name.length > 100 ||
+          used + file.size > 3 * 1024 ** 2 ||
+          !/\.(pdf|jpe?g|png|webp)$/i.test(file.name)
+        ) {
+          warn(
+            'Choose a PDF, JPEG, WebP or PNG. Keep names under 100 characters and all files within 3 MB.',
+          );
+        } else files.set(i, file);
+        attachment(i);
+      }
+    });
+    root.addEventListener('click', async (e) => {
+      const button = e.target.closest('button');
+      if (!button || pending) return;
+      warn('');
+      if (button.dataset.remove !== undefined) {
+        const i = +button.dataset.remove;
+        files.delete(i);
+        attachment(i);
+        return;
+      }
+      pending = true;
+      root.inert = true;
+      try {
+        switch (button.dataset.step) {
+          case 'preview':
+            await preview();
+            break;
+          case 'restart':
+            start();
+            break;
+          case 'prev':
+          case 'next':
+            offset += button.dataset.step === 'next' ? size : -size;
+            renderChoices();
+            $('#find-export').scrollIntoView({ block: 'start' });
+            break;
+          case 'review':
+            review();
+            break;
+          case 'edit':
+            selectView();
+            break;
+          case 'share':
+            await share();
+            break;
+        }
+      } catch (err) {
+        if (root.isConnected) warn(err.message);
+      } finally {
+        pending = false;
+        root.inert = false;
+      }
+    });
+    start();
+  }
+  return { parse, mount, timeLabel };
+})();
+if (typeof module !== 'undefined') module.exports = SelaImport;
+
+</script>
+<script>
+const example=`31/12/26, 09.01 - Rani: Can you check pickup for order NS-1042?
+31/12/26, 09.02 - Aldo: Lunch at 12?
+31/12/26, 09.03 - Raka: NS-1042 is ready. Please arrange pickup before 4 pm.`;
+const main=document.querySelector('main'),guide=document.querySelector('#guide');
+document.querySelector('#reset').onclick=()=>location.reload();
+function element(tag,text,parent){
+  const el=document.createElement(tag);
+  el.textContent=text;parent.append(el);return el;
+}
+SelaImport.mount(document.querySelector('form'),{
+   chatName:'Warehouse · Jakarta',
+   account:'Sales · Jakarta · WhatsApp group',
+   audience:['Alya (you)','Rani'],
+   example,
+   onShare({items,group}){
+      main.classList.add('finished');
+      guide.replaceChildren();
+      const title=element('div','',guide);
+      element('h2',group||'Warehouse · Jakarta',title);
+      element('p','What Rani would see in the team inbox',title);
+      for(const m of items){
+        const card=element('div','',guide);card.className='result';
+        element('small',m.sender+' · '+SelaImport.timeLabel(m.phone_time)+' (phone)',card);
+        element('p',m.body,card);
+        if(m.filename)element('span','Attached · '+m.filename,card);
+        element('small','Shared by Alya',card);
+      }
+      const end=element('div','',guide);
+      element('p','Preview only. Nothing was sent or saved.',end);
+      const retry=element('button','Try again',end);retry.className='primary mobile';retry.onclick=()=>location.reload();
+      const side=document.querySelector('aside');
+      side.replaceChildren();
+      element('h2',items.length+' selected · Preview complete',side);
+      element('p','In the team app, you can link a task to these messages and hand it over to a colleague.',side);
+      const another=element('button','Try another selection',side);another.className='primary';another.onclick=()=>location.reload();
+      guide.scrollTop=0;
+   }
+});
+</script>
+</body>
+</html>

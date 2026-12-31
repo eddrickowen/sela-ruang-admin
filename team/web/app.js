@@ -132,7 +132,8 @@ async function refresh(background = false) {
   if (!same || accessChanged) {
     selection.clear();
     groupRefs = [];
-    if (accessChanged && ['task', 'bundle', 'handover', 'review'].includes(screen)) screen = 'work';
+    if (accessChanged && ['task', 'bundle', 'handover', 'review', 'import'].includes(screen))
+      screen = 'work';
   }
   data = next;
   chat = detail;
@@ -190,7 +191,7 @@ function sidebar() {
           c,
         ) => `<button type="button" data-act="chat" data-id="${c.id}" class="chat ${chat?.id === c.id ? 'selected' : ''}">
     <i class="avatar">${esc(c.name.slice(0, 1).toUpperCase())}</i><span><b>${esc(c.name)}</b>
-    <small>${esc(lineOf(c.line).name)} · ${esc(nameOf(c.owner))}</small>
+    <small>${c.phone ? '' : 'Group · '}${esc(lineOf(c.line).name)} · ${esc(nameOf(c.owner))}</small>
     ${c.preview ? '<small class="preview">' + esc(c.preview) + '</small>' : ''}
     ${c.pending ? '<small class="warn">' + (c.pending === data.me ? 'Review handover' : 'Handover pending') + '</small>' : ''}
     ${c.open_tasks ? '<small class="good">' + c.open_tasks + ' open task' + (c.open_tasks === 1 ? '' : 's') + (c.my_tasks ? ' · ' + c.my_tasks + ' for you' : '') + '</small>' : ''}</span></button>`,
@@ -242,8 +243,12 @@ function message(m) {
     ? `<small>${m.receipt ? 'Owner reported · ' + esc(m.receipt) : 'Waiting for ' + esc(nameOf(currentLine().owner))}</small>`
     : '';
   return `<article id="m-${m.id}" class="entry ${m.kind}">${writable(currentLine()) ? `<input type="checkbox" aria-label="Select message from ${esc(nameOf(m.author))} at ${when(m.created)}" data-message="${m.id}" ${selected(m.id)}>` : ''}
-    <div class="bubble"><small>${kinds[m.kind]} · ${esc(nameOf(m.author))}</small><p>${esc(m.body)}</p>${file}
-    <time>${when(m.created)}</time>${status}
+    <div class="bubble">${
+      m.sender
+        ? `<small class="from-export"><b>${esc(m.sender)}</b> · ${SelaImport.timeLabel(m.phone_time)} (phone)</small>`
+        : `<small>${kinds[m.kind]} · ${esc(nameOf(m.author))}</small>`
+    }<p>${esc(m.body)}</p>${file}
+    <time>${m.sender ? 'Shared by ' + esc(nameOf(m.author)) + ' · ' : ''}${when(m.created)}</time>${status}
     ${owner && draft && m.receipt !== 'sent manually' ? button('review-draft', 'Review reply', m.id) : ''}</div></article>`;
 }
 function thread(keep) {
@@ -269,7 +274,7 @@ function thread(keep) {
   const l = currentLine();
   $('#headline').innerHTML =
     `<button id="back" data-act="back" aria-label="Back to inbox">←</button>
-    <div><h2>${esc(chat.name)}</h2><small>${esc(l.name)} · +${chat.phone}</small></div>
+    <div><h2>${esc(chat.name)}</h2><small>${esc(l.name)} · ${chat.phone ? '+' + chat.phone : 'WhatsApp group'}</small></div>
     ${button('copy', 'Copy link', chat.id, 'wide')}${button('work', 'Work' + (chat.transfers.some((t) => t.status === 'pending') ? ' •' : ''), '', 'work-toggle')}`;
   const follow = !keep || timeline.scrollHeight - timeline.clientHeight - timeline.scrollTop < 50;
   const top = timeline.scrollTop;
@@ -277,7 +282,10 @@ function thread(keep) {
     chat.messages.map(message).join('') ||
     empty(
       'Share the first work message',
-      'Paste only the relevant text or attach a work file. Your colleagues see what you share here.',
+      writable(l)
+        ? 'Paste a message below or choose specific messages from a WhatsApp export.'
+        : 'Work shared here will appear in this chat.',
+      writable(l) ? button('import', 'Import messages') : '',
     );
   timeline.scrollTop = follow ? timeline.scrollHeight : top;
   if (follow)
@@ -386,6 +394,7 @@ function workPanel() {
     <div class="row wrap">${button('activity', 'Activity')}${button('copy', 'Copy chat link', chat.id, 'compact-copy')}
       ${!pending && chat.owner === data.me ? button('handover', 'Hand over') : ''}</div>
     ${pending ? handover(pending) : ''}
+    ${writable(l) ? button('import', 'Import from WhatsApp', '', 'import-link') : ''}
     ${writable(l) ? `<div class="row wrap">${button('task', '+ Task', '', 'primary')}${button('bundle', 'Group messages')}<small id="count">${selection.size} selected</small></div>` : ''}
     <h3>Tasks · ${sorted.filter((t) => !t.done).length} open</h3>
     ${
@@ -442,19 +451,24 @@ function accounts() {
   return (
     header +
     `<form id="line" class="card"><h3>New private account space</h3>
-    <p>Give your personal number a label. Only you can see this space until you add colleagues. No WhatsApp login or chat import.</p>
+    <p>Give your personal number a label. Only you can see this space until you add colleagues. No WhatsApp login or automatic sync.</p>
     <label>Account label<input name="name" required maxlength="100" placeholder="Sales · Jakarta"></label><button class="primary">Create space</button></form>`
   );
 }
 function draftReview() {
   const m = chat.messages.find((m) => m.id === draftId && m.kind === 'draft');
   if (!m || m.receipt === 'sent manually' || currentLine().owner !== data.me) return workPanel();
-  return `<div class="stack"><h2>${esc(chat.name)} · +${chat.phone}</h2>
+  return `<div class="stack"><h2>${esc(chat.name)} · ${chat.phone ? '+' + chat.phone : 'WhatsApp group'}</h2>
     <p>Use your own WhatsApp for ${esc(currentLine().name)}. Check your active number and the recipient before sending.</p>
     <div class="card"><small>Prepared by ${esc(nameOf(m.author))}</small><p>${esc(m.body)}</p>
     ${button('copy-draft', 'Copy reply', m.id)}</div>
-    <a href="https://wa.me/${chat.phone}" target="_blank" rel="noopener noreferrer">Open WhatsApp <svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.6" fill="none"><path d="M3 13 13 3M4 3h9v9"/></svg></a>
+    ${
+      chat.phone
+        ? `    <a href="https://wa.me/${chat.phone}" target="_blank" rel="noopener noreferrer">Open WhatsApp <svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.6" fill="none"><path d="M3 13 13 3M4 3h9v9"/></svg></a>
     <p>Paste and send there. Opening this link shares the recipient number with WhatsApp. The draft stays out of the link.</p>
+`
+        : `<p>Open the correct WhatsApp group manually. Check its name and members before you paste the reply.</p>`
+    }
     <h3>Record the result in Sela</h3><small>Only confirm after sending. Sela cannot verify delivery.</small>
     ${button('sent', 'I sent this manually', m.id, 'primary')}${m.receipt ? '' : button('failed', 'Could not send', m.id)}</div>`;
 }
@@ -469,12 +483,18 @@ function panel() {
     task: 'Create task',
     activity: 'Activity',
     review: 'Review reply',
+    import: 'Import messages',
   };
   $('#panel-title').innerHTML =
     '<h2>' +
     title[screen] +
     '</h2>' +
-    button('close', screen === 'work' ? 'Back' : 'Done', '', screen === 'work' ? 'back-chat' : '');
+    button(
+      'close',
+      screen === 'work' ? 'Back' : screen === 'import' ? 'Cancel' : 'Done',
+      '',
+      screen === 'work' ? 'back-chat' : '',
+    );
   let body = '';
   if (screen === 'accounts') body = accounts();
   else if (screen === 'new-chat') {
@@ -482,7 +502,8 @@ function panel() {
       .filter(writable)
       .map((l) => option(l.id, l.name, scope || chat?.line))
       .join('')}</select></label>
-     <label>Contact name<input name="name" maxlength="100" required></label>
+     <label>Chat type<select name="chatType"><option value="contact">Contact</option><option value="group">WhatsApp group</option></select></label>
+     <label><span id="contact-label">Contact name</span><input name="name" maxlength="100" required></label>
      <label>WhatsApp number with country code<input name="phone" type="tel" pattern="[1-9][0-9]{6,14}" placeholder="6281200000000" required></label>
      <p id="new-info"></p><button class="primary">Create work chat</button></form>`;
   } else if (!chat)
@@ -491,6 +512,8 @@ function panel() {
       'Open a shared chat to review grouped messages, tasks and handovers.',
       button('accounts', 'Manage accounts'),
     );
+  else if (screen === 'import' && writable(currentLine()))
+    body = '<form class="import-flow" autocomplete="off"></form>';
   else if (screen === 'review') body = draftReview();
   else if (screen === 'work') body = workPanel();
   else if (screen === 'activity') {
@@ -526,10 +549,51 @@ function panel() {
   }
   $('#panel').innerHTML = body;
   if ($('#new')) newInfo();
+  if ($('.import-flow')) importPanel($('.import-flow'));
   if ($('#activity')) {
     $('#activity').value = activityFilter;
     filterActivity();
   }
+}
+function importPanel(form) {
+  const cid = chat.id,
+    account = currentLine(),
+    people = team(account);
+  SelaImport.mount(form, {
+    chatName: chat.name,
+    account: account.name + ' · ' + (chat.phone ? '+' + chat.phone : 'WhatsApp group'),
+    audience: people.map((p) => p.name + ' (' + p.login + ')'),
+    onShare: async (selection) => {
+      if (busy || chat?.id !== cid || !form.isConnected)
+        throw new Error('Check the active chat and try again.');
+      busy = true;
+      try {
+        const result = await api(chatUrl() + '/imports', {
+          ...selection,
+          audience: people.map((p) => p.id),
+        });
+        route(cid);
+        closePanel();
+        await refresh();
+        if (chat?.id !== cid) return;
+        if (result.group) {
+          show('work');
+          focusItem('g-' + result.group);
+        } else focusItem('m-' + result.ids.at(-1));
+        notice(
+          result.added +
+            ' shared' +
+            (result.skipped ? ' · ' + result.skipped + ' already in this chat' : ''),
+        );
+      } catch (err) {
+        await refresh(true).catch(reset);
+        if (!form.isConnected) notice(err.message);
+        throw err;
+      } finally {
+        busy = false;
+      }
+    },
+  });
 }
 function filterActivity() {
   activityFilter = $('#activity').value;
@@ -537,9 +601,14 @@ function filterActivity() {
     row.hidden = !!activityFilter && row.dataset.actor !== activityFilter;
 }
 function newInfo() {
-  const l = lineOf($('#new').elements.line.value);
+  const fields = $('#new').elements;
+  const group = fields.chatType.value === 'group';
+  fields.phone.closest('label').hidden = fields.phone.disabled = group;
+  $('#contact-label').textContent = group ? 'Group name' : 'Contact name';
+  const l = lineOf(fields.line.value);
   $('#new-info').textContent = l
-    ? 'This contact and shared work will be visible to ' +
+    ? (group ? 'This group has no direct send link. ' : '') +
+      'Shared work will be visible to ' +
       team(l)
         .map((p) => p.name)
         .join(', ') +
@@ -580,7 +649,7 @@ async function submit(form) {
     case 'new':
       result = await api('/api/lines/' + body.line + '/chats', {
         name: body.name,
-        phone: body.phone,
+        phone: body.chatType === 'group' ? null : body.phone,
       });
       route(result.id);
       filter = 'all';
@@ -663,7 +732,7 @@ async function act(key, id) {
     closePanel();
     return;
   }
-  if (['accounts', 'new-chat', 'work', 'activity', 'handover'].includes(key)) {
+  if (['accounts', 'new-chat', 'work', 'activity', 'handover', 'import'].includes(key)) {
     if (key === 'accounts') accountId = scope || chat?.line || '';
     show(key);
     return;
@@ -761,7 +830,7 @@ document.addEventListener('change', (e) => {
   }
   if (el.id === 'activity') filterActivity();
   if (el.name === 'kind') mode();
-  if (el.name === 'line') newInfo();
+  if (el.name === 'line' || el.name === 'chatType') newInfo();
   if (el.name === 'employee') el.form.elements.permission.value = role(lineOf(accountId), el.value);
   if (el.dataset.message) {
     if (el.checked) selection.add(el.dataset.message);
@@ -771,7 +840,7 @@ document.addEventListener('change', (e) => {
   }
 });
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && data) closePanel();
+  if (e.key === 'Escape' && data && !busy && e.target.type !== 'search') closePanel();
 });
 window.addEventListener('hashchange', () =>
   run(() => {

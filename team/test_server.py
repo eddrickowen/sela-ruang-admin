@@ -1,4 +1,5 @@
 import base64
+import sqlite3
 import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
@@ -7,7 +8,7 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from team.server import create_app
-from team.store import connection, disable, now, provision, uid
+from team.store import connection, disable, initialize, now, provision, uid
 
 
 class SharedWorkspace(unittest.TestCase):
@@ -73,6 +74,120 @@ class SharedWorkspace(unittest.TestCase):
             recipient=self.other,
             note="Check invoice before sending",
         )
+
+    def sample(self, **fields):
+        return {
+            "sender": "Dewi",
+            "phone_time": "2026-12-31T09:30:00",
+            "body": "Check shipping",
+            **fields,
+        }
+
+    def test_selection_is_atomic_and_scoped(self):
+        url = self.url + "/imports"
+        item = self.sample()
+        payload = {"items": [item], "audience": [self.me], "group": "Pickup"}
+        self.grant("work")
+        self.assertEqual(self.a.post(url, json=payload).status_code, 409)
+        payload["audience"].append(self.other)
+        self.assertEqual(self.c.post(url, json=payload).status_code, 404)
+        for invalid in (
+            self.sample(file="AAAA", filename="bad.pdf"),
+            self.sample(phone_time="2026-02-31T00:01:00"),
+        ):
+            self.assertEqual(
+                self.b.post(
+                    url, json={**payload, "items": [item, invalid]}
+                ).status_code,
+                422,
+            )
+        self.assertFalse(self.a.get(self.url).json()["messages"])
+        with ThreadPoolExecutor(2) as pool:
+            responses = list(
+                pool.map(
+                    lambda client: client.post(url, json=payload).json(),
+                    [self.a, self.b],
+                )
+            )
+        self.assertEqual(sorted(r["added"] for r in responses), [0, 1])
+        self.assertEqual(responses[0]["ids"], responses[1]["ids"])
+        self.assertEqual(responses[0]["group"], responses[1]["group"])
+        chat = self.a.get(self.url).json()
+        self.assertEqual(len(chat["messages"]), 1)
+        self.assertEqual(len(chat["bundles"]), 1)
+        self.assertEqual(chat["messages"][0]["phone_time"], item["phone_time"])
+        self.assertEqual(
+            len(self.b.post("/api/search", json={"query": "DEWI"}).json()["items"]), 1
+        )
+        self.grant("read")
+        self.assertEqual(self.b.post(url, json=payload).status_code, 403)
+        self.grant("none")
+        self.assertEqual(self.b.post(url, json=payload).status_code, 404)
+        self.assertFalse(
+            self.b.post("/api/search", json={"query": "DEWI"}).json()["items"]
+        )
+
+    def test_group_sources_and_media(self):
+        groups = f"/api/lines/{self.line}/chats"
+        group = self.post(self.a, groups, name="Warehouse", phone=None)
+        self.assertEqual(
+            self.a.post(groups, json={"name": "warehouse", "phone": None}).status_code,
+            409,
+        )
+        url = "/api/chats/" + group
+        self.grant("work")
+        attachment = b"%PDF-sample"
+        item = self.sample(
+            filename="order.pdf", file=base64.b64encode(attachment).decode()
+        )
+        data = {
+            "items": [item, item, self.sample(sender="Raka")],
+            "audience": [self.me, self.other],
+            "group": "Order",
+        }
+        result = self.b.post(url + "/imports", json=data).json()
+        self.assertEqual((result["added"], result["skipped"]), (2, 1))
+        chat = self.a.get(url).json()
+        self.assertIsNone(chat["phone"])
+        self.assertEqual(chat["bundles"][0]["refs"], result["ids"])
+        fid = "/api/files/" + result["ids"][0]
+        self.assertEqual(self.a.get(fid).content, attachment)
+        self.assertEqual(
+            self.a.post(self.url + "/imports", json=data).json()["added"], 2
+        )
+        self.assertEqual(
+            self.a.post(
+                self.url + "/tasks",
+                json={
+                    "title": "Pick up",
+                    "assignee": self.me,
+                    "deadline": now() + 100,
+                    "refs": result["ids"],
+                },
+            ).status_code,
+            404,
+        )
+        self.grant("none")
+        self.assertEqual(self.b.get(fid).status_code, 404)
+
+    def test_upgrade_keeps_old_chat_and_links(self):
+        # Recreate the previous constraint even when the test database started on 0.8.
+        task = self.task()
+        with sqlite3.connect(self.path) as db:
+            db.executescript("""
+            CREATE TABLE old_chats(id TEXT PRIMARY KEY,line TEXT NOT NULL REFERENCES lines,
+              name TEXT NOT NULL,phone TEXT NOT NULL,owner TEXT NOT NULL REFERENCES employees,
+              version INTEGER NOT NULL DEFAULT 1,UNIQUE(line,phone));
+            INSERT INTO old_chats SELECT * FROM chats;
+            DROP TABLE chats;
+            ALTER TABLE old_chats RENAME TO chats;
+            """)
+        initialize(self.path)
+        initialize(self.path)
+        self.assertEqual(self.a.get(self.url).json()["tasks"][0]["id"], task)
+        self.post(self.a, f"/api/lines/{self.line}/chats", name="Team", phone=None)
+        with connection(self.path) as db:
+            self.assertFalse(db.execute("PRAGMA foreign_key_check").fetchall())
 
     def test_access_and_session_boundaries(self):
         self.assertEqual(self.b.get("/api/workspace").json()["chats"], [])

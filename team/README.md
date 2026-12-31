@@ -1,22 +1,24 @@
-# Sela v0.7.0 · Team workspace
+# Sela v0.8.0 · Team workspace
+
+[Get the interactive preview](./docs/Sela-v0.8.0-preview.html) using GitHub’s **Download raw file** button. Open it in a browser and try the sample order. This copy runs locally and saves nothing.
 
 **Private review build for one company. Use sample data.** Employees sign in separately and work on the same shared records. This branch runs a small Python server with SQLite. The [v0.6.4 browser demo](https://eddrickowen.github.io/sela-ruang-admin/v0.6.4/) stays available separately on GitHub Pages.
 
-[See the two-employee walkthrough](./WALKTHROUGH.md) · [Review the source](./web) · [Run the checks](#testing)
+[Try the selective import](./IMPORT.md) · [See the two-employee walkthrough](./WALKTHROUGH.md) · [Review the source](./web) · [Run the checks](#testing)
 
 ## Using personal numbers
 
 Each account space is a label for work associated with a personal number. Sela does not connect to the account or read phone data. The employee manually chooses which text and work files belong in the space. The space owner controls access to **all shared chats in that space, including existing history**. Use separate spaces for different audiences.
 
 1. In **Accounts**, create a private space. Choose a teammate and grant the lowest access level they need.
-2. Choose **New chat**. Check the audience and enter the contact's international number with country code and digits only. Each contact can have one chat per space.
-3. Choose **Shared from WhatsApp** to paste selected text or add a caption and attach a PNG, JPEG, WebP or PDF up to 3 MiB. Choose **Internal note** for staff context. Everyone with access can read saved entries, including notes and drafts.
+2. Choose **New chat**. For a contact, enter their international number with country code and digits only. For a WhatsApp group, enter the group name. Check the audience.
+3. Choose **Import from WhatsApp** in Work to preview and share selected messages. Choose **Shared from WhatsApp** to paste selected text or add a caption and attach a PNG, JPEG, WebP or PDF up to 3 MiB. Choose **Internal note** for staff context. Everyone with access can read saved entries, including notes and drafts.
 4. Select several messages. In **Work**, choose **Group messages**, name the group, then **Create linked task**. Times use Jakarta time (WIB). The source links take you back to each original message.
 5. Use **Hand over** and add instructions. The recipient checks **Incoming**, then accepts or declines in **Work**. Acceptance transfers responsibility and the previous assignee's open tasks for that chat. The personal number stays with its owner.
-6. A teammate with **Prepare replies** can save a suggested reply. Only the owner gets **Review reply**. Choose **Copy reply** and **Open WhatsApp**, verify both the active account and recipient, then paste and send there. The link gives WhatsApp the recipient number. It omits the text. Clipboard contents may persist on the device.
+6. A teammate with **Prepare replies** can save a suggested reply. Only the owner gets **Review reply**. For individual contacts, choose **Copy reply** and **Open WhatsApp**, verify both the active account and recipient, then paste and send there. The link gives WhatsApp the recipient number. It omits the text. Locate group chats manually. Clipboard contents may persist on the device.
 7. The owner can record a manual send or failure. A failed attempt can be reviewed again. These are self-reports. Sela cannot verify delivery or prevent duplicate manual sends on different devices.
 
-Search covers contacts, account names, messages, filenames, tasks, group titles and handover notes. Search respects the current account and inbox filters and returns up to 50 work matches. Chat and task links require sign-in and current access. Use **Activity** for the last 100 account events and filter by employee.
+Search covers contacts, account names, messages, imported sender names, filenames, tasks, group titles and handover notes. Search respects the current account and inbox filters and returns up to 50 work matches. Chat and task links require sign-in and current access. Use **Activity** for the last 100 account events and filter by employee.
 
 ## Permissions
 
@@ -29,9 +31,15 @@ Search covers contacts, account names, messages, filenames, tasks, group titles 
 
 Removing work access cancels affected pending transfers and returns open responsibilities to the owner. Revoked links and attachment requests are rejected by the server. Already copied or downloaded content cannot be recalled. The employee directory is visible to signed-in employees. Unsaved composer text is separated by chat and message type, held in tab memory and cleared at sign-out or reload.
 
+## Standalone import preview
+
+Run `python3 -m team.preview Sela-preview.html` from the repository root and open the generated page. It uses the same import component, a sample chat and a local result screen. It does not save work or call a server. Use the team service below to check permissions, persistence and handover.
+
 ## Run a local review
 
-Use Python 3.12 with SQLite and OpenSSL scrypt support. From the repository root on `review/v0.7.0` run the following commands.
+If upgrading from v0.7.0, stop the service and back up the SQLite database before starting this version. Initialization upgrades the chats table to allow group chats without phone numbers. Keep a copy of the old database for rollback.
+
+Use Python 3.12 with SQLite and OpenSSL scrypt support. From the repository root on `review/v0.8.0` run the following commands.
 
 ```sh
 python3 -m venv .venv
@@ -61,13 +69,14 @@ GitHub Pages serves static files only. A cross-device test needs a private serve
 
 This is a limited pilot implementation. The server reads whole chat histories and polls for updates. It needs load testing, backup and restore drills, deletion and retention controls, upload scanning, security review and real-device testing before company rollout. Protect the database and backups with encrypted storage. The static demo's scheduling, cross-chat collections and simulated account connections are separate from this service.
 
-### v0.8.0 integration gate
+### Live integration gate
 
 Only personal numbers are available. Validate an authorized provider's account eligibility, supported group history, consent and per-number access before adding any automatic connection. Test message and media synchronization, duplicate prevention, reconnection and delivery failures with consenting employees. This branch has no automatic import, synchronization, sending or delivery receipts.
 
 ## Testing
 
 ```sh
+node --test team/test_import.js
 python -m unittest team.test_server -v
 python -m pip install playwright
 python -m playwright install chromium

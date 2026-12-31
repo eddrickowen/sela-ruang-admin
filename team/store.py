@@ -42,6 +42,32 @@ def connection(path, write=False):
         db.close()
 
 
+def allow_group_chats(path):
+    """Upgrade the 0.7 chats table without changing ids or dependent records."""
+    db = sqlite3.connect(path, timeout=10)
+    try:
+        # SQLite cannot drop NOT NULL in place. Check every reference before commit.
+        db.execute("PRAGMA foreign_keys=OFF")
+        db.execute("BEGIN IMMEDIATE")
+        if any(
+            c[1] == "phone" and c[3] for c in db.execute("PRAGMA table_info(chats)")
+        ):
+            db.execute("""CREATE TABLE chats_new(
+                id TEXT PRIMARY KEY, line TEXT NOT NULL REFERENCES lines, name TEXT NOT NULL,
+                phone TEXT, owner TEXT NOT NULL REFERENCES employees, version INTEGER NOT NULL DEFAULT 1,
+                UNIQUE(line,phone))""")
+            db.execute(
+                "INSERT INTO chats_new SELECT id,line,name,phone,owner,version FROM chats"
+            )
+            db.execute("DROP TABLE chats")
+            db.execute("ALTER TABLE chats_new RENAME TO chats")
+            if db.execute("PRAGMA foreign_key_check").fetchone():
+                raise ValueError("Cannot migrate the workspace with broken references")
+        db.commit()
+    finally:
+        db.close()
+
+
 def initialize(path):
     path = Path(path).expanduser().resolve()
     if path.is_relative_to(BASE.parent):
@@ -49,6 +75,7 @@ def initialize(path):
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     path.touch(mode=0o600, exist_ok=True)
     path.chmod(0o600)
+    allow_group_chats(path)
     with connection(path) as db:
         db.executescript((BASE / "schema.sql").read_text())
     return path

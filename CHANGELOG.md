@@ -6,6 +6,13 @@ This project follows [Semantic Versioning](https://semver.org/) (`v0.x.y` during
 
 ## [Unreleased]
 
+## [v0.8.0] — Personal WhatsApp import pilot
+
+- Preview timestamped text locally, filter by sender and choose messages to share. [See the workflow](./team/IMPORT.md).
+- Add named group conversations, optional work files and linked message groups. Keep group replies manual.
+- Check the audience on submission and reuse duplicate imports within each conversation.
+- Include a sample-only offline walkthrough and tests for migration, privacy, two employees and browser zoom.
+
 ## [v0.7.0] — Team workspace review
 
 - Add an independent sign-in service, shared SQLite storage and account permissions in [team/](team/README.md).

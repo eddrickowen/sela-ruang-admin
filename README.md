@@ -1,6 +1,6 @@
-# Sela Ruang Admin · v0.7.0 team review
+# Sela Ruang Admin · v0.8.0 personal WhatsApp pilot
 
-[Open the team walkthrough](./team/WALKTHROUGH.md) · [Set up the team server](./team/README.md)
+[Review the selective import](./team/IMPORT.md) · [Open the team walkthrough](./team/WALKTHROUGH.md) · [Set up the team server](./team/README.md)
 
 The team workspace uses employee logins, shared storage and permissions for work explicitly shared from personal numbers. Run the service in `team/` to test two independent employees. The repository root still contains the standalone demo described below.
 
@@ -55,6 +55,7 @@ Each demo operator has separate composer drafts and personal message visibility 
 
 | Version | Scope |
 | --- | --- |
+| v0.8.0 | Preview selected messages from personal WhatsApp text exports, add work files and link tasks. |
 | v0.7.0 | Review shared chats, linked tasks, handovers and manual reply preparation on the private team server. |
 | v0.6.4 | Confirm senders, preview task sources safely and choose who owns work from multiple chats. |
 | v0.6.3 | Add a charcoal and green Deep dark theme under Settings → Appearance. |
@@ -65,7 +66,7 @@ Each demo operator has separate composer drafts and personal message visibility 
 | v0.5.2 | Review the inbox categories, archive, notifications and chat spacing. |
 | v0.5.1 | Review the updated interface using separate demo data. |
 | v0.5.0 | Review the local inbox, lists, task and handover experience on a separate branch. |
-| v0.8.0 proposal | Pilot a supported WhatsApp connection with consented test numbers. Verify which account types, group workflows and history are available, then test message delivery, retries and disconnects. |
+| Live integration proposal | Pilot a supported WhatsApp connection with consented test numbers. Verify which account types, group workflows and history are available, then test message delivery, retries and disconnects. |
 | v1.0 decision | Require successful daily use by a pilot team, confirmed privacy boundaries and tested backup and recovery before company rollout. |
 
 Verify personal-number and group support with the provider before committing to an integration. A WhatsApp Business API connection does not grant access to employees’ personal inboxes. The pilot must allow a colleague to work on shared evidence without exposing unrelated personal messages or requiring another employee’s password, phone or PC. AI and CSV improvements can follow the core workflow.

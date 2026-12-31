@@ -183,6 +183,149 @@ def walkthrough(browser, url, users, pictures):
         raise
 
 
+EXCERPT = """31/12/26, 09.00 - Messages and calls are end-to-end encrypted
+31/12/26, 09.01 - Rani: Please check pickup for order NS-1042.
+[09:02, 31/12/2026] Aldo: Private lunch plans
+[31/12/2026, 09:03:10] Raka: Here is the shipping label.
+Pickup before 4 pm, please."""
+
+
+def import_walkthrough(browser, url, users, pictures):
+    a = browser.new_page(viewport={"width": 1250, "height": 850})
+    b = browser.new_page(viewport={"width": 375, "height": 810}, has_touch=True)
+    requests = []
+    errors = []
+    for p, login in [(a, "alya"), (b, "rani")]:
+        p.set_default_timeout(8000)
+        p.on("pageerror", lambda error: errors.append(str(error)))
+        p.on("request", lambda req: requests.append((req.url, req.post_data or "")))
+        p.goto(url)
+        p.fill("[name=login]", login)
+        p.fill("[name=password]", "test-only credential")
+        p.click("#credentials button")
+        expect(p.locator("#app")).to_be_visible()
+
+    def click(p, key):
+        p.locator(f'[data-act="{key}"]:visible').first.click()
+
+    def capture(p, name):
+        for el in p.locator(
+            "#panel:visible,.import-flow:visible,#headline:visible"
+        ).all():
+            assert el.evaluate("el=>el.scrollWidth<=el.clientWidth+1"), name
+        if pictures:
+            p.screenshot(path=pictures / (name + ".png"))
+
+    try:
+        click(a, "accounts")
+        a.select_option("#grant [name=employee]", users["rani"])
+        a.select_option("#grant [name=permission]", "draft")
+        a.click("#grant button")
+        expect(a.locator("#panel .row").filter(has_text="Rani")).to_contain_text(
+            "Prepare replies"
+        )
+        click(a, "new-chat")
+        a.select_option("[name=chatType]", "group")
+        expect(a.locator("[name=phone]")).to_be_hidden()
+        a.fill("#new [name=name]", "Warehouse · Jakarta")
+        a.click("#new button")
+        expect(a.locator("#headline")).to_contain_text("WhatsApp group")
+        click(a, "import")
+        a.set_input_files(
+            "#export-file",
+            {
+                "name": "private-export.txt",
+                "mimeType": "text/plain",
+                "buffer": EXCERPT.encode(),
+            },
+        )
+        a.click("[data-step=preview]")
+        expect(a.locator(".entry-choice")).to_have_count(3)
+        expect(a.locator("[data-step=review]")).to_be_disabled()
+        a.fill("#find-export", "Rani")
+        a.locator(".entry-choice").click()
+        a.fill("#find-export", "Raka")
+        a.locator(".entry-choice").click()
+        a.fill("#find-export", "")
+        a.check("#only-selected")
+        expect(a.locator(".entry-choice")).to_have_count(2)
+        capture(a, "choose")
+        a.click("[data-step=review]")
+        expect(a.locator(".audience")).to_contain_text("Rani")
+        a.fill("#batch-name", "Pickup · NS-1042")
+        a.set_input_files(
+            '[data-attach="2"]',
+            str(Path(__file__).parents[1] / "assets/dispatch-ns-1042.webp"),
+        )
+        a.click("[data-step=edit]")
+        a.click("[data-step=review]")
+        expect(a.locator("#batch-name")).to_have_value("Pickup · NS-1042")
+        expect(a.locator(".attach-slot").last).to_contain_text("dispatch-ns-1042.webp")
+        expect(a.locator(".attach-slot canvas")).to_be_visible()
+        a.locator(".review-row").last.scroll_into_view_if_needed()
+        capture(a, "review")
+        assert not any("/imports" in u for u, _ in requests)
+        a.click("[data-step=share]")
+        expect(a.locator("#panel .card.highlight")).to_contain_text("Pickup · NS-1042")
+        expect(a.locator(".from-export")).to_have_count(2)
+        expect(a.locator("#timeline")).not_to_contain_text("Aldo")
+        expect(a.locator(".from-export").last).to_contain_text("09:03:10")
+        capture(a, "shared")
+        posts = [body for u, body in requests if "/imports" in u]
+        assert len(posts) == 1 and len(json.loads(posts[0])["items"]) == 2
+        click(a, "from-group")
+        a.fill("#follow [name=title]", "Confirm courier pickup")
+        a.click("#follow button.primary")
+        expect(a.locator("#panel")).to_contain_text("Confirm courier pickup")
+        capture(a, "linked")
+        b.goto(a.url)
+        expect(b.locator(".from-export")).to_have_count(2, timeout=11000)
+        expect(b.locator("#timeline img")).to_be_visible()
+        b.select_option("#compose select", "draft")
+        b.fill("#compose textarea", "Ready for pickup.")
+        b.click("#compose button")
+        expect(b.locator(".draft")).to_be_visible()
+        expect(a.locator("[data-act=review-draft]")).to_be_visible(timeout=11000)
+        click(a, "review-draft")
+        expect(a.locator("#panel a")).to_have_count(0)
+        expect(a.locator("#panel")).to_contain_text("group manually")
+        click(b, "work")
+        click(b, "import")
+        b.fill(
+            "#excerpt", EXCERPT + '\n31/12/26, 09.04 - Dewi: <img src="/private-leak">'
+        )
+        b.click("[data-step=preview]")
+        expect(b.locator(".entry-choice")).to_have_count(4)
+        expect(b.locator(".choices img")).to_have_count(0)
+        b.locator(".entry-choice").first.click()
+        b.click("[data-step=review]")
+        b.set_viewport_size({"width": 320, "height": 680})
+        capture(b, "review-mobile")
+        b.click("[data-step=share]")
+        expect(b.locator("#notice")).to_contain_text("already in this chat")
+        expect(b.locator(".from-export")).to_have_count(2)
+        click(b, "work")
+        click(b, "import")
+        b.fill("#excerpt", EXCERPT)
+        b.click("[data-step=preview]")
+        click(b, "close")
+        expect(b.locator(".entry-choice")).to_have_count(0)
+        for url_seen, body in requests:
+            assert all(
+                word not in url_seen + body
+                for word in ["Aldo", "lunch", "private-export", "private-leak"]
+            )
+        assert not errors, errors
+    except Exception:
+        if pictures:
+            a.screenshot(path=pictures / "group-a-failure.png")
+            b.screenshot(path=pictures / "group-b-failure.png")
+        raise
+    finally:
+        a.close()
+        b.close()
+
+
 def zoom_checks(pw, url, pictures):
     """Exercise seeded work at the actual browser zoom, including the pane breakpoints."""
     for percent in (80, 90, 100, 110, 125, 150, 175, 200):
@@ -211,7 +354,7 @@ def zoom_checks(pw, url, pictures):
                 page.fill("[name=login]", "alya")
                 page.fill("[name=password]", "test-only credential")
                 page.click("#credentials button")
-                page.click("[data-act=chat]")
+                page.locator("[data-act=chat]").filter(has_text="Nadia").click()
                 expect(page.locator("#compose")).to_be_visible()
                 ratio, width = page.evaluate("[devicePixelRatio,innerWidth]")
                 assert abs(ratio - percent / 100) < 0.03, (percent, ratio)
@@ -233,6 +376,20 @@ def zoom_checks(pw, url, pictures):
                     )
                 page.locator(".source").first.click()
                 expect(page.locator("article.highlight img")).to_be_in_viewport()
+                if width <= 1040:
+                    page.click("[data-act=work]")
+                page.click(".import-link")
+                page.fill("#excerpt", EXCERPT)
+                page.click("[data-step=preview]")
+                page.locator(".entry-choice").first.click()
+                page.click("[data-step=review]")
+                expect(page.locator("[data-step=share]")).to_be_in_viewport()
+                for node in page.locator("#panel,.import-flow,.review-row").all():
+                    assert node.evaluate("el=>el.scrollWidth<=el.clientWidth+1"), (
+                        percent
+                    )
+                if pictures:
+                    page.screenshot(path=pictures / f"import-{percent}.png")
                 print(f"{percent}% · {width} CSS px · passed", flush=True)
             finally:
                 context.close()
@@ -268,6 +425,7 @@ def main():
             with sync_playwright() as pw:
                 browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
                 walkthrough(browser, url, users, pictures)
+                import_walkthrough(browser, url, users, pictures)
                 browser.close()
                 if args.zoom:
                     zoom_checks(pw, url, pictures)

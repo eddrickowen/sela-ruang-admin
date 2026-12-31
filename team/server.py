@@ -2,16 +2,18 @@
 
 import base64
 import hashlib
+import json
 import os
 import secrets
 import sqlite3
+from datetime import datetime
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 from .store import (
     BASE,
@@ -63,7 +65,7 @@ class Grant(Input):
 
 class Chat(Input):
     name: Label
-    phone: str = Field(pattern=r"^[1-9][0-9]{6,14}$")
+    phone: str | None = Field(pattern=r"^[1-9][0-9]{6,14}$")
 
 
 class Message(Input):
@@ -72,6 +74,26 @@ class Message(Input):
     nonce: Id
     filename: Label | None = None
     file: str | None = Field(default=None, max_length=4 * 1024 * 1024)
+
+
+class SelectedMessage(Input):
+    sender: Label
+    phone_time: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$")
+    body: Body
+    filename: Label | None = None
+    file: str | None = Field(default=None, max_length=4 * 1024 * 1024)
+
+    @field_validator("phone_time")
+    @classmethod
+    def valid_phone_time(cls, value):
+        datetime.fromisoformat(value)
+        return value
+
+
+class Selection(Input):
+    audience: list[Id] = Field(min_length=1)
+    items: list[SelectedMessage] = Field(min_length=1, max_length=30)
+    group: Label | None = None
 
 
 class Bundle(Input):
@@ -149,7 +171,6 @@ def record(db, me, line, action, chat=None):
 
 def references(db, cid, refs):
     # A linked record cannot grant access to a different conversation.
-    import json
 
     unique = list(dict.fromkeys(refs))
     for mid in unique:
@@ -160,7 +181,11 @@ def references(db, cid, refs):
 def upload(data):
     if not data.file and not data.filename:
         return None, None
-    if data.kind != "shared" or not data.file or not data.filename:
+    if (
+        (isinstance(data, Message) and data.kind != "shared")
+        or not data.file
+        or not data.filename
+    ):
         raise HTTPException(
             422, "Only a shared work message can include an attachment."
         )
@@ -178,6 +203,83 @@ def upload(data):
     if binary.startswith(b"RIFF") and binary[8:12] == b"WEBP":
         return binary, "image/webp"
     raise HTTPException(422, "Choose a JPEG, PNG, WebP or PDF of up to 3 MB.")
+
+
+def save_selection(db, me, chat, selection):
+    """Commit only reviewed entries, including any linked group, in one transaction."""
+    cid, line = chat["id"], chat["line"]
+    members = db.execute(
+        """SELECT owner FROM lines WHERE id=?
+            UNION SELECT employee FROM grants WHERE line=?""",
+        (line, line),
+    )
+    if {r[0] for r in members} != set(selection.audience):
+        raise HTTPException(
+            409,
+            "Account access changed. Review who can see the chat before sharing again.",
+        )
+    ids = []
+    added = total = 0
+    for item in selection.items:
+        binary, mime = upload(item)
+        total += len(binary or b"")
+        if total > 3 * 1024**2:
+            raise HTTPException(413, "Choose up to 3 MB of attachments in total.")
+        # Fingerprint selected content only, never an employee's original export.
+        identity = json.dumps(
+            [item.sender, item.phone_time, item.body, item.filename]
+        ).encode()
+        fingerprint = hashlib.sha256(identity + (binary or b"")).digest()
+        existing = db.execute(
+            "SELECT message FROM message_sources WHERE chat=? AND fingerprint=?",
+            (cid, fingerprint),
+        ).fetchone()
+        if existing:
+            if existing[0] not in ids:
+                ids.append(existing[0])
+            continue
+        mid = uid()
+        db.execute(
+            """INSERT INTO messages(id,chat,author,body,kind,created,filename,mime,content,nonce)
+              VALUES(?,?,?,?,'shared',?,?,?,?,?)""",
+            (mid, cid, me, item.body, now(), item.filename, mime, binary, uid()),
+        )
+        db.execute(
+            "INSERT INTO message_sources(message,chat,sender,phone_time,fingerprint) VALUES(?,?,?,?,?)",
+            (mid, cid, item.sender, item.phone_time, fingerprint),
+        )
+        ids.append(mid)
+        added += 1
+    if added:
+        record(
+            db,
+            me,
+            line,
+            f"Shared {added} selected WhatsApp message" + ("s" if added != 1 else ""),
+            cid,
+        )
+    group = None
+    if selection.group:
+        refs = json.dumps(ids)
+        previous = db.execute(
+            "SELECT id FROM bundles WHERE chat=? AND name=? AND refs=?",
+            (cid, selection.group, refs),
+        ).fetchone()
+        if previous:
+            group = previous[0]
+        else:
+            group = uid()
+            db.execute(
+                "INSERT INTO bundles VALUES(?,?,?,?,?,?)",
+                (group, cid, selection.group, me, refs, now()),
+            )
+            record(db, me, line, "Grouped selected messages", cid)
+    return {
+        "ids": ids,
+        "added": added,
+        "skipped": len(selection.items) - added,
+        "group": group,
+    }
 
 
 def create_app(db_path=None, origin=None):
@@ -216,7 +318,7 @@ def create_app(db_path=None, origin=None):
             ):
                 return Response(status_code=403)
             size = req.headers.get("content-length", "")
-            if not size.isdigit() or len(size) > 8 or int(size) > 4300000:
+            if not size.isdigit() or len(size) > 8 or int(size) > 5300000:
                 return Response(status_code=413)
         response = await call_next(req)
         response.headers.update(
@@ -241,6 +343,10 @@ def create_app(db_path=None, origin=None):
     @app.get("/")
     def home():
         return FileResponse(WEB / "index.html")
+
+    @app.get("/import.js")
+    def import_script():
+        return FileResponse(WEB / "import.js", media_type="text/javascript")
 
     @app.get("/app.js")
     def script():
@@ -397,7 +503,8 @@ def create_app(db_path=None, origin=None):
                 OR (?='incoming' AND EXISTS(
                     SELECT 1 FROM transfers WHERE chat=c.id AND recipient=? AND status='pending')))
             ), candidates AS (
-                SELECT 'message' kind,m.chat,m.id,m.body label,m.filename FROM messages m JOIN visible v ON m.chat=v.id
+                SELECT 'message' kind,m.chat,m.id,coalesce(s.sender||' · ','')||m.body label,m.filename
+                FROM messages m JOIN visible v ON m.chat=v.id LEFT JOIN message_sources s ON s.message=m.id
                 UNION ALL SELECT 'task',t.chat,t.id,t.title,NULL FROM tasks t JOIN visible v ON t.chat=v.id
                 UNION ALL SELECT 'group',b.chat,b.id,b.name,NULL FROM bundles b JOIN visible v ON b.chat=v.id
                 UNION ALL SELECT 'handover',h.chat,h.id,h.note,NULL FROM transfers h JOIN visible v ON h.chat=v.id
@@ -461,22 +568,22 @@ def create_app(db_path=None, origin=None):
                 )
             except sqlite3.IntegrityError:
                 raise HTTPException(
-                    409, "This contact already has a chat on this account."
+                    409, "This contact or group already has a chat on this account."
                 ) from None
             record(db, me, lid, "Started a work chat", cid)
             return {"id": cid}
 
     @app.get("/api/chats/{cid}")
     def details(req: Request, cid: Id):
-        import json
 
         with connection(path) as db:
             me = user(db, req)
             chat = conversation(db, me, cid, "read")
             chat["messages"] = rows(
                 db,
-                """SELECT id,author,body,kind,created,receipt,filename,mime FROM messages
-                    WHERE chat=? ORDER BY rowid""",
+                """SELECT m.id,m.author,m.body,m.kind,m.created,m.receipt,m.filename,m.mime,
+                    s.sender,s.phone_time FROM messages m LEFT JOIN message_sources s ON s.message=m.id
+                    WHERE m.chat=? ORDER BY m.rowid""",
                 cid,
             )
             for key in ("tasks", "bundles", "transfers"):
@@ -487,6 +594,13 @@ def create_app(db_path=None, origin=None):
                     for entry in chat[key]:
                         entry["refs"] = json.loads(entry["refs"])
             return chat
+
+    @app.post("/api/chats/{cid}/imports")
+    def import_selection(req: Request, cid: Id, data: Selection):
+        with connection(path, True) as db:
+            me = user(db, req)
+            chat = conversation(db, me, cid, "work")
+            return save_selection(db, me, chat, data)
 
     @app.post("/api/chats/{cid}/messages")
     def message(req: Request, cid: Id, data: Message):
